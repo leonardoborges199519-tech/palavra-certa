@@ -1,0 +1,12 @@
+Copyright (c) 2026 Leonardo Borges. Todos os direitos reservados.
+
+O jogo Palavra Certa, incluindo seu código, visual, ícone e nome, pertence a Leonardo Borges.
+É permitido jogar livremente pelo site e pelos instaladores oficiais. Não é permitido copiar,
+modificar, redistribuir ou publicar o jogo, no todo ou em parte, sem autorização por escrito
+do autor.
+
+Exceções (componentes de terceiros, que seguem as próprias licenças):
+- docs/palavras.js: derivado de pythonprobr/palavras, sob a Mozilla Public License 2.0
+  (https://mozilla.org/MPL/2.0/).
+- docs/vendor/: Firebase JavaScript SDK, Google LLC, sob a Apache License 2.0
+  (https://www.apache.org/licenses/LICENSE-2.0).

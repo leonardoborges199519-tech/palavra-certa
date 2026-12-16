@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Palavra Certa</title>
+<meta name="claude:search" content="Palavra Certa é um jogo de adivinhar palavras de cinco letras em português. Tem palavra do dia, partidas sem limite, Dueto com duas palavras, Quarteto com quatro e duelo online em salas com código. Quadradinhos coloridos mostram quais letras estão certas, teclado na tela, conquistas e estatísticas.">
+<link rel="icon" href="favicon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAIAAACyr5FlAAAW60lEQVR4Xu2deYxd113Hz3KXd98+m2dxbI93O06d2CYkcRolhC5JCS2FqhRBaSUq2gpagZCQAMEfIASFUgSoKBKCIlGllLZKmy4hbbM1pEmaxXG9xZNpPF5mxuPZ3nrfu/eeBZ1zZl7GnvXNu2/eMueTl9F4NMs7537v7/zO7/5+vwMnhl8CGs1SID0tmuXQ4tBocWiqR1sOjbYcmurRlkOjLYemerTl0GjLoakebTk02nJoqkdbDo22HJrq0ZZDoy2Hpnq05dBoy6GpHm05NMtibPDccMDVX+R87pOWBkIoBzP/SXuxEeLgUggccCTmUs4maK/ZhGKMDHAkhjU3wDagvuLggDPOMURywsQHj/o+IYzTdrAbYkgQI+SYEQwRlgPk0iaitpBIHcXBuDAVGMKAkvNTI+cmL4zMjmVLuaLvUU5BWywrAAILW/GIsyXasbt7+8GeXdtTfRDK1bP11xpYp9IEpQzXLz1/6fUfXzo57WWQgRjljDLOKo5HWwABwghiiBAKysGejpvu3X370f6DAMxNQusOMnxxSA+DI4hOjJ379tCzM0Ge+IRRhgDigInbSXxo3RlbhBgtgGJgiHFm2AaEYG9q+68eevdAoptyhmGrbglDFocQhvA54TdO//DZK68KO0EAh2x+j9L+KNkbEdMGxkfe8eDRgYOtq48wfQ7li0HAv3TiWz+dfZP6ZH7b2v6aqKDGSsoBQeQ/Tz5WCsp37zjSovoI0+IJLx3BR04+/tPZ4aAYqP3r5kQMnXNG6FfPPfHa6FksVpzWm4vQxKE80P8bee3lybPEDVpxLkJGeFicBeyRU49PFKZhC8b9whEH5xxCMO1mv3H2SeV+hjzRLYqM8wSQfuXk91pxBCGJQ4aDvvPGj7jJgfBAW3Eq6gKX/seFwthPrw5BsVFrpcUlBHEwzhCEk8XZE+PnglLAgTYbS2x3v//mC3NB4tYhBHGoe+HlK6eBJQJCrXRrbAjCeHjkYn78cvYqhLCFnjiGIA4kB3x6YpgTzrTZWAoIkWHh0xPDImzaOlu4WsXBhYMB8547lrtGCIV6SVkKzsVDg59NXwEAoNYJD9csDrmKTBZnCGCAcu2KLi0OCBhhU8VZylkLrSy1ikOR84rIaKFbYqOBTMQ8Cr5bDjzxt1tkN1erONQD1oARJDJ5av1tbQsUvoZPA8JoC40xnMvJOGuVu6GRqCyP1gmVhiMOTVuixaFZFi0OjRaHpnq05dAsS5iZYPUA1bw9nstmnt8paNZOU4uDc14KSmsfzBLIhFYEIRLJ4RiJT8WTIJUFXdNv3gQ0rzgYZxHT2d23t5ZkQ8oooaTsl1y/VPLdolekjGKEbdM2sCGTtfTToFZbVhBEXuDt7t3zd7/5DzXeokykchLXdzPF2YnsxMi1t86NnhueGJrOTxsIO1ZUFphoiSxB81qOsEAQWYZlGVY6mh7s2XnHnjsBANP5qVffeuXJ0z84c+U0gtCxorSlAtsbQ/uLQ9WvLvwPQdSV6H7PrQ+859YHXnrzhUee/6+hsfNxJ6Gd1hvYFFtZKIvfpU+KMMLKJ2WMcs7v2HvX3//WP/7anR92fVfkprRFAXRYbApxLEZoRaqEcWYZ9ifu/+RnH/hDn3gijV4/Qpxnk4rj7fFDxDmnjLz31gc//e7fd31XG4+2Eocsw1yatRhYCCFGBmXkwSMPve/IQ/lyHiO8lh9se9rBciiXYknENpWxtexUEcSc84/f+zv96QGPeHpxEeXgbSB/13NLQWlRMx1oYiNqxxASN0Cl/H+58UIIKaPxSPz9P/crD//gi3bU1pvb1hYHYwwh9D8v/PejL3896aQql3OuD4JhpqPpXb277z14322DR9WedgWTIPwPwO+7+f6vv/hV13ORWFzWtDC1K60tDkVAg5Jfsgzrhnud++5sYWZo/Pz3Tz5+/6F3/d4Dn7XNiCzrXdp+qM1LOpa+ZfvhH519Jh6Jt1b1Yui0hc8hOo/hxS8DGbZpJ51kLJJ4/OT3vvDdz69abaa+4dBNtzBZQxD6dLcW7SCOuR5+oj/IopfYplLGaHei+9kzTz9//jlhHpaPlCtBDPYMmoa5Fje2vWkTcayK6NaFjWfOPCm+c/kcEeWRdMW7HdPR4tgs4uCcm9i8MjPqE18U967oaUZsJ2JGGGObfEO7WcSheiZ7Qbnku2odWgETGXNxsM3tdWwicYgiZii81FXXIJ0npthE4qCMpmKpqB1btfO6RzyfBMI53dRhjk0jDoywR7x3bDusIqHLGQ/li+RL+ZLvqpjYqmamjdkUlkMoIyinox3vO/KQXFyWH7UUw3hmzCNe7Ynvrc7qC3Dzg6BI4VnuUSpjrFAumNj8g/f9UV+6X3YwW1YcylQMjQ8xRvWy0g7iKAWlrJuBACxqcMAhRI7l3DZ49KP3/PaBrTevrAwAhI1hnJ26+LplWKuGU9ue1haHCmgeHTyGAIxYjjgQpwIEESPSk9yyt3/fYM9OlWK+8kqhQuZviNz0YduM6CBYO4jjrn3H79p3fIX7uHKQwyr3ujwh5bFXv0koiVjiEV3b24aVaW1xKES2MFfRzOsup/qHSi1eNdapip1OjLz2/BvPxSIxxnQlS1uIQz2VreUuZ1woI+NmvvjEP+kcwQqrWdpNAGUUQVzy3b959K/GZ8ctU7uic7TDsrJu1GKEEb6aGf/8tz93dvRMIpLQ2YEVNp04lHPKOcey6B4A8MyZp/7j6X+bKU5rZdxAO4hjrqPCkk9QpVOqQlvyyFeZoy7TNiijr1145bFXvvnqhVdsw45aMW0z2lAcqihh6cVl0ZcL5fzI5MjJiydeHn7pZxPDnPO4HZfnoujtSXuJQ2ULX5waGZsZNbG5+DkZoSSgxPWKGTcznZ8amx0dnx2bzk95xLcMS/dfaOc4hxLH90589yvPfzkdTS+1LsiT5mQgRJyAjAwTm5ZpRyyRBaitRTuLQ2EZVtyOx+zlnQblZUiVKG9UHImtWY02cUiVGVjWEmz2OPg60UEwzbJocWi0ODTVoy2HRlsOTfVoy6HRlkNTPe0Q59hI1lcfqX5KhuGYSHTlLIzIi3yeNP9/PdDiWCsqCZFwcXRutZdWigNiAA0jKrIWaz4K4jpUrmsduolocayOPNoReBxakHdgEsfMhOuRBwIoM3mC2NGVu0+tEQixHUlbkW6EzMqhguE2nNHiWAUoZRFD7FantMvy0phakK/bjc+NfS0f0i1OKfd8ZjsdqY4DXVuOR+MDciQ8xFNrm1ocHIi+PCtcPdFFUj1Nqw9KGXtt73i0mDYI5ZBwGNRw7HZQCjNrRMyPP1vM/GRm4ic9A/f1b3tQpNmHp4+mFscKRY4KlSlep+o0pYyjTunuWIEBUGJi4tVr3YRdmQ0DAgIi7p/i7LNvFcd2HvgYhIZoTlPT25yjScXBgcjxzLnZZ848tZLlkEVsI5MXTMMM134oZRyKlO+JFcrSVKx7KakncyaTA5gtsFT8zQvnH9l98GMyzSWEP9us4uDcwMZEZuJvv/XXq47SNm1HJu+s+p1rRJTdctiFyd2xgi+VEcZU1xHRSITTbAEk+dnJqy/09N21QkfNtdOk4qisGqloatXBMBE8CNntoAAccUoO5CUe7r6znnBWKgP34hOdPUcQsmt3PprSWM6jHNJVX+EqAwJAOezAdNDy/RZShoAHhNmGm5k+rc6UqVGJTS2ORkEA6DWCKGrBelm5BmZnzoUydU29rDQEtRfsNGiT+xlLwjknhHL3GhA+aa13fq0/365ERJS86jB5w4EAMgZIUOQiqDvXrXvdaHEsTSuajQXIRt81b7K0ODTLEpI4avWLNc1IOA6pAXF4Iaj2RpX1qlVLHedSaUAkyrzlv0SFXjPMQq3iUJVkFrbEwRXSCdIsidw7QMYCEpQ5o+LfyITi+FJ1yhjljDAaiK9jC2MbQiycyppjFbVQuzgECRylHgG4xd24+qAuPwmKjFEn2tPVdzTVfSCeHnRiW0wribAl+kGQsleaKeXHs9Pns1Pn8pkLgZfHRgQbdgOtSK3iUCStWBQ5nhFQQrX/sRAIMSUlcRpQ/9Ft+365Z+sdkVjvyiLknOZmhsdHnhp76/vF7GVsOI3aU4cjjng0OuB0XwITLKDaN60AIfa9TKpz//5jn+rfef/c10VYW62/Nxha+TxfOB441bU/1bV/z+GPD7328PCpL5tmrCH2I5zdCmV0t7ONElZDHky7ASHyvczgwQ+98wNfksoQxf3ChxAuKZYvkUy64DhcLF0QkaHCOWPMN0ynq/8YZ0HNAYt1Eo7lcEvlHam+7mJq2soRj6zzvbQREKLAzx+8/TP7jnxC+ZtKEJUhSkugItxv2w/1RdU6FQBxcCkJ3EYpI7QUFiROucHHUgdkSL+NLvK6kKtJdt/R39135BPKWiyUhdqpSpuB1f5FOCXUlwnk4otCGSL1kc2rpGGEYzlMwyyVvT1d24cKly6Z14JiEHY+XMsgbUauf/D+A8c+LQ3GdbZhflmBmcmz4yNPZibPlt1JRn0IsWmnYsmBdM8t3Vt/PtmxB0GR29YQV6NCreJQufC2ZWKMymXv3t5jj44+nY+woCS27C1zSUMDMkasSMc7jv/xvMu5YBKkw+F7uTMvfmH0Z/9LAxdiE0FDxr44z12emXj98tB3TTvR1X9s8OYP9267GxuRBoY6ahWHwjRNx47ki8WoE3mg9/h3Jp4DDiBlutnshzAbXm7P4Y868X7lZyxQnVBG2Z166YnPzk6csp00NjrkzmVueyfDieIDZ3Ti0nNXLz6748AH46kdsiylMVvAEMSh0hWTiXi+UPQ8P+0kHuq954nJF/NR1y/5DRpXQxBmw3Y6t+//oHA2r9+pyjWCnnjmz2evnY5EuxkLwPV9yeZUImVgWnEA+KXz3xJxMDPaqMUlnK0sAKCzM4UxQgiVSuWkHf9A3727jQFsYMM2hEdW+/PjpkecHkfcroFjTrxPWIQFuTbK+bh0/tGJS89FnC6hjBUR3Q85N624dFkaYzbC2a2odMWo46SSCUIIxtj3fQzguwbufKDrri1GBzYN0zGxgWWWlRBKM7/mHMj1RGwg56xn653yci68omLLSql34ezXDGEG1trIsFEGIzSHdCED/b3ZXF6tMpSxouvuTG29KdY7Vpp6q3j5CrmWYwVkGfM9x5sUBIDBITKrPzeUM2xE0t0Hbyh9khOCMpNnCpkLhnH9cVLNTQg+h2orzjmPRZ3+3p7Lo1ctS5T2AgDccgkAsCPRtys9kC8W84FboCWPeYsOY2siIODYinR6rxm2B7y1P2eGjBPLTjmxPrmELtypCSsyO3GKER8Y0SYa6mqEI46KPgb6e4tuaTaTM01D3DFyjtxSSVWwdUXTvbgLYxEzXu2NNQxKWTqdHH/rTWROIu+GBWJ5oCijMKy4aSfldNz4ncXsxZbLPQxNHJVjnnft3P7m8EguX1D6qBxXwDkPgsAP/NrrKeoLF8UqBFT3eBkCyAEzzBjCakoXqkN87vu5xnqX6yBMcSgMjPfuGbwwcnlmNmsY+IbqGnWoxTre6AYi6m9XPRNuCThHorD7xtGpXyUSeVrNdIS2lV2I0MfuwW1bxeobBOI53EqnXrQPkDOyeOepAhgNjGWtm/AtR4WB/t50Onl1YiqTzQUBgRAg1NTeRi2IZj0IkaDEaCCSu65rkiHEYUVSXFTQNbnVvP4mr2VGVkYFP3YNbiuXvdlsLp8vlMoeIWTuYKWmRb2/alu6ieC4eEwfeDk72r24gUostb2lhCE9hPpdI+VbcM4jEbs/0tPf20MoJQEhVFC/v1srnFmWfclLAF/e52uNT3KEDN/LuoWrdrT7+q5fYh46thyetygtQx3FoahIBEJoYGzgmg6A3TBs0/REikU1QERJOTt1rmPLLQs1pWago+dQIr2rkLmAxIPWtYdPGkldHNLFLNyhKLPdtDDZhWw9+20ZCZ0cfVEOf+HEQs4pwtbOWz5CSAmt+Xzk2iuha2SDxLGQBVmTTcr65pRzZhjR6fFX3cKYzNB42zyIIhTOtu99f/+O+7zSlGoOuQIqSSzwC7U3YKmFBoijjYHI8EqzF889uthbEfcBQrfd+5edfUfL7qTMCVQ5xnPnmc7nCIrU0cDPkaA4ePOH9h/7FAmKjTIhWhxhwjkzrdjFc19386PKWiz47TJlzum468F/3XXLb3BO/NJs4Bco8RjxKfFI4Ppe1vcyEOL+wV88/ksPH777T2PJbTJ2sk5jViN1d0g3GRzKPcupH3/ujvf+8/yz+8qlFYuNYcUOv/PPBm/+9fGRpzLXTskc0gAibFrJWHJbesuh7oHb46kdqkCBEq+B2ZZaHCEjjUfi6sVnz738Lwdv/4xI8wHo7Qssdi7CF0927kl27pkvUQkQNKDsqaqQ3joRxbQNfdSgxRE+nFPLTg2d+HeEjP3HPl2pW5n/S8L9kGcniN2NcD2wPa+JhXUrIgessfk+2ueoC5wzy06+8crDJ575i8DLzdexyYo3iZAFwvMWZS4xYN4nFdKRCWPQMKNrD8OFjrYc9ULoI5K+NPTY7OTp/Uc/ObDr3fPJ6BV7cIObyeaq3eZqJK3Az0+O/gS2dPa5ZjnU+uLmrrz61J9cOPOVm/Y+tOWm49HEwPUlCzdsaACjfnb6/NWRp8cu/NDNj8q008ZEVLXlqC+cU2zYGERmr52evvq67XQmO/emuvbL/hx9pp1AWATEKPH88qybG83ODGWn3ihkL1JSwoZjNKi+XqHFUXdkJJ5L7wFSUp4ef2XyyotAJDAYAIoqY5EKxKhq7gOEf2ohbGPb5qIvVGNshhbHhqIuM4TYMGPAVN6GEI3yUA1hPyo9wUTRytorGOqHthwbzNJHB811jltresAGobeymmXR4tBocVQLwk1m46uAz0dQahyCthxLA5FTxdVoGrjIVgQARsQptjWjxbEMqIMxXvXxsY0GinONMcBp+cROpGbW8o60OJaGo758AUAEKya6JZDnmXGAt4XybrU4FiPutkSim5uDMQfVum5vIBxA28KFom3ag6HkF2pxLA2hBEeOFsvIMGBD+49XAQQgYkFgHYnGEqG8Zy2OZRxSAJ1oF7fusS2R6xnKXNcPLrwjmE4aeW9nJHGIEFKjt6HQ4liaRCJWLpdjyQMuv9PEMGIjwIVEVAerpkG2SBKFmDyVMLKlbXbqF3zfi8VEF5D1VFdcjw6f34i656KOE4vGcvlCKn2kkEsa5KV4PEcI9wNGmayDqzGGEAJCE6aJbAuVSqhAbrOSR6ioSYad6XQIv14/lV0S1bmqv7cnly8UikUntrNc7i2zYc6GKZ82EDHNEKIINUIZJxRRnizSHTC6Lxbb4rol3w/6+nps22r/E6kbheopkk4ne7o7J6dmyl4ZQuwkbvP8Q9TLUVZggDTedGAD2Q5HiVg06vlBoViklEWcyEC/OLIjFJ9DLyvLOKRycdmxbWsQBJls3jRxoVgUltaMm0YaiTBkgxH56ZQGQVAoFCBCjHHDMPbs2mEaoV1TODH8UoNH2dxQykYuXZmankUIyv4i4u3W7uvVznyF+txBw7GYs3vn9qjjhLKgKLQ41sTMbObqxFTRdZns21FbVDo0ZC91YFlWT1dHX+8WjFGIytAO6Vrp7Eh3dqTzhWKh6JbLXjP0F0EIWaYZj0XjiVilsUUorkaF0Nan9kbdkYl4LBGPNeFIwzUYWhzVUWlBU92PbQj1a8anLUcVhGu0m5/Gb8k0TYsWh2ZZtDg0Whya6tGWQ6Mth6Z6tOXQaMuhqR5tOTTacmiqR1sOjbYcmurRlkOjLYemerTl0GjLoakebTk0y/L/50Q4FiQ6ScsAAAAASUVORK5CYII=">
+<link rel="apple-touch-icon-precomposed" sizes="180x180" href="/apple-touch-icon-precomposed.png">
+<meta name="theme-color" content="#dfd1b8">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Palavra Certa">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#e9dcc9,#1b1712);--bar:light-dark(#dfd1b8,#241f18);--tile:light-dark(#fffaf0,#2a241c);
+--line:light-dark(#c2b280,#4d4233);--ink:light-dark(#3f3a30,#f1e8d8);--muted:light-dark(#7d7463,#a99c86);
+--key:light-dark(#d3c5ab,#3a3226);--keyink:light-dark(#3f3a30,#f1e8d8);--brown:light-dark(#6b5a2e,#d8c08a);
+--certa:light-dark(#538d4e,#5c9b55);--quase:light-dark(#b59f3b,#c2a640);--errada:light-dark(#8b8372,#4c4539);
+--card:light-dark(#f5ebd7,#241f18);--t:60px}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,"Segoe UI",sans-serif;overflow-x:clip;display:flex;flex-direction:column;-webkit-tap-highlight-color:transparent;touch-action:manipulation;padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right);overscroll-behavior:none}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--brown);outline-offset:2px}
+[hidden]{display:none!important}
+:root.calmo *,:root.calmo *::before,:root.calmo *::after{animation:none!important;transition:none!important}
+</style>
+</head>
+<body>
+
+<style>
+#abertura{position:fixed;inset:0;z-index:100;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(6px,1.4vw,10px);cursor:pointer;user-select:none}
+#abertura .ar{display:flex;gap:clamp(5px,1.2vw,9px)}
+#abertura .q{width:clamp(38px,11vw,76px);aspect-ratio:1;display:grid;place-items:center;font-weight:800;font-size:clamp(22px,6.4vw,44px);border:3px solid var(--line);background:var(--tile);color:var(--ink);border-radius:8px;opacity:0}
+#abertura .q.v,#abertura .q.a,#abertura .q.c{color:#fff;border-color:transparent}
+#abertura .q.v{background:var(--certa)}#abertura .q.a{background:var(--quase)}#abertura .q.c{background:var(--errada)}
+#abertura .vs{margin-top:18px;color:var(--muted);font-weight:500;opacity:0}
+#abertura .pular{position:absolute;bottom:22px;font-size:14px;color:var(--muted);opacity:.8}
+</style>
+<div id="abertura" aria-hidden="true">
+  <div class="ar" id="ab1"></div>
+  <div class="ar" id="ab2"></div>
+  <div class="vs" id="abV">criado por Leonardo Borges</div>
+  <div class="pular">clique para pular</div>
+</div>
+
+<style>
+header{display:flex;align-items:center;gap:6px;padding:8px 12px;padding-top:max(8px,env(safe-area-inset-top));background:var(--bar);border-bottom:3px solid var(--line);min-height:60px}
+header h1{flex:1;margin:0;font-size:clamp(17px,4.6vw,22px);white-space:nowrap;font-weight:800;letter-spacing:.5px;color:var(--brown);text-align:center;line-height:1.05}
+header h1 small{display:block;font-size:12px;font-weight:500;color:var(--muted);letter-spacing:0}
+.ib{width:44px;height:44px;border:0;background:none;border-radius:10px;display:grid;place-items:center}
+.ib:hover{background:color-mix(in srgb,var(--line) 35%,transparent)}
+.ib svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.side{display:flex;gap:2px;width:136px;flex:none}.side.r{justify-content:flex-end}
+@media(max-width:520px){header{padding:8px 6px;padding-top:max(8px,env(safe-area-inset-top));gap:2px}.ib{width:36px;height:36px}.ib svg{width:21px;height:21px}.side{width:110px}header h1{font-size:15px}}
+</style>
+<header>
+  <div class="side">
+    <button class="ib" id="bVoltar" title="Menu" aria-label="Voltar ao menu" hidden><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <button class="ib" id="bSom" title="Som" aria-label="Som"></button>
+    <button class="ib" id="bAjuda" title="Como jogar" aria-label="Como jogar"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14"/><path d="M12 17.5h.01"/></svg></button>
+  </div>
+  <h1 id="titulo">PALAVRA CERTA<small id="sub">criado por Leonardo Borges</small></h1>
+  <div class="side r">
+    <button class="ib" id="bTrofeu" title="Conquistas e histórico" aria-label="Conquistas e histórico"><svg viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg></button>
+    <button class="ib" id="bStats" title="Estatísticas" aria-label="Estatísticas"><svg viewBox="0 0 24 24"><path d="M5 20V11M12 20V4M19 20v-6"/></svg></button>
+    <button class="ib" id="bConfig" title="Configurações" aria-label="Configurações"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+  </div>
+</header>
+
+<style>
+#menu{flex:1;overflow-y:auto;padding:28px 16px 40px}
+.wrap{max-width:980px;margin:0 auto}
+.hero{display:flex;flex-direction:column;align-items:center;gap:8px;margin-bottom:28px}
+.hrow{display:flex;gap:6px}
+.ht{width:clamp(38px,9vw,64px);aspect-ratio:1;display:grid;place-items:center;font-weight:800;font-size:clamp(22px,5vw,36px);border-radius:6px;color:#fff;animation:cai .5s both}
+.ht.v{background:var(--certa)}.ht.a{background:var(--quase)}.ht.c{background:var(--errada)}
+.ht.b{background:var(--tile);color:var(--ink);border:2px solid var(--line)}
+@keyframes cai{from{transform:translateY(-14px) rotateX(90deg);opacity:0}}
+.hero p{margin:10px 0 0;color:var(--muted);text-align:center;max-width:46ch}
+.modos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:14px}
+.modo{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:10px}
+.modo h2{margin:0;font-size:20px;font-weight:800}
+.modo p{margin:0;color:var(--muted);font-size:15px;flex:1}
+.mini{display:flex;gap:6px;height:42px;align-items:center}
+.mini i{display:grid;grid-template-columns:repeat(5,9px);gap:2px}
+.mini i b{height:9px;border-radius:2px;background:var(--line)}
+.mini i b.v{background:var(--certa)}.mini i b.a{background:var(--quase)}.mini i b.c{background:var(--errada)}
+.bts{display:flex;gap:8px;flex-wrap:wrap}
+.bt{flex:1;min-height:44px;border:0;border-radius:10px;padding:10px 14px;font-weight:700;background:var(--certa);color:#fff}
+.bt.s{background:transparent;border:2px solid var(--line);color:var(--ink)}
+.bt.m{background:var(--brown);color:var(--bg)}
+.bt:hover{filter:brightness(1.07)}
+.feito{font-size:13px;color:var(--certa);font-weight:700}
+.autor{text-align:center;margin:22px 0 0;color:var(--muted);font-size:14px;line-height:1.9}.autor b{color:var(--brown)}.autor a{color:var(--muted)}
+.bt.rel{background:#2f6f8f}.relmini{font-weight:800;color:#2f6f8f;font-variant-numeric:tabular-nums}
+.baixar{text-align:center;margin:26px 0 0}.baixar a{display:inline-block;padding:12px 18px;border-radius:12px;border:2px solid var(--line);color:var(--brown);font-weight:700;text-decoration:none}.baixar a:hover{background:var(--card)}.baixar .bt{flex:none;padding:12px 22px}
+.passos{margin:8px 0;padding-left:1.2em}.passos li{margin:8px 0}.ico-ios{display:inline-block;vertical-align:-4px;width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2}
+</style>
+<main id="menu">
+  <div class="wrap">
+    <div class="hero" aria-label="Palavra Certa">
+      <div class="hrow"><span class="ht v" style="animation-delay:0s">P</span><span class="ht c" style="animation-delay:.05s">A</span><span class="ht a" style="animation-delay:.1s">L</span><span class="ht c" style="animation-delay:.15s">A</span><span class="ht b" style="animation-delay:.2s">V</span><span class="ht a" style="animation-delay:.25s">R</span><span class="ht c" style="animation-delay:.3s">A</span></div>
+      <div class="hrow"><span class="ht v" style="animation-delay:.4s">C</span><span class="ht v" style="animation-delay:.45s">E</span><span class="ht v" style="animation-delay:.5s">R</span><span class="ht v" style="animation-delay:.55s">T</span><span class="ht v" style="animation-delay:.6s">A</span></div>
+      <p>Descubra a palavra de cinco letras. Os acentos aparecem sozinhos, e Ç vale como C.</p>
+    </div>
+    <div class="modos">
+      <div class="modo">
+        <div class="mini"><i><b class="c"></b><b class="a"></b><b></b><b class="c"></b><b class="v"></b><b class="v"></b><b class="v"></b><b class="v"></b><b class="v"></b><b class="v"></b></i></div>
+        <h2>Solo</h2><p>Uma palavra, seis tentativas. Acertou? Vem outra. A do dia é igual para todo mundo.</p>
+        <span class="feito" id="fSolo"></span>
+        <div class="bts"><button class="bt" data-jogar="solo" data-tipo="livre">Jogar</button><button class="bt s" data-jogar="solo" data-tipo="dia">Do dia</button></div>
+      </div>
+      <div class="modo">
+        <div class="mini"><i><b class="a"></b><b class="c"></b><b class="v"></b><b></b><b class="c"></b></i><i><b class="v"></b><b class="c"></b><b class="c"></b><b class="a"></b><b></b></i></div>
+        <h2>Dueto</h2><p>Duas palavras ao mesmo tempo, sete tentativas. Cada palpite vale para as duas.</p>
+        <span class="feito" id="fDueto"></span>
+        <div class="bts"><button class="bt" data-jogar="dueto" data-tipo="livre">Jogar</button><button class="bt s" data-jogar="dueto" data-tipo="dia">Do dia</button></div>
+      </div>
+      <div class="modo">
+        <div class="mini"><i><b class="v"></b><b class="c"></b><b class="a"></b><b></b><b class="c"></b><b class="c"></b><b class="v"></b><b></b><b class="a"></b><b class="c"></b></i><i><b class="a"></b><b></b><b class="c"></b><b class="v"></b><b class="c"></b><b class="c"></b><b class="a"></b><b class="v"></b><b></b><b class="c"></b></i></div>
+        <h2>Quarteto</h2><p>Quatro palavras, nove tentativas. Para quem quer suar.</p>
+        <span class="feito" id="fQuarteto"></span>
+        <div class="bts"><button class="bt" data-jogar="quarteto" data-tipo="livre">Jogar</button><button class="bt s" data-jogar="quarteto" data-tipo="dia">Do dia</button></div>
+      </div>
+      <div class="modo">
+        <div class="mini"><i><b class="v"></b><b class="v"></b><b class="v"></b><b class="v"></b><b class="v"></b></i><span class="relmini">2:00</span></div>
+        <h2>Contra o relógio</h2><p>Dois minutos para acertar o máximo de palavras. Bata seu recorde e suba no ranking.</p>
+        <div class="bts"><button class="bt rel" data-jogar="relogio" data-tipo="relogio">Jogar</button></div>
+      </div>
+      <div class="modo">
+        <div class="mini"><i><b class="v"></b><b class="v"></b><b class="a"></b><b class="c"></b><b class="v"></b></i><span style="font-weight:800;color:var(--muted)">×</span><i><b class="v"></b><b class="c"></b><b class="c"></b><b class="a"></b><b class="c"></b></i></div>
+        <h2>Online</h2><p>Sala com código para 2 a 4 pessoas: quem acertar primeiro leva o ponto. Dá para mandar reações.</p>
+        <div class="bts"><button class="bt m" id="bOnline">Jogar online</button></div>
+      </div>
+    </div>
+    <p class="baixar" id="baixar"><a href="https://github.com/leonardoborges199519-tech/palavra-certa/releases/latest" target="_blank" rel="noopener">⬇ Baixar o app para Windows</a></p>
+    <p class="baixar" id="instalar" hidden><button class="bt m" id="bInstalar">📲 Instalar no celular</button></p>
+    <p class="autor">Criado por <b>Leonardo Borges</b><br><a href="sobre.html">Sobre</a> · <a href="privacidade.html">Privacidade</a></p>
+  </div>
+</main>
+
+<style>
+#lobby{flex:1;overflow-y:auto;padding:28px 16px}
+.lb{max-width:420px;margin:0 auto;background:var(--card);border:2px solid var(--line);border-radius:16px;padding:22px;display:flex;flex-direction:column;gap:12px}
+.lb h2{margin:0;font-size:22px}
+.lb label{font-weight:700;font-size:14px;color:var(--muted)}
+.lb input{width:100%;min-height:48px;font:inherit;font-size:18px;padding:10px 14px;border:2px solid var(--line);border-radius:10px;background:var(--tile);color:var(--ink);text-align:center;text-transform:uppercase;letter-spacing:2px}
+#nome{text-transform:none;letter-spacing:0}
+.ou{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:14px}.ou::before,.ou::after{content:"";flex:1;height:2px;background:var(--line)}
+.nota{font-size:14px;color:var(--muted);margin:0}
+</style>
+<main id="lobby" hidden>
+  <div class="lb">
+    <h2>Duelo online</h2>
+    <label for="nome">Seu nome</label>
+    <input id="nome" maxlength="14" autocomplete="off" placeholder="Jogador">
+    <button class="bt m" id="bCriar">Criar sala</button>
+    <div class="ou">ou entre numa sala</div>
+    <input id="codigo" maxlength="6" autocomplete="off" placeholder="CÓDIGO">
+    <button class="bt" id="bEntrar">Entrar</button>
+    <p class="nota" id="lobbyNota"></p>
+  </div>
+</main>
+
+<style>
+#jogo{flex:1;display:flex;flex-direction:column;min-height:0}
+#placar{display:flex;align-items:center;justify-content:center;gap:10px;padding:8px 10px 0;flex-wrap:wrap}
+.pl{display:flex;align-items:center;gap:8px;background:var(--card);border:2px solid var(--line);border-radius:12px;padding:6px 12px;font-weight:700}
+.pl .n{max-width:12ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pl .p{font-size:22px;font-weight:800;color:var(--certa)}
+.pl.eu{border-color:var(--brown)}
+.sala{font-size:13px;color:var(--muted);font-weight:700;border:0;background:none;padding:6px}
+.opo{display:grid;grid-template-columns:repeat(5,7px);gap:2px}
+.opo b{height:7px;border-radius:2px;background:color-mix(in srgb,var(--line) 60%,transparent)}
+.opo b.c{background:var(--certa)}.opo b.p{background:var(--quase)}.opo b.a{background:var(--errada)}
+#lupa{min-height:40px;border-radius:10px;border:2px solid var(--line);background:var(--tile);padding:4px 12px;font-weight:700}
+#lupa:disabled{opacity:.45;cursor:default}
+#area{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:10px}
+#boards{display:grid;gap:calc(var(--t)*.45)}
+.board{display:grid;gap:calc(var(--t)*.09)}
+.board.ok{opacity:.78}
+.row{display:grid;grid-template-columns:repeat(5,var(--t));gap:calc(var(--t)*.09)}
+.tl{width:var(--t);height:var(--t);display:grid;place-items:center;font-weight:800;font-size:calc(var(--t)*.55);text-transform:uppercase;border:2px solid var(--line);background:var(--tile);border-radius:calc(var(--t)*.1);user-select:none;transition:border-color .15s}
+.tl.vazio{background:transparent;border-color:color-mix(in srgb,var(--line) 45%,transparent)}
+.tl.at{border-color:color-mix(in srgb,var(--brown) 55%,var(--line))}
+.tl.cur{border-color:var(--brown);border-width:calc(max(3px,var(--t)*.06));box-shadow:0 3px 0 color-mix(in srgb,var(--brown) 45%,transparent)}
+.tl.f{animation:pop .12s}
+@keyframes pop{50%{transform:scale(1.1)}}
+.tl.c,.tl.p,.tl.a{color:#fff;border-color:transparent}
+.tl.c{background:var(--certa)}.tl.p{background:var(--quase)}.tl.a{background:var(--errada)}
+.tl.flip{animation:flip .5s ease-in-out both}
+@keyframes flip{0%{transform:perspective(400px) rotateX(0)}50%{transform:perspective(400px) rotateX(-90deg)}100%{transform:perspective(400px) rotateX(0)}}
+.row.shake{animation:shake .4s}
+@keyframes shake{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
+.tl.pulo{animation:pulo .55s ease}
+@keyframes pulo{35%{transform:translateY(-30%)}55%{transform:translateY(0)}70%{transform:translateY(-10%)}}
+</style>
+<main id="jogo" hidden>
+  <div id="placar" hidden></div>
+  <div id="area"><div id="boards"></div></div>
+</main>
+
+<style>
+#teclado{width:100%;max-width:560px;margin:0 auto;padding:6px 8px max(14px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:7px}
+.kr{display:flex;gap:6px;justify-content:center}
+.k{position:relative;flex:1;max-width:48px;height:56px;border:0;border-radius:8px;background:var(--key);color:var(--keyink);font-weight:700;font-size:18px;overflow:hidden;padding:0}
+.k.w{max-width:none;flex:1.6;font-size:14px}
+.k span{position:relative;z-index:1}
+.k .g{position:absolute;inset:0;display:grid;gap:2px}
+.k .g i{display:block}
+.k .g i.c{background:var(--certa)}.k .g i.p{background:var(--quase)}.k .g i.a{background:var(--errada)}
+.k.pint{color:#fff}
+.k.morta{color:color-mix(in srgb,#fff 60%,transparent)}
+.k:active{transform:translateY(1px)}
+.k svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2;position:relative;z-index:1}
+</style>
+<div id="teclado" hidden></div>
+
+<style>
+#toast{position:fixed;top:72px;left:50%;transform:translateX(-50%);z-index:60;display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:none}
+#toast div{background:var(--ink);color:var(--bg);font-weight:700;padding:10px 16px;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.25);animation:cai .2s both}
+.ov{position:fixed;inset:0;z-index:50;background:color-mix(in srgb,#1b1712 55%,transparent);display:grid;place-items:center;padding:16px;backdrop-filter:blur(3px)}
+.dlg{position:relative;background:var(--card);border:3px solid var(--line);border-radius:18px;width:min(440px,100%);max-height:calc(100vh - 32px);overflow-y:auto;padding:24px 20px 20px;box-shadow:0 20px 50px rgba(0,0,0,.35)}
+.dlg h2{margin:0 0 12px;font-size:24px;font-weight:800;text-align:center}
+.dlg h3{margin:18px 0 8px;font-size:15px;color:var(--muted)}
+.dlg p{margin:8px 0}
+.x{position:absolute;top:8px;right:8px}
+.sg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;text-align:center}
+.sg b{display:block;font-size:28px;font-weight:800;line-height:1.1}
+.sg span{font-size:13px;color:var(--muted);line-height:1.2;display:block}
+.dist{display:flex;flex-direction:column;gap:4px}
+.dl{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:700}
+.dl i{display:block;background:var(--errada);color:#fff;font-style:normal;text-align:right;padding:1px 7px;border-radius:4px;min-width:24px}
+.dl i.h{background:var(--certa)}
+.tabs{display:flex;gap:6px;justify-content:center;margin-bottom:12px;flex-wrap:wrap}
+.tabs button{min-height:40px;border:2px solid var(--line);background:none;border-radius:999px;padding:4px 14px;font-weight:700}
+.tabs button[aria-pressed=true]{background:var(--brown);color:var(--bg);border-color:var(--brown)}
+.palavras{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:10px 0}
+.palavras span{font-weight:800;font-size:22px;letter-spacing:3px;padding:4px 12px;border-radius:8px;background:var(--tile);border:2px solid var(--line)}
+.palavras span.ok{border-color:var(--certa);color:var(--certa)}
+.palavras span.no{border-color:#c4302b;color:#c4302b}
+.cd{text-align:center;font-size:14px;color:var(--muted)}
+.cd b{display:block;font-size:26px;color:var(--ink);font-variant-numeric:tabular-nums}
+.ex{display:flex;gap:4px;margin:6px 0}
+.ex .tl{--t:40px}
+.seg{display:flex;border:2px solid var(--line);border-radius:12px;overflow:hidden}
+.seg button{flex:1;min-height:44px;border:0;background:none;font-weight:700}
+.seg button[aria-pressed=true]{background:var(--brown);color:var(--bg)}
+.col{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+#conqBox{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:60;display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:none;width:max-content;max-width:calc(100vw - 24px)}
+#conqBox div{background:var(--brown);color:var(--bg);font-weight:700;font-size:17px;padding:12px 20px;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.3);animation:cai .3s both;text-align:center}
+.confete{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:70}
+.conqs{display:grid;gap:8px}
+.cq{display:flex;gap:12px;align-items:center;padding:10px 12px;border:2px solid var(--line);border-radius:12px;opacity:.5;filter:grayscale(1)}
+.cq.ok{opacity:1;filter:none;border-color:var(--certa);background:color-mix(in srgb,var(--certa) 10%,transparent)}
+.cq .em{font-size:28px;line-height:1}
+.cq b{display:block}.cq span{display:block;font-size:14px;color:var(--muted)}.cq small{font-size:12px;color:var(--certa);font-weight:700}
+.hist{display:flex;flex-direction:column;gap:6px}
+.hr{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:8px 10px;border:2px solid var(--line);border-radius:10px}
+.hm b{display:block;font-size:14px}.hm small{color:var(--muted);font-size:12px}
+.hp{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end}
+.hp span{font-size:13px;font-weight:800;letter-spacing:1px;padding:1px 6px;border-radius:5px;border:2px solid}
+.hp .ok{color:var(--certa);border-color:var(--certa)}.hp .no{color:#c4302b;border-color:#c4302b}
+.hn{font-size:16px}.hn.ok{color:var(--certa)}.hn.no{color:#c4302b}
+.sala small{font-weight:500}
+.tabs.mini button{min-height:36px;padding:2px 10px;font-size:14px}
+.rks{display:flex;flex-direction:column;gap:4px}
+.rk{display:grid;grid-template-columns:2.2em minmax(0,1fr) auto;column-gap:8px;align-items:center;padding:7px 10px;border:2px solid var(--line);border-radius:10px}
+.rk.eu{border-color:var(--certa);background:color-mix(in srgb,var(--certa) 10%,transparent)}
+.rk .ps{font-size:17px;text-align:center}.rk .nm{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rk .vl{font-weight:800;color:var(--certa)}
+.rk small{grid-column:3;justify-self:end;color:var(--muted);font-size:12px}
+.rk-sep{text-align:center;color:var(--muted)}
+.nomeRk{margin-top:12px}.nomeRk label{font-size:14px;font-weight:700;color:var(--muted)}
+.linhaNome{display:flex;gap:8px;margin-top:6px}
+.linhaNome input{flex:1;min-height:44px;font:inherit;font-size:16px;padding:8px 12px;border:2px solid var(--line);border-radius:10px;background:var(--tile);color:var(--ink)}
+.linhaNome .bt{flex:none}
+.codigoSync{font-size:26px;font-weight:800;letter-spacing:3px;text-align:center;padding:10px;border:2px dashed var(--brown);border-radius:12px;color:var(--brown);margin:8px 0}
+.cd.esq{text-align:left}.cd.grande{font-size:18px;color:var(--ink)}
+.palavras.pq span{font-size:14px;letter-spacing:1px;padding:2px 8px}
+.reacoes{display:flex;gap:2px}.reacoes button{border:0;background:none;font-size:20px;min-width:36px;min-height:40px;border-radius:8px;padding:0}.reacoes button:hover{background:color-mix(in srgb,var(--line) 40%,transparent)}
+.flutua{position:fixed;z-index:65;font-size:34px;transform:translate(-50%,-20%);pointer-events:none;animation:flutua 2.1s ease-out forwards}
+@keyframes flutua{0%{opacity:0;transform:translate(-50%,0) scale(.5)}15%{opacity:1;transform:translate(-50%,-40%) scale(1.2)}100%{opacity:0;transform:translate(-50%,-260%) scale(1)}}
+.pl.relo .p{color:#2f6f8f;font-variant-numeric:tabular-nums}.pl.relo.urg{border-color:#c4302b}.pl.relo.urg .p{color:#c4302b}.pl .p.rec{color:var(--brown)}
+textarea.sh{width:100%;min-height:120px;font:14px/1.4 ui-monospace,monospace;background:var(--tile);color:var(--ink);border:2px solid var(--line);border-radius:10px;padding:8px}
+</style>
+<style>
+#entrada{position:fixed;inset:0;z-index:45;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#fff;cursor:pointer;user-select:none;padding:16px}
+#etT{display:flex;gap:clamp(4px,1.2vw,9px);transition:transform .12s ease-out;flex-wrap:wrap;justify-content:center}
+#etT .eq{width:clamp(34px,10vw,72px);aspect-ratio:1;display:grid;place-items:center;font-weight:800;font-size:clamp(20px,6vw,42px);background:#fffaf0;border-radius:9px;box-shadow:0 6px 0 rgba(0,0,0,.18);opacity:0}
+#etS{margin:10px 0 0;font-size:clamp(16px,2.6vw,20px);font-weight:700;text-align:center;opacity:0}
+#etS small{display:block;font-weight:500;opacity:.85;font-size:.85em}
+#entrada .pular{position:absolute;bottom:22px;font-size:14px;opacity:.75}
+</style>
+<div id="entrada" hidden><div id="etT"></div><p id="etS"></p><span class="pular">clique para pular</span></div>
+<div id="toast" aria-live="polite"></div>
+<div id="conqBox" aria-live="polite"></div>
+<div class="ov" id="ov" hidden><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT"><button class="ib x" id="bFechar" aria-label="Fechar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><div id="dlgC"></div></div></div>
+
+<script src="palavras.js"></script>
+<script src="online.js"></script>
+<script src="jogo.js"></script>
+</body>
+</html>

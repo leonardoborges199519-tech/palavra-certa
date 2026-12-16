@@ -683,7 +683,7 @@ function abrirConfig() {
   <h3>Conta</h3><div id="contaArea"></div>
   <h3>Sincronizar por código (sem conta)</h3><div id="syncArea"></div>
   <div class="col"><button class="bt s" id="bZerar">Zerar estatísticas</button></div>
-  <p class="cd" style="margin-top:14px">Palavra Certa · versão 2.3.0<br>© 2026 Leonardo Borges · Todos os direitos reservados<br><small>Lista de palavras derivada de <a href="https://github.com/pythonprobr/palavras" target="_blank" rel="noopener">pythonprobr/palavras</a> (MPL-2.0), do corretor do LibreOffice. <a href="https://github.com/leonardoborges199519-tech/palavra-certa#cr%C3%A9ditos" target="_blank" rel="noopener">Créditos</a> · <a href="${SITE}sobre.html" target="_blank" rel="noopener">Sobre</a> · <a href="${SITE}privacidade.html" target="_blank" rel="noopener">Privacidade</a></small></p>`);
+  <p class="cd" style="margin-top:14px">Palavra Certa · versão 2.3.1<br>© 2026 Leonardo Borges · Todos os direitos reservados<br><small>Lista de palavras derivada de <a href="https://github.com/pythonprobr/palavras" target="_blank" rel="noopener">pythonprobr/palavras</a> (MPL-2.0), do corretor do LibreOffice. <a href="https://github.com/leonardoborges199519-tech/palavra-certa#cr%C3%A9ditos" target="_blank" rel="noopener">Créditos</a> · <a href="${SITE}sobre.html" target="_blank" rel="noopener">Sobre</a> · <a href="${SITE}privacidade.html" target="_blank" rel="noopener">Privacidade</a></small></p>`);
   Conta.painel($("contaArea"));
   Sync.painel($("syncArea"));
   $("dlgC").querySelectorAll(".seg button[data-t]").forEach(b => b.addEventListener("click", () => { guardar.salvar("tema", b.dataset.t); aplicarTema(); abrirConfig(); }));
@@ -1090,8 +1090,12 @@ const Conta = (() => {
     if (iniciou) return; iniciou = true;
     if (!await Nuvem.pronto()) return;
     let auth; try { auth = await Nuvem.auth(); } catch (e) { return; }
+    let primeiraVez = true;
     auth.onAuthStateChanged(async u => {
+      const era = usuario;
       usuario = u; admin = false;
+      if (primeiraVez) { primeiraVez = false; if (!u) convidar(); }
+      if (u && !era && $("cDepois")) { fecharDlg(); } // entrou pelo convite: fecha e segue o jogo
       if (u) {
         try { admin = (await Nuvem.ler("admins/" + u.uid)) === true; } catch (e) {}
         if (!nomeJogador() && nomeConta()) guardar.salvar("nome", nomeConta().split(" ")[0].slice(0, 14));
@@ -1114,6 +1118,21 @@ const Conta = (() => {
     $("cLnk").addEventListener("click", abrir);
   }
   function abrir() { abrirDlg(`<h2 id="dlgT">Sua conta</h2><div id="contaArea"></div>`); painel($("contaArea")); }
+
+  // Convite na primeira vez que a pessoa abre o jogo (uma vez por aparelho). Continua opcional.
+  async function convidar() {
+    if (guardar.ler("conta:convite", 0) || /#vincular=/.test(location.hash)) return;
+    const pausa = ms => new Promise(r => setTimeout(r, ms));
+    for (let i = 0; i < 40 && $("abertura"); i++) await pausa(150); // espera a animação de abertura
+    await pausa(500);
+    if (usuario || G || !$("ov").hidden) return; // já entrou, já está jogando ou tem outra janela aberta
+    guardar.salvar("conta:convite", Date.now());
+    abrirDlg(`<h2 id="dlgT">Bem-vindo ao Palavra Certa!</h2><p class="cd">Crie sua conta para guardar seu progresso e jogar no celular e no PC com as mesmas estatísticas e conquistas. É grátis.</p><div id="contaArea"></div><div class="col"><button class="bt s" id="cDepois">Agora não, jogar sem conta</button></div>`);
+    await painel($("contaArea"));
+    const intro = $("contaArea") && $("contaArea").querySelector(".intro"); if (intro) intro.remove();
+    if (!$("cDepois")) return;
+    $("cDepois").addEventListener("click", () => { fecharDlg(); aviso("Se mudar de ideia, a conta fica no fim do menu", 2600); });
+  }
 
   async function entrarGoogle(nota) {
     if (noApp) return vincularApp(nota);
@@ -1191,7 +1210,7 @@ const Conta = (() => {
         } catch (e2) { nota(msgErro(e2)); }
       });
     } else {
-      el.innerHTML = `<p class="cd esq">É opcional. Com uma conta, seu progresso fica guardado e aparece no celular e no PC.</p>
+      el.innerHTML = `<p class="cd esq intro">É opcional. Com uma conta, seu progresso fica guardado e aparece no celular e no PC.</p>
       <div class="col"><button class="bt" id="cGoogle">Entrar com Google</button></div>
       <p class="cd">ou com e-mail e senha</p>
       <div class="formConta"><input id="cEmail" type="email" placeholder="E-mail" autocomplete="email" autocapitalize="off"><input id="cSenha" type="password" placeholder="Senha (6 ou mais)" autocomplete="current-password"></div>

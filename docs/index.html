@@ -112,28 +112,30 @@ header h1 small{display:block;font-size:12px;font-weight:500;color:var(--muted);
       <p>Descubra a palavra de cinco letras. Os acentos aparecem sozinhos, e Ç vale como C.</p>
     </div>
     <div class="recado" id="recado" hidden></div>
+    <div class="faixaDia" id="faixaDia" hidden></div>
     <div class="modos">
       <div class="modo">
         <div class="mini"><i><b class="c"></b><b class="a"></b><b></b><b class="c"></b><b class="v"></b><b class="v"></b><b class="v"></b><b class="v"></b><b class="v"></b><b class="v"></b></i></div>
         <h2>Solo</h2><p>Uma palavra, seis tentativas. Acertou? Vem outra. A do dia é igual para todo mundo.</p>
-        <span class="feito" id="fSolo"></span>
+        <span class="feito" id="fSolo"></span><span class="rec" id="rSolo"></span>
         <div class="bts"><button class="bt" data-jogar="solo" data-tipo="livre">Jogar</button><button class="bt s" data-jogar="solo" data-tipo="dia">Do dia</button></div>
       </div>
       <div class="modo">
         <div class="mini"><i><b class="a"></b><b class="c"></b><b class="v"></b><b></b><b class="c"></b></i><i><b class="v"></b><b class="c"></b><b class="c"></b><b class="a"></b><b></b></i></div>
         <h2>Dueto</h2><p>Duas palavras ao mesmo tempo, sete tentativas. Cada palpite vale para as duas.</p>
-        <span class="feito" id="fDueto"></span>
+        <span class="feito" id="fDueto"></span><span class="rec" id="rDueto"></span>
         <div class="bts"><button class="bt" data-jogar="dueto" data-tipo="livre">Jogar</button><button class="bt s" data-jogar="dueto" data-tipo="dia">Do dia</button></div>
       </div>
       <div class="modo">
         <div class="mini"><i><b class="v"></b><b class="c"></b><b class="a"></b><b></b><b class="c"></b><b class="c"></b><b class="v"></b><b></b><b class="a"></b><b class="c"></b></i><i><b class="a"></b><b></b><b class="c"></b><b class="v"></b><b class="c"></b><b class="c"></b><b class="a"></b><b class="v"></b><b></b><b class="c"></b></i></div>
         <h2>Quarteto</h2><p>Quatro palavras, nove tentativas. Para quem quer suar.</p>
-        <span class="feito" id="fQuarteto"></span>
+        <span class="feito" id="fQuarteto"></span><span class="rec" id="rQuarteto"></span>
         <div class="bts"><button class="bt" data-jogar="quarteto" data-tipo="livre">Jogar</button><button class="bt s" data-jogar="quarteto" data-tipo="dia">Do dia</button></div>
       </div>
       <div class="modo">
         <div class="mini"><i><b class="v"></b><b class="v"></b><b class="v"></b><b class="v"></b><b class="v"></b></i><span class="relmini">2:00</span></div>
         <h2>Contra o relógio</h2><p>Dois minutos para acertar o máximo de palavras. Bata seu recorde e suba no ranking.</p>
+        <span class="rec" id="rRelogio"></span>
         <div class="bts"><button class="bt rel" data-jogar="relogio" data-tipo="relogio">Jogar</button></div>
       </div>
       <div class="modo">
@@ -273,6 +275,7 @@ header h1 small{display:block;font-size:12px;font-weight:500;color:var(--muted);
 .hp .ok{color:var(--certa);border-color:var(--certa)}.hp .no{color:#c4302b;border-color:#c4302b}
 .hn{font-size:16px}.hn.ok{color:var(--certa)}.hn.no{color:#c4302b}
 .sala small{font-weight:500}
+.tabs.mini{height:auto;align-items:stretch}
 .tabs.mini button{min-height:36px;padding:2px 10px;font-size:14px}
 .rks{display:flex;flex-direction:column;gap:4px}
 .rk{display:grid;grid-template-columns:2.2em minmax(0,1fr) auto;column-gap:8px;align-items:center;padding:7px 10px;border:2px solid var(--line);border-radius:10px}
@@ -291,6 +294,25 @@ header h1 small{display:block;font-size:12px;font-weight:500;color:var(--muted);
 .formConta{display:flex;flex-direction:column;gap:8px;margin-top:6px}
 .formConta input{min-height:46px;font:inherit;font-size:16px;padding:8px 12px;border:2px solid var(--line);border-radius:10px;background:var(--tile);color:var(--ink)}
 .contaLinha{text-align:center;margin:20px 0 0;color:var(--muted);line-height:1.7}.contaLinha a{color:var(--brown);font-weight:700}
+.rec{font-size:13px;color:var(--brown);font-weight:700}
+.bt.pend{position:relative}
+.bt.pend::after{content:"";position:absolute;top:6px;right:8px;width:9px;height:9px;border-radius:50%;background:#e0533d;box-shadow:0 0 0 2px var(--card)}
+.faixaDia{max-width:640px;margin:14px auto 0;padding:10px 16px;border-radius:14px;background:var(--card);border:2px solid var(--line);text-align:center;font-size:15px;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;justify-content:center}
+.faixaDia[hidden]{display:none}
+.faixaDia.alerta{border-color:#e0533d}
+.faixaDia .meds{font-weight:700;white-space:nowrap}
+.recordeFim{text-align:center;font-weight:800;color:var(--brown);margin:10px 0 0;font-size:17px}
+.fogoFim{margin:6px 0 0}
+.recs{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-top:6px}
+.recs .rc{border:2px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:1px}
+.recs .rc .em{font-size:22px}.recs .rc b{font-size:14px}.recs .rc strong{font-size:30px;line-height:1.1;color:var(--brown)}
+.recs .rc span:not(.em){font-size:12px;color:var(--muted)}.recs .rc small{font-size:12px;color:var(--muted)}
+.meds3{display:flex;gap:8px;justify-content:center}
+.meds3 div{flex:1;max-width:110px;border:2px solid var(--line);border-radius:12px;padding:8px;display:flex;flex-direction:column;align-items:center}
+.meds3 span{font-size:26px}.meds3 b{font-size:24px}.meds3 small{color:var(--muted);font-size:12px}
+.md{font-weight:600;color:var(--muted);white-space:nowrap}
+.campeao{margin:8px 0 4px;padding:10px 12px;border-radius:12px;background:light-dark(#efe2c6,#2e271e);border:2px solid var(--lugar,#c9b458);text-align:center}
+.tabs.vistas{margin-bottom:6px}
 .recado{max-width:640px;margin:16px auto 0;padding:12px 16px;border-radius:12px;border:2px solid var(--line);background:var(--card);font-weight:600;display:flex;gap:10px;align-items:flex-start;justify-content:center}
 .recado[hidden]{display:none}
 .recado .ri{flex:none}

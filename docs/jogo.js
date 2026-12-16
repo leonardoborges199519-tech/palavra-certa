@@ -683,7 +683,7 @@ function abrirConfig() {
   <h3>Conta</h3><div id="contaArea"></div>
   <h3>Sincronizar por código (sem conta)</h3><div id="syncArea"></div>
   <div class="col"><button class="bt s" id="bZerar">Zerar estatísticas</button></div>
-  <p class="cd" style="margin-top:14px">Palavra Certa · versão 2.3.1<br>© 2026 Leonardo Borges · Todos os direitos reservados<br><small>Lista de palavras derivada de <a href="https://github.com/pythonprobr/palavras" target="_blank" rel="noopener">pythonprobr/palavras</a> (MPL-2.0), do corretor do LibreOffice. <a href="https://github.com/leonardoborges199519-tech/palavra-certa#cr%C3%A9ditos" target="_blank" rel="noopener">Créditos</a> · <a href="${SITE}sobre.html" target="_blank" rel="noopener">Sobre</a> · <a href="${SITE}privacidade.html" target="_blank" rel="noopener">Privacidade</a></small></p>`);
+  <p class="cd" style="margin-top:14px">Palavra Certa · versão 2.3.2<br>© 2026 Leonardo Borges · Todos os direitos reservados<br><small>Lista de palavras derivada de <a href="https://github.com/pythonprobr/palavras" target="_blank" rel="noopener">pythonprobr/palavras</a> (MPL-2.0), do corretor do LibreOffice. <a href="https://github.com/leonardoborges199519-tech/palavra-certa#cr%C3%A9ditos" target="_blank" rel="noopener">Créditos</a> · <a href="${SITE}sobre.html" target="_blank" rel="noopener">Sobre</a> · <a href="${SITE}privacidade.html" target="_blank" rel="noopener">Privacidade</a></small></p>`);
   Conta.painel($("contaArea"));
   Sync.painel($("syncArea"));
   $("dlgC").querySelectorAll(".seg button[data-t]").forEach(b => b.addEventListener("click", () => { guardar.salvar("tema", b.dataset.t); aplicarTema(); abrirConfig(); }));
@@ -1240,16 +1240,23 @@ const Conta = (() => {
 })();
 
 // ================== Recado do criador, contador e avisos ==================
+// O recado fica "ao vivo": quando o criador publica, troca ou tira, muda na hora para quem está no menu.
 const Recado = (() => {
-  let ultimo = 0;
+  let ligado = false;
+  function desenhar(r) {
+    const el = $("recado"); if (!el) return;
+    const texto = r && typeof r.texto === "string" ? r.texto.trim() : "";
+    if (!texto) { el.hidden = true; el.textContent = ""; return; }
+    el.innerHTML = `<span class="ri" aria-hidden="true">📣</span><span class="rt"></span>`;
+    el.querySelector(".rt").textContent = texto;
+    el.hidden = false;
+  }
   async function mostrar() {
-    const el = $("recado"); if (!el || Date.now() - ultimo < 60000) return;
-    ultimo = Date.now();
+    if (ligado) return; ligado = true;
     try {
       if (!await Nuvem.pronto()) return;
-      const r = await Nuvem.ler("config/recado");
-      if (r && r.texto) { el.textContent = "📣 " + r.texto; el.hidden = false; } else el.hidden = true;
-    } catch (e) {}
+      await Nuvem.ouvir("config/recado", desenhar);
+    } catch (e) { ligado = false; }
   }
   return { mostrar };
 })();

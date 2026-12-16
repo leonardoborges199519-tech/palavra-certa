@@ -291,7 +291,10 @@ header h1 small{display:block;font-size:12px;font-weight:500;color:var(--muted);
 .formConta{display:flex;flex-direction:column;gap:8px;margin-top:6px}
 .formConta input{min-height:46px;font:inherit;font-size:16px;padding:8px 12px;border:2px solid var(--line);border-radius:10px;background:var(--tile);color:var(--ink)}
 .contaLinha{text-align:center;margin:20px 0 0;color:var(--muted);line-height:1.7}.contaLinha a{color:var(--brown);font-weight:700}
-.recado{max-width:640px;margin:16px auto 0;padding:12px 16px;border-radius:12px;border:2px solid var(--line);background:var(--card);text-align:center;font-weight:600;white-space:pre-line}
+.recado{max-width:640px;margin:16px auto 0;padding:12px 16px;border-radius:12px;border:2px solid var(--line);background:var(--card);font-weight:600;display:flex;gap:10px;align-items:flex-start;justify-content:center}
+.recado[hidden]{display:none}
+.recado .ri{flex:none}
+.recado .rt{white-space:pre-line;overflow-wrap:anywhere;word-break:break-word;text-align:center;min-width:0}
 .estranha{margin:6px 0 0;font-size:14px}.estranha .lk{font-weight:600;margin:0 4px}
 .codigoSync{font-size:26px;font-weight:800;letter-spacing:3px;text-align:center;padding:10px;border:2px dashed var(--brown);border-radius:12px;color:var(--brown);margin:8px 0}
 .cd.esq{text-align:left}.cd.grande{font-size:18px;color:var(--ink)}

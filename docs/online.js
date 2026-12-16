@@ -24,17 +24,24 @@
   }
 
   // ---------- Firebase ----------
-  let fbDb = null;
+  let fbDb = null, fbAuth = null, carregando = null;
+  async function carregarFirebase() {
+    if (!window.firebase) await carregarScript("vendor/firebase-app-compat.js");
+    // o login (auth) carrega antes do banco, para o banco já saber quem está conectado
+    if (!firebase.auth) await carregarScript("vendor/firebase-auth-compat.js");
+    if (!firebase.database) await carregarScript("vendor/firebase-database-compat.js");
+    if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+    fbAuth = firebase.auth();
+    try { fbAuth.languageCode = "pt"; } catch (e) {}
+    fbDb = firebase.database();
+  }
   async function firebaseDb() {
     if (fbDb) return fbDb;
-    if (!window.firebase) {
-      await carregarScript("vendor/firebase-app-compat.js");
-      await carregarScript("vendor/firebase-database-compat.js");
-    }
-    if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
-    fbDb = firebase.database();
+    if (!carregando) carregando = carregarFirebase().catch(e => { carregando = null; throw e; });
+    await carregando;
     return fbDb;
   }
+  async function firebaseAuth() { await firebaseDb(); return fbAuth; }
 
   const Firebase = {
     nome: "firebase",
@@ -115,7 +122,16 @@
       try { await firebaseDb(); return true; } catch (e) { return false; }
     },
     async ler(caminho) { const db = await firebaseDb(); return (await db.ref(caminho).once("value")).val(); },
-    async gravar(caminho, valor) { const db = await firebaseDb(); await db.ref(caminho).set(valor); }
+    async gravar(caminho, valor) { const db = await firebaseDb(); await db.ref(caminho).set(valor); },
+    async atualizar(caminho, campos) { const db = await firebaseDb(); await db.ref(caminho).update(campos); },
+    async apagar(caminho) { const db = await firebaseDb(); await db.ref(caminho).remove(); },
+    async somar(caminho) { const db = await firebaseDb(); await db.ref(caminho).transaction(v => (v || 0) + 1); },
+    // fica ouvindo um caminho; devolve a função que para de ouvir
+    async ouvir(caminho, aoMudar) {
+      const db = await firebaseDb(); const ref = db.ref(caminho); const f = s => aoMudar(s.val());
+      ref.on("value", f); return () => ref.off("value", f);
+    },
+    auth: firebaseAuth
   };
 
   window.Online = {

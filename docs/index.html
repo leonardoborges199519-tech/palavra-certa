@@ -111,6 +111,7 @@ header h1 small{display:block;font-size:12px;font-weight:500;color:var(--muted);
       <div class="hrow"><span class="ht v" style="animation-delay:.4s">C</span><span class="ht v" style="animation-delay:.45s">E</span><span class="ht v" style="animation-delay:.5s">R</span><span class="ht v" style="animation-delay:.55s">T</span><span class="ht v" style="animation-delay:.6s">A</span></div>
       <p>Descubra a palavra de cinco letras. Os acentos aparecem sozinhos, e Ç vale como C.</p>
     </div>
+    <div class="recado" id="recado" hidden></div>
     <div class="modos">
       <div class="modo">
         <div class="mini"><i><b class="c"></b><b class="a"></b><b></b><b class="c"></b><b class="v"></b><b class="v"></b><b class="v"></b><b class="v"></b><b class="v"></b><b class="v"></b></i></div>
@@ -143,6 +144,7 @@ header h1 small{display:block;font-size:12px;font-weight:500;color:var(--muted);
     </div>
     <p class="baixar" id="baixar"><a href="https://github.com/leonardoborges199519-tech/palavra-certa/releases/latest" target="_blank" rel="noopener">⬇ Baixar o app para Windows</a></p>
     <p class="baixar" id="instalar" hidden><button class="bt m" id="bInstalar">📲 Instalar no celular</button></p>
+    <p class="contaLinha" id="contaLinha" hidden></p>
     <p class="autor">© 2026 Leonardo Borges · Todos os direitos reservados<br><a href="sobre.html">Sobre</a> · <a href="privacidade.html">Privacidade</a></p>
   </div>
 </main>
@@ -282,6 +284,15 @@ header h1 small{display:block;font-size:12px;font-weight:500;color:var(--muted);
 .linhaNome{display:flex;gap:8px;margin-top:6px}
 .linhaNome input{flex:1;min-height:44px;font:inherit;font-size:16px;padding:8px 12px;border:2px solid var(--line);border-radius:10px;background:var(--tile);color:var(--ink)}
 .linhaNome .bt{flex:none}
+.lk{background:none;border:0;padding:0;font:inherit;color:var(--brown);font-weight:700;text-decoration:underline;cursor:pointer}
+.lk:disabled{opacity:.6;text-decoration:none}
+.lkbt{display:flex;align-items:center;justify-content:center;text-decoration:none}
+.bt.perigo{border-color:#b5523b;color:#b5523b}
+.formConta{display:flex;flex-direction:column;gap:8px;margin-top:6px}
+.formConta input{min-height:46px;font:inherit;font-size:16px;padding:8px 12px;border:2px solid var(--line);border-radius:10px;background:var(--tile);color:var(--ink)}
+.contaLinha{text-align:center;margin:20px 0 0;color:var(--muted);line-height:1.7}.contaLinha a{color:var(--brown);font-weight:700}
+.recado{max-width:640px;margin:16px auto 0;padding:12px 16px;border-radius:12px;border:2px solid var(--line);background:var(--card);text-align:center;font-weight:600;white-space:pre-line}
+.estranha{margin:6px 0 0;font-size:14px}.estranha .lk{font-weight:600;margin:0 4px}
 .codigoSync{font-size:26px;font-weight:800;letter-spacing:3px;text-align:center;padding:10px;border:2px dashed var(--brown);border-radius:12px;color:var(--brown);margin:8px 0}
 .cd.esq{text-align:left}.cd.grande{font-size:18px;color:var(--ink)}
 .palavras.pq span{font-size:14px;letter-spacing:1px;padding:2px 8px}

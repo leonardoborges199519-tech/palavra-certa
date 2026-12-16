@@ -1,8 +1,8 @@
 // Deixa o jogo abrir sem internet (o online continua precisando de internet).
 // Sempre tenta buscar a versão nova primeiro; se não tiver internet, usa a guardada.
-const CACHE = "palavra-certa-v2.2.5";
+const CACHE = "palavra-certa-v2.3.0";
 const ARQUIVOS = ["./", "./index.html", "./jogo.js", "./online.js", "./palavras.js", "./manifest.webmanifest", "./sobre.html", "./privacidade.html",
-  "./icone-192.png", "./icone-512.png", "./favicon.png", "./vendor/firebase-app-compat.js", "./vendor/firebase-database-compat.js"];
+  "./icone-192.png", "./icone-512.png", "./favicon.png", "./vendor/firebase-app-compat.js", "./vendor/firebase-auth-compat.js", "./vendor/firebase-database-compat.js"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARQUIVOS)).then(() => self.skipWaiting()));

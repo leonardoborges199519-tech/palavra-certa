@@ -29,8 +29,8 @@ footer a{color:var(--muted)}
 <header><a href="./">← PALAVRA CERTA</a></header>
 <main>
 <h1>Política de privacidade</h1>
-<p class="mini">Atualizada em 15 de dezembro de 2026.</p>
-<div class="card"><b>Resumo:</b> o Palavra Certa não pede cadastro, não mostra anúncios e não usa rastreadores. Suas estatísticas ficam no seu aparelho. Só vão para a internet os dados que você escolhe usar: o nome que aparece no online e no ranking, o seu progresso nas partidas online e, se você ligar, a sincronização entre aparelhos.</div>
+<p class="mini">Atualizada em 16 de dezembro de 2026.</p>
+<div class="card"><b>Resumo:</b> o Palavra Certa não obriga cadastro, não mostra anúncios e não usa rastreadores. Suas estatísticas ficam no seu aparelho. Só vão para a internet os dados que você escolhe usar: o nome que aparece no online e no ranking, o seu progresso nas partidas online, a conta (se você criar uma) e, se você ligar, a sincronização entre aparelhos. Também contamos quantas partidas são jogadas por dia, sem saber quem jogou.</div>
 
 <h2>O que fica só no seu aparelho</h2>
 <p>Estatísticas, sequência de vitórias, conquistas, histórico de partidas, partidas em andamento e configurações (tema, som, animações). Ficam guardados no armazenamento do navegador ou do app, no seu aparelho. Você pode apagar tudo limpando os dados do site no navegador ou pelo botão “Zerar estatísticas”.</p>
@@ -39,6 +39,10 @@ footer a{color:var(--muted)}
 <ul>
 <li><b>Online:</b> o nome que você digitar, um identificador aleatório do aparelho (não é seu nome nem seu número) e o andamento das rodadas (as cores dos seus palpites e quem acertou). Os outros jogadores da sala veem essas informações.</li>
 <li><b>Ranking do dia:</b> o nome que você escolher, o identificador aleatório e o seu resultado (tentativas e tempo, ou quantas palavras acertou). Todo mundo que abre o ranking vê o nome e o resultado.</li>
+<li><b>Conta</b> (opcional, só se você entrar): o e-mail e o nome da sua conta Google ou o e-mail que você cadastrar, guardados pelo Firebase Authentication, e o seu progresso (estatísticas, conquistas, histórico e nome no jogo), que só você consegue ler. A senha de quem entra com e-mail é guardada pelo Google de forma protegida; nós não temos acesso a ela. Para entrar no app de Windows com o Google, o site passa o login para o app por um código de uso único, apagado em seguida.</li>
+<li><b>Excluir a conta:</b> em “Sua conta”, o botão “Excluir minha conta” apaga a conta, o progresso guardado nela e o seu resultado no ranking do dia. O progresso continua só no aparelho que você estiver usando.</li>
+<li><b>Contagem de partidas:</b> quando uma partida termina, somamos 1 ao total do dia e registramos o identificador aleatório do aparelho, para saber quantas pessoas jogaram. Não guardamos nome, e-mail nem palavras.</li>
+<li><b>Aviso de palavra estranha</b> (só se você tocar): a palavra, o modo, a hora e o identificador aleatório do aparelho, para revisarmos a lista de palavras.</li>
 <li><b>Sincronizar aparelhos</b> (só se você ligar): estatísticas, conquistas, histórico e nome, guardados num código de 12 letras. Quem tiver o código consegue ver e mudar esses dados, então guarde-o como uma senha.</li>
 </ul>
 <p>Esses dados ficam no Firebase Realtime Database, um serviço do Google, com servidores nos Estados Unidos. Não use seu nome completo nem informações pessoais como nome no jogo.</p>
@@ -47,14 +51,14 @@ footer a{color:var(--muted)}
 <ul>
 <li><b>GitHub Pages</b> hospeda o site e pode registrar dados técnicos de acesso, como o endereço IP.</li>
 <li><b>Google Fonts</b> fornece a fonte do jogo; ao carregá-la, o seu navegador se conecta aos servidores do Google.</li>
-<li><b>Firebase</b> (Google) guarda os dados do online, do ranking e da sincronização, como descrito acima.</li>
+<li><b>Firebase</b> (Google) guarda os dados do online, do ranking, das contas, da contagem e da sincronização, como descrito acima.</li>
 </ul>
 
 <h2>Crianças</h2>
 <p>O jogo é para todas as idades. Recomendamos que crianças usem um apelido no online e no ranking, nunca o nome completo.</p>
 
 <h2>Seus direitos</h2>
-<p>Pela Lei Geral de Proteção de Dados (LGPD), você pode pedir para ver, corrigir ou apagar os dados ligados a você no online, no ranking ou na sincronização. Faça o pedido pela <a href="https://github.com/leonardoborges199519-tech/palavra-certa/issues">página do projeto no GitHub</a>. Os dados das salas online e do ranking são de uso temporário e podem ser apagados periodicamente.</p>
+<p>Pela Lei Geral de Proteção de Dados (LGPD), você pode pedir para ver, corrigir ou apagar os dados ligados a você no online, no ranking, na conta ou na sincronização. A conta você mesmo pode excluir a qualquer momento pelo jogo. Faça o pedido pela <a href="https://github.com/leonardoborges199519-tech/palavra-certa/issues">página do projeto no GitHub</a>. Os dados das salas online e do ranking são de uso temporário e podem ser apagados periodicamente.</p>
 
 <h2>Mudanças</h2>
 <p>Se esta política mudar, a data no topo desta página será atualizada.</p>

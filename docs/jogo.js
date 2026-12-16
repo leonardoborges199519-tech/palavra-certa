@@ -18,7 +18,7 @@ let MEU_ID = guardar.ler("id", null);
 if (!MEU_ID) { MEU_ID = "j" + Math.random().toString(36).slice(2, 10); guardar.salvar("id", MEU_ID); }
 const nomeJogador = () => (guardar.ler("nome", "") || "").trim().slice(0, 14);
 // Endereço do site (para links de Sobre e Privacidade). No próprio site, links relativos.
-const SITE = /(^|\.)palavra-certa\.app\.br$|\.github\.io$|^localhost$|^127\.0\.0\.1$/.test(location.hostname) ? "" : "http://palavra-certa.app.br/";
+const SITE = /(^|\.)palavra-certa\.app\.br$|\.github\.io$|^localhost$|^127\.0\.0\.1$/.test(location.hostname) ? "" : "https://palavra-certa.app.br/";
 
 // ================== Palavras ==================
 const VALIDA = new Map(); // "ACAO" -> "AÇÃO"
@@ -211,6 +211,7 @@ function tela(nome) {
 
 function atualizarMenu() {
   const hoje = hojeStr();
+  if (typeof Recado !== "undefined") Recado.mostrar();
   for (const [m, id] of [["solo", "fSolo"], ["dueto", "fDueto"], ["quarteto", "fQuarteto"]]) {
     const s = guardar.ler("dia:" + m, null);
     $(id).textContent = s && s.dia === hoje && s.fim ? (s.venceu ? "✓ Feito hoje" : "Tentado hoje") : "";
@@ -594,6 +595,7 @@ function registrarFim() {
   h.unshift({ t: Date.now(), m: G.modo, tp: G.tipo, p: G.alvos.map(comAcento), ok: G.resolvido.map(x => x !== null), n: G.venceu ? G.chutes.length : 0, L: G.linhas, d: G.dificil ? 1 : 0 });
   guardar.salvar("historico", h.slice(0, 300));
   if (G.tipo === "dia") Ranking.enviar(G.modo, { venceu: G.venceu, tentativas: G.venceu ? G.chutes.length : 0, tempo: G.inicio ? Date.now() - G.inicio : 0 });
+  Contador.jogo();
   Sync.agendar();
 }
 function htmlStats(modo, destaque) {
@@ -678,9 +680,11 @@ function abrirConfig() {
   abrirDlg(`<h2 id="dlgT">Configurações</h2><h3>Tema</h3><div class="seg">${op}</div><h3>Animações</h3><div class="seg">${opA}</div>
   <h3>Som</h3><div class="seg">${opS}</div>
   <h3>Dificuldade do Solo</h3><div class="seg">${opD}</div><p class="cd" style="text-align:left">No difícil, toda letra que você já descobriu tem que estar no próximo palpite. Vale a partir da próxima partida.</p>
-  <h3>Sincronizar aparelhos</h3><div id="syncArea"></div>
+  <h3>Conta</h3><div id="contaArea"></div>
+  <h3>Sincronizar por código (sem conta)</h3><div id="syncArea"></div>
   <div class="col"><button class="bt s" id="bZerar">Zerar estatísticas</button></div>
-  <p class="cd" style="margin-top:14px">Palavra Certa · versão 2.2.5<br>© 2026 Leonardo Borges · Todos os direitos reservados<br><small>Lista de palavras derivada de <a href="https://github.com/pythonprobr/palavras" target="_blank" rel="noopener">pythonprobr/palavras</a> (MPL-2.0), do corretor do LibreOffice. <a href="https://github.com/leonardoborges199519-tech/palavra-certa#cr%C3%A9ditos" target="_blank" rel="noopener">Créditos</a> · <a href="${SITE}sobre.html" target="_blank" rel="noopener">Sobre</a> · <a href="${SITE}privacidade.html" target="_blank" rel="noopener">Privacidade</a></small></p>`);
+  <p class="cd" style="margin-top:14px">Palavra Certa · versão 2.3.0<br>© 2026 Leonardo Borges · Todos os direitos reservados<br><small>Lista de palavras derivada de <a href="https://github.com/pythonprobr/palavras" target="_blank" rel="noopener">pythonprobr/palavras</a> (MPL-2.0), do corretor do LibreOffice. <a href="https://github.com/leonardoborges199519-tech/palavra-certa#cr%C3%A9ditos" target="_blank" rel="noopener">Créditos</a> · <a href="${SITE}sobre.html" target="_blank" rel="noopener">Sobre</a> · <a href="${SITE}privacidade.html" target="_blank" rel="noopener">Privacidade</a></small></p>`);
+  Conta.painel($("contaArea"));
   Sync.painel($("syncArea"));
   $("dlgC").querySelectorAll(".seg button[data-t]").forEach(b => b.addEventListener("click", () => { guardar.salvar("tema", b.dataset.t); aplicarTema(); abrirConfig(); }));
   $("dlgC").querySelectorAll(".seg button[data-a]").forEach(b => b.addEventListener("click", () => { guardar.salvar("anim", b.dataset.a); aplicarAnim(); abrirConfig(); }));
@@ -711,6 +715,7 @@ function fimDeJogo() {
     ? `${htmlStats(G.modo, G.venceu ? G.chutes.length : 0)}<h3>Ranking de hoje</h3><div id="rankFim"></div><div class="col"><div class="cd">Nova palavra do dia em<b id="cd">--:--:--</b></div><button class="bt" id="bDeNovo">Continuar jogando</button>`
     : `${htmlStats(G.modo, G.venceu ? G.chutes.length : 0)}<div class="col"><button class="bt" id="bDeNovo">Próxima palavra ⏎</button>`;
   abrirDlg(`<h2 id="dlgT">${titulo}</h2><p class="cd">${G.alvos.length > 1 ? "As palavras eram" : "A palavra era"}</p><div class="palavras">${pal}</div>
+  <p class="cd estranha" id="estranha"><button class="lk" id="bEstranha">🚩 Achou alguma palavra estranha?</button></p>
   ${extra}<button class="bt s" id="bComp">Copiar resultado</button><button class="bt s" id="bMenu2">Voltar ao menu</button></div>`);
   $("bComp").addEventListener("click", async () => {
     const txt = textoCompartilhar();
@@ -718,6 +723,12 @@ function fimDeJogo() {
     catch (e) { const ta = document.createElement("textarea"); ta.className = "sh"; ta.value = txt; ta.readOnly = true; $("bComp").replaceWith(ta); ta.select(); }
   });
   $("bMenu2").addEventListener("click", () => { fecharDlg(); voltarMenu(); });
+  $("bEstranha").addEventListener("click", () => {
+    const modo = G.modo, ps = G.alvos.map(comAcento);
+    if (ps.length === 1) { avisarPalavra(ps[0], modo); $("estranha").textContent = "Obrigado pelo aviso!"; return; }
+    $("estranha").innerHTML = "Qual? " + ps.map(p => `<button class="lk" data-p="${esc(p)}">${esc(p)}</button>`).join(" ");
+    $("estranha").querySelectorAll("[data-p]").forEach(b => b.addEventListener("click", () => { avisarPalavra(b.dataset.p, modo); b.disabled = true; b.textContent += " ✓"; }));
+  });
   if ($("bDeNovo")) $("bDeNovo").addEventListener("click", async () => { const m = G.modo; fecharDlg(); animando = true; await sumirTabuleiro(); animando = false; jogar(m, "livre"); });
   if (G.tipo === "dia") Ranking.painel($("rankFim"), G.modo, true);
   if (G.tipo === "dia") {
@@ -798,15 +809,18 @@ $("bOnline").addEventListener("click", () => { tela("lobby"); $("sub").textConte
 
 
 // ================== Ranking do dia ==================
+// Com conta, a pessoa aparece uma vez só no ranking, em qualquer aparelho (id "u_<conta>").
+const idRank = () => (typeof Conta !== "undefined" && Conta.id()) || MEU_ID;
 // Fica no Firebase em ranking/<dia>/<modo>/<id do jogador>.
 const Ranking = (() => {
   const caminho = (modo, dia = hojeStr()) => `ranking/${dia}/${modo}`;
   async function enviar(modo, dados) {
     try {
       if (!await Nuvem.pronto()) return;
-      const onde = `${caminho(modo)}/${MEU_ID}`;
+      const onde = `${caminho(modo)}/${idRank()}`;
       const atual = await Nuvem.ler(onde);
       const reg = Object.assign({ nome: nomeJogador() || "Jogador", t: Date.now() }, dados);
+      if (Conta.ehAdmin()) reg.criador = true;
       if (atual) {
         // palavra do dia: vale só a primeira vez; relógio: vale o melhor do dia
         if (modo !== "relogio" || (atual.pontos || 0) >= (reg.pontos || 0)) return;
@@ -830,9 +844,9 @@ const Ranking = (() => {
       try { v = await Nuvem.ler(caminho(m)); } catch (e) { el.innerHTML = abas + `<p class="cd">Não deu para carregar o ranking agora.</p>`; return; }
       if (!el.isConnected) return;
       const lista = ordenar(m, Object.keys(v || {}).map(id => Object.assign({ id }, v[id])));
-      const pos = lista.findIndex(x => x.id === MEU_ID);
+      const pos = lista.findIndex(x => x.id === idRank());
       if (pos >= 0 && pos < 3 && lista.length >= 3) desbloquear("podio");
-      const linha = (x, i) => `<div class="rk ${x.id === MEU_ID ? "eu" : ""}"><b class="ps">${i < 3 ? ["🥇", "🥈", "🥉"][i] : (i + 1) + "º"}</b><span class="nm">${esc(x.nome || "Jogador")}${x.id === MEU_ID ? " (você)" : ""}</span><span class="vl">${m === "relogio" ? (x.pontos || 0) + " palavra" + ((x.pontos || 0) === 1 ? "" : "s") : (x.venceu ? x.tentativas + "/" + MODOS[m].linhas : "não acertou")}</span><small>${m !== "relogio" && x.venceu ? fmtTempo(x.tempo || 0) : ""}</small></div>`;
+      const linha = (x, i) => `<div class="rk ${x.id === idRank() ? "eu" : ""}"><b class="ps">${i < 3 ? ["🥇", "🥈", "🥉"][i] : (i + 1) + "º"}</b><span class="nm">${esc(x.nome || "Jogador")}${x.criador ? " 👑" : ""}${x.id === idRank() ? " (você)" : ""}</span><span class="vl">${m === "relogio" ? (x.pontos || 0) + " palavra" + ((x.pontos || 0) === 1 ? "" : "s") : (x.venceu ? x.tentativas + "/" + MODOS[m].linhas : "não acertou")}</span><small>${m !== "relogio" && x.venceu ? fmtTempo(x.tempo || 0) : ""}</small></div>`;
       let html = lista.length
         ? `<div class="rks">${lista.slice(0, 10).map(linha).join("")}${pos >= 10 ? `<div class="rk-sep">…</div>` + linha(lista[pos], pos) : ""}</div><p class="cd">${lista.length} jogador${lista.length === 1 ? "" : "es"} hoje</p>`
         : `<p class="cd">Ninguém entrou no ranking ${m === "relogio" ? "do Contra o relógio" : "dessa palavra do dia"} hoje ainda. Seja o primeiro!</p>`;
@@ -845,7 +859,7 @@ const Ranking = (() => {
         guardar.salvar("nome", nome);
         // atualiza o nome nas entradas de hoje
         for (const mm of ["solo", "dueto", "quarteto", "relogio"]) {
-          try { const a = await Nuvem.ler(`${caminho(mm)}/${MEU_ID}`); if (a) await Nuvem.gravar(`${caminho(mm)}/${MEU_ID}/nome`, nome); } catch (e) {}
+          try { const a = await Nuvem.ler(`${caminho(mm)}/${idRank()}`); if (a) await Nuvem.gravar(`${caminho(mm)}/${idRank()}/nome`, nome); } catch (e) {}
         }
         Sync.agendar();
         aviso("Nome salvo");
@@ -898,6 +912,7 @@ const Relogio = (() => {
     if (pontos >= 5) desbloquear("relogio5");
     if (pontos >= 10) desbloquear("relogio10");
     Ranking.enviar("relogio", { pontos });
+    Contador.jogo();
     Sync.agendar();
     if (novo && pontos > 0) { Som.tocar("campeao"); confete(220); } else Som.tocar("derrota");
     const lista = palavras.map(x => `<span class="${x.ok ? "ok" : "no"}">${esc(x.p)}</span>`).join("");
@@ -971,7 +986,7 @@ const Sync = (() => {
       return true;
     } catch (e) { return false; } finally { ocupado = false; }
   }
-  function agendar() { if (!conf()) return; clearTimeout(pendente); pendente = setTimeout(sincronizar, 1500); }
+  function agendar() { if (typeof Conta !== "undefined") Conta.agendar(); if (!conf()) return; clearTimeout(pendente); pendente = setTimeout(sincronizar, 1500); }
   const fmt = c => c.match(/.{1,4}/g).join("-");
   function novoCodigo() {
     const a = new Uint32Array(12);
@@ -1017,8 +1032,226 @@ const Sync = (() => {
       });
     }
   }
-  return { agendar, sincronizar, painel };
+  return { agendar, sincronizar, painel, pacoteLocal, mesclar, aplicar };
 })();
+
+// ================== Conta (opcional) ==================
+// Login com Google ou e-mail (Firebase Authentication). O progresso fica em usuarios/<uid>/dados.
+// No app de Windows o Google não deixa entrar dentro do app: abrimos o site no navegador,
+// a pessoa entra lá e o site devolve o login para o app por um código de uso único (vinculos/<código>).
+const Conta = (() => {
+  let usuario = null, admin = false, iniciou = false, pendente = null, ocupado = false, pararVinculo = null;
+  const noApp = /Electron/i.test(navigator.userAgent);
+  const ERROS = {
+    "auth/invalid-email": "E-mail inválido.",
+    "auth/missing-email": "Digite o e-mail.",
+    "auth/missing-password": "Digite a senha.",
+    "auth/weak-password": "A senha precisa ter pelo menos 6 letras ou números.",
+    "auth/email-already-in-use": "Já existe conta com esse e-mail. Toque em Entrar.",
+    "auth/invalid-credential": "E-mail ou senha errados.",
+    "auth/invalid-login-credentials": "E-mail ou senha errados.",
+    "auth/wrong-password": "E-mail ou senha errados.",
+    "auth/user-not-found": "Não achei conta com esse e-mail.",
+    "auth/too-many-requests": "Muitas tentativas. Espere um pouco e tente de novo.",
+    "auth/network-request-failed": "Sem internet. Confira a conexão.",
+    "auth/popup-closed-by-user": "A janela do Google foi fechada antes de terminar.",
+    "auth/cancelled-popup-request": "A janela do Google foi fechada antes de terminar.",
+    "auth/account-exists-with-different-credential": "Esse e-mail já tem conta com outra forma de entrar.",
+    "auth/requires-recent-login": "Por segurança, saia e entre de novo na conta, depois repita."
+  };
+  const msgErro = e => ERROS[e && e.code] || "Não deu certo agora. Tente de novo.";
+  const id = () => usuario ? "u_" + usuario.uid : null;
+  const ehAdmin = () => !!(usuario && admin);
+  const nomeConta = () => usuario ? (usuario.displayName || (usuario.email || "").split("@")[0] || "Jogador") : "";
+  const quando = t => new Date(t).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+  function codigo(n) {
+    const ALF = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789", a = new Uint32Array(n);
+    crypto.getRandomValues(a); return Array.from(a, x => ALF[x % ALF.length]).join("");
+  }
+  function googleProv() { const p = new firebase.auth.GoogleAuthProvider(); p.setCustomParameters({ prompt: "select_account" }); return p; }
+
+  async function sincronizar() {
+    if (!usuario || ocupado) return false;
+    ocupado = true;
+    try {
+      const base = "usuarios/" + usuario.uid;
+      const m = Sync.mesclar(Sync.pacoteLocal(), await Nuvem.ler(base + "/dados"));
+      Sync.aplicar(m);
+      await Nuvem.gravar(base + "/dados", m);
+      await Nuvem.atualizar(base + "/perfil", { nome: nomeJogador() || nomeConta().slice(0, 14), visto: Date.now() });
+      guardar.salvar("conta:sinc", Date.now());
+      if (!G) atualizarMenu();
+      return true;
+    } catch (e) { return false; } finally { ocupado = false; }
+  }
+  function agendar() { if (!usuario) return; clearTimeout(pendente); pendente = setTimeout(sincronizar, 1500); }
+
+  async function iniciar() {
+    if (iniciou) return; iniciou = true;
+    if (!await Nuvem.pronto()) return;
+    let auth; try { auth = await Nuvem.auth(); } catch (e) { return; }
+    auth.onAuthStateChanged(async u => {
+      usuario = u; admin = false;
+      if (u) {
+        try { admin = (await Nuvem.ler("admins/" + u.uid)) === true; } catch (e) {}
+        if (!nomeJogador() && nomeConta()) guardar.salvar("nome", nomeConta().split(" ")[0].slice(0, 14));
+        await sincronizar();
+      }
+      desenharMenu();
+      if ($("contaArea")) painel($("contaArea"));
+    });
+    try { await auth.getRedirectResult(); } catch (e) {}
+    const v = /#vincular=([A-Za-z0-9]{20})/.exec(location.hash);
+    if (v && !noApp) setTimeout(() => telaVincular(v[1]), 700);
+  }
+
+  function desenharMenu() {
+    const el = $("contaLinha"); if (!el) return;
+    el.hidden = false;
+    el.innerHTML = usuario
+      ? `👤 ${esc(nomeConta())}${ehAdmin() ? " 👑" : ""} · <button class="lk" id="cLnk">Sua conta</button>${ehAdmin() ? ` · <a href="${SITE}admin.html" target="_blank" rel="noopener">Painel</a>` : ""}`
+      : `👤 <button class="lk" id="cLnk">Entrar ou criar conta</button><br><small>para guardar seu progresso no celular e no PC</small>`;
+    $("cLnk").addEventListener("click", abrir);
+  }
+  function abrir() { abrirDlg(`<h2 id="dlgT">Sua conta</h2><div id="contaArea"></div>`); painel($("contaArea")); }
+
+  async function entrarGoogle(nota) {
+    if (noApp) return vincularApp(nota);
+    const auth = await Nuvem.auth();
+    try { await auth.signInWithPopup(googleProv()); aviso("Bem-vindo!"); }
+    catch (e) {
+      if (/popup-blocked|operation-not-supported|web-storage-unsupported/.test(e.code || "")) {
+        try { await auth.signInWithRedirect(googleProv()); } catch (e2) { nota(msgErro(e2)); }
+      } else nota(msgErro(e));
+    }
+  }
+
+  // App de Windows: abre o site no navegador e espera o login voltar
+  async function vincularApp(nota) {
+    if (pararVinculo) pararVinculo();
+    const k = codigo(20), caminho = "vinculos/" + k;
+    nota("Abrimos o navegador. Entre com o Google lá; o app entra sozinho em seguida.");
+    window.open("https://palavra-certa.app.br/#vincular=" + k, "_blank");
+    let parar = () => {}, tempo = 0;
+    const fim = () => { parar(); clearTimeout(tempo); pararVinculo = null; Nuvem.apagar(caminho).catch(() => {}); };
+    pararVinculo = fim;
+    tempo = setTimeout(fim, 10 * 60 * 1000);
+    parar = await Nuvem.ouvir(caminho, async v => {
+      if (!v || !v.token) return;
+      fim();
+      try {
+        await (await Nuvem.auth()).signInWithCredential(firebase.auth.GoogleAuthProvider.credential(v.token));
+        aviso("Bem-vindo!");
+      } catch (e) { nota(msgErro(e)); }
+    });
+  }
+
+  // Site aberto pelo app: a pessoa entra aqui e o login vai para o app
+  function telaVincular(k) {
+    abrirDlg(`<h2 id="dlgT">Entrar no app de Windows</h2><p class="cd esq">Entre com o Google aqui. Depois é só voltar para o app: ele entra sozinho na mesma conta.</p><div class="col"><button class="bt" id="vGoogle">Entrar com Google</button></div><p class="cd" id="vNota"></p>`);
+    const nota = t => { if ($("vNota")) $("vNota").textContent = t; };
+    $("vGoogle").addEventListener("click", async () => {
+      try {
+        const auth = await Nuvem.auth();
+        const r = await auth.signInWithPopup(googleProv());
+        const token = r.credential && r.credential.idToken;
+        if (!token) return nota("Não deu para pegar o login. Tente de novo.");
+        await Nuvem.gravar("vinculos/" + k, { token, t: Date.now() });
+        history.replaceState(null, "", location.pathname);
+        $("dlgC").innerHTML = `<h2 id="dlgT">Pronto!</h2><p class="cd">Pode voltar para o app de Windows. Ele já está entrando na sua conta.</p><div class="col"><button class="bt s" id="vFechar">Fechar</button></div>`;
+        $("vFechar").addEventListener("click", fecharDlg);
+      } catch (e) { nota(msgErro(e)); }
+    });
+  }
+
+  async function painel(el) {
+    if (!el) return;
+    if (!await Nuvem.pronto()) { el.innerHTML = `<p class="cd esq">A conta funciona no site <b>palavra-certa.app.br</b> e no app.</p>`; return; }
+    if (!el.isConnected) return;
+    if (usuario) {
+      const t = guardar.ler("conta:sinc", 0);
+      el.innerHTML = `<p class="cd esq">Você está na conta <strong>${esc(nomeConta())}</strong>${usuario.email ? ` (${esc(usuario.email)})` : ""}${ehAdmin() ? " 👑" : ""}. Suas estatísticas, conquistas e histórico ficam guardados nela e aparecem em qualquer aparelho em que você entrar.</p>
+      ${t ? `<p class="cd">Última sincronização: ${quando(t)}</p>` : ""}
+      <div class="col"><button class="bt s" id="cSinc">Sincronizar agora</button>${ehAdmin() ? `<a class="bt s lkbt" href="${SITE}admin.html" target="_blank" rel="noopener">Abrir painel de admin</a>` : ""}<button class="bt s" id="cSair">Sair da conta</button><button class="bt s perigo" id="cExcluir">Excluir minha conta</button></div><p class="cd" id="cNota"></p>`;
+      const nota = x => { if (el.querySelector("#cNota")) el.querySelector("#cNota").textContent = x; };
+      el.querySelector("#cSinc").addEventListener("click", async () => { aviso(await sincronizar() ? "Sincronizado!" : "Não deu para sincronizar agora"); painel(el); });
+      el.querySelector("#cSair").addEventListener("click", async () => { await (await Nuvem.auth()).signOut(); aviso("Você saiu da conta. O progresso continua neste aparelho."); });
+      el.querySelector("#cExcluir").addEventListener("click", async e => {
+        const b = e.currentTarget;
+        if (!b.dataset.ok) { b.dataset.ok = 1; b.textContent = "Tem certeza? Clique de novo para excluir"; return; }
+        const ult = Date.parse((usuario.metadata || {}).lastSignInTime || 0) || 0;
+        if (Date.now() - ult > 5 * 60 * 1000) return nota("Por segurança, saia da conta, entre de novo e depois exclua.");
+        nota("Excluindo…");
+        const uid = usuario.uid;
+        try {
+          for (const m of ["solo", "dueto", "quarteto", "relogio"]) { try { await Nuvem.apagar(`ranking/${hojeStr()}/${m}/u_${uid}`); } catch (e2) {} }
+          await Nuvem.apagar("usuarios/" + uid);
+          await usuario.delete();
+          aviso("Conta excluída. O progresso continua só neste aparelho.", 3000);
+        } catch (e2) { nota(msgErro(e2)); }
+      });
+    } else {
+      el.innerHTML = `<p class="cd esq">É opcional. Com uma conta, seu progresso fica guardado e aparece no celular e no PC.</p>
+      <div class="col"><button class="bt" id="cGoogle">Entrar com Google</button></div>
+      <p class="cd">ou com e-mail e senha</p>
+      <div class="formConta"><input id="cEmail" type="email" placeholder="E-mail" autocomplete="email" autocapitalize="off"><input id="cSenha" type="password" placeholder="Senha (6 ou mais)" autocomplete="current-password"></div>
+      <div class="bts"><button class="bt s" id="cEntrar">Entrar</button><button class="bt s" id="cCriar">Criar conta</button></div>
+      <p class="cd"><button class="lk" id="cEsqueci">Esqueci a senha</button></p>
+      <p class="cd" id="cNota"></p>
+      <p class="cd esq"><small>Guardamos só o e-mail, o nome e o progresso do jogo. Você pode excluir a conta quando quiser. Veja a <a href="${SITE}privacidade.html" target="_blank" rel="noopener">Privacidade</a>.</small></p>`;
+      const nota = x => { if (el.querySelector("#cNota")) el.querySelector("#cNota").textContent = x; };
+      const email = () => el.querySelector("#cEmail").value.trim(), senha = () => el.querySelector("#cSenha").value;
+      el.querySelector("#cGoogle").addEventListener("click", () => entrarGoogle(nota));
+      el.querySelector("#cEntrar").addEventListener("click", async () => {
+        nota("Entrando…");
+        try { await (await Nuvem.auth()).signInWithEmailAndPassword(email(), senha()); aviso("Bem-vindo!"); } catch (e) { nota(msgErro(e)); }
+      });
+      el.querySelector("#cCriar").addEventListener("click", async () => {
+        nota("Criando a conta…");
+        try { await (await Nuvem.auth()).createUserWithEmailAndPassword(email(), senha()); aviso("Conta criada!"); } catch (e) { nota(msgErro(e)); }
+      });
+      el.querySelector("#cEsqueci").addEventListener("click", async () => {
+        if (!email()) return nota("Digite o e-mail acima e toque de novo.");
+        try { await (await Nuvem.auth()).sendPasswordResetEmail(email()); nota("Mandamos um e-mail para trocar a senha. Veja também o spam."); } catch (e) { nota(msgErro(e)); }
+      });
+      el.querySelector("#cSenha").addEventListener("keydown", e => { if (e.key === "Enter") el.querySelector("#cEntrar").click(); });
+    }
+  }
+  return { iniciar, agendar, sincronizar, painel, abrir, id, ehAdmin };
+})();
+
+// ================== Recado do criador, contador e avisos ==================
+const Recado = (() => {
+  let ultimo = 0;
+  async function mostrar() {
+    const el = $("recado"); if (!el || Date.now() - ultimo < 60000) return;
+    ultimo = Date.now();
+    try {
+      if (!await Nuvem.pronto()) return;
+      const r = await Nuvem.ler("config/recado");
+      if (r && r.texto) { el.textContent = "📣 " + r.texto; el.hidden = false; } else el.hidden = true;
+    } catch (e) {}
+  }
+  return { mostrar };
+})();
+const Contador = {
+  // conta partidas e aparelhos por dia (sem dado pessoal: só o código aleatório do aparelho)
+  async jogo() {
+    try {
+      if (!await Nuvem.pronto()) return;
+      const d = hojeStr();
+      await Nuvem.somar(`contagem/${d}/jogos`);
+      await Nuvem.gravar(`contagem/${d}/jogadores/${MEU_ID}`, true);
+    } catch (e) {}
+  }
+};
+async function avisarPalavra(p, modo) {
+  try {
+    if (!await Nuvem.pronto()) return aviso("Funciona no site e no app");
+    await Nuvem.gravar(`avisos/${tirarAcento(p)}/${MEU_ID}`, { quando: Date.now(), modo });
+    aviso("Obrigado! Vamos revisar essa palavra.", 2200);
+  } catch (e) { aviso("Não deu para enviar agora"); }
+}
 
 // ================== Duelo online ==================
 const Duelo = (() => {
@@ -1091,7 +1324,9 @@ const Duelo = (() => {
 
   function publicar() {
     if (!con || !G || G.tipo !== "online") return;
-    con.eu({ nome: guardar.ler("nome", "Jogador"), rodada: G.rodada, cores: G.cores.join(","), res: meusRes, visto: Date.now(), reacao: minhaReacao })
+    const eu = { nome: guardar.ler("nome", "Jogador"), rodada: G.rodada, cores: G.cores.join(","), res: meusRes, visto: Date.now(), reacao: minhaReacao };
+    if (Conta.ehAdmin()) eu.criador = true;
+    con.eu(eu)
       .catch(() => aviso("Falha ao enviar. Confira a conexão."));
   }
 
@@ -1136,7 +1371,7 @@ const Duelo = (() => {
       for (let r = 0; r < 6; r++) for (let c = 0; c < 5; c++) h += `<b class="${linhas[r] ? linhas[r][c] : ""}"></b>`;
       return `<span class="opo" aria-label="Progresso de ${esc(j.nome)}">${h}</span>`;
     };
-    const cards = ord.map(j => `<div class="pl ${j.id === meuId ? "eu" : ""}" data-id="${esc(j.id)}"><span class="n">${esc(j.id === meuId ? "Você" : (j.nome || "Jogador"))}</span><span class="p">${pts[j.id] || 0}</span>${mini(j)}</div>`).join("");
+    const cards = ord.map(j => `<div class="pl ${j.id === meuId ? "eu" : ""}" data-id="${esc(j.id)}"><span class="n">${esc(j.id === meuId ? "Você" : (j.nome || "Jogador"))}${j.criador ? " 👑" : ""}</span><span class="p">${pts[j.id] || 0}</span>${mini(j)}</div>`).join("");
     const usada = !!G.dica;
     $("placar").innerHTML = `<button class="sala" id="bCod" title="Copiar código">SALA ${esc(cod)} ⧉<br><small>vence quem fizer 3</small></button>${cards || '<div class="pl">Esperando…</div>'}${jogadores.length < 2 ? '<span class="nota">Mande o código para até 3 amigos</span>' : ""}<button id="lupa" ${usada || G.fim ? "disabled" : ""}>🔍 Dica</button><span class="reacoes">${REACOES.map(e => `<button data-r="${e}" aria-label="Reagir ${e}">${e}</button>`).join("")}</span>`;
     $("placar").querySelectorAll("[data-r]").forEach(b => b.addEventListener("click", () => reagir(b.dataset.r)));
@@ -1237,6 +1472,7 @@ const Duelo = (() => {
 
 tela("menu");
 Sync.sincronizar();
+Conta.iniciar();
 
 // ================== Abertura ==================
 (async function abertura() {

@@ -163,7 +163,7 @@ const CONQUISTAS = [
   ["diario", "Pontual", "Termine as 3 palavras do dia no mesmo dia", "📅"],
   ["p50", "Viciado", "Jogue 50 partidas", "🕹️"],
   ["p100", "Centenário", "Jogue 100 partidas", "💯"],
-  ["duelo", "Duelista", "Vença uma partida online (melhor de 5)", "⚔️"],
+  ["duelo", "Duelista", "Vença uma partida online (quem fizer 3 pontos)", "⚔️"],
   ["relogio5", "Relâmpago", "Acerte 5 palavras no Contra o relógio", "⏱️"],
   ["relogio10", "Supersônico", "Acerte 10 palavras no Contra o relógio", "🚀"],
   ["podio", "No pódio", "Fique entre os 3 primeiros do ranking do dia", "🥇"]
@@ -627,7 +627,7 @@ function abrirAjuda() {
   <p>Os acentos são preenchidos sozinhos e não contam nas dicas. Ç vale como C. Você pode clicar num quadrado para escrever nele, ou usar as setas.</p>
   <h3>Modos</h3>
   <p><b>Solo</b>: 6 tentativas. <b>Dueto</b>: 2 palavras, 7 tentativas. <b>Quarteto</b>: 4 palavras, 9 tentativas. No teclado, cada tecla se divide em partes, uma para cada palavra.</p>
-  <p><b>Online</b>: todos da sala buscam a mesma palavra. Salas de 2 a 4 pessoas. Quem acertar primeiro ganha o ponto; num duelo de 2, quem gastar as 6 tentativas dá o ponto ao oponente. Mande reações com os emojis. É melhor de 5: quem fizer 3 pontos vence, e dá para pedir revanche. A lupa revela uma letra por rodada.</p>
+  <p><b>Online</b>: todos da sala buscam a mesma palavra. Salas de 2 a 4 pessoas. Quem acertar primeiro ganha o ponto; num duelo de 2, quem gastar as 6 tentativas dá o ponto ao oponente. Mande reações com os emojis. Vence quem fizer 3 pontos primeiro, então a partida pode acabar antes da 5ª rodada. No fim dá para pedir revanche. A lupa revela uma letra por rodada.</p>
   <p><b>Contra o relógio</b>: 2 minutos para acertar o máximo de palavras. Acertou ou errou, vem outra na hora.</p>
   <p><b>Ranking</b>: as palavras do dia e o Contra o relógio entram no ranking do dia (no troféu). Ganha quem acerta em menos tentativas; no empate, quem foi mais rápido.</p>
   <p><b>Modo difícil</b> (nas Configurações, vale no Solo): as letras que você já descobriu precisam estar no próximo palpite.</p>
@@ -680,7 +680,7 @@ function abrirConfig() {
   <h3>Dificuldade do Solo</h3><div class="seg">${opD}</div><p class="cd" style="text-align:left">No difícil, toda letra que você já descobriu tem que estar no próximo palpite. Vale a partir da próxima partida.</p>
   <h3>Sincronizar aparelhos</h3><div id="syncArea"></div>
   <div class="col"><button class="bt s" id="bZerar">Zerar estatísticas</button></div>
-  <p class="cd" style="margin-top:14px">Palavra Certa · versão 2.2.4<br>© 2026 Leonardo Borges · Todos os direitos reservados<br><small>Lista de palavras derivada de <a href="https://github.com/pythonprobr/palavras" target="_blank" rel="noopener">pythonprobr/palavras</a> (MPL-2.0), do corretor do LibreOffice. <a href="https://github.com/leonardoborges199519-tech/palavra-certa#cr%C3%A9ditos" target="_blank" rel="noopener">Créditos</a> · <a href="${SITE}sobre.html" target="_blank" rel="noopener">Sobre</a> · <a href="${SITE}privacidade.html" target="_blank" rel="noopener">Privacidade</a></small></p>`);
+  <p class="cd" style="margin-top:14px">Palavra Certa · versão 2.2.5<br>© 2026 Leonardo Borges · Todos os direitos reservados<br><small>Lista de palavras derivada de <a href="https://github.com/pythonprobr/palavras" target="_blank" rel="noopener">pythonprobr/palavras</a> (MPL-2.0), do corretor do LibreOffice. <a href="https://github.com/leonardoborges199519-tech/palavra-certa#cr%C3%A9ditos" target="_blank" rel="noopener">Créditos</a> · <a href="${SITE}sobre.html" target="_blank" rel="noopener">Sobre</a> · <a href="${SITE}privacidade.html" target="_blank" rel="noopener">Privacidade</a></small></p>`);
   Sync.painel($("syncArea"));
   $("dlgC").querySelectorAll(".seg button[data-t]").forEach(b => b.addEventListener("click", () => { guardar.salvar("tema", b.dataset.t); aplicarTema(); abrirConfig(); }));
   $("dlgC").querySelectorAll(".seg button[data-a]").forEach(b => b.addEventListener("click", () => { guardar.salvar("anim", b.dataset.a); aplicarAnim(); abrirConfig(); }));
@@ -1138,7 +1138,7 @@ const Duelo = (() => {
     };
     const cards = ord.map(j => `<div class="pl ${j.id === meuId ? "eu" : ""}" data-id="${esc(j.id)}"><span class="n">${esc(j.id === meuId ? "Você" : (j.nome || "Jogador"))}</span><span class="p">${pts[j.id] || 0}</span>${mini(j)}</div>`).join("");
     const usada = !!G.dica;
-    $("placar").innerHTML = `<button class="sala" id="bCod" title="Copiar código">SALA ${esc(cod)} ⧉<br><small>melhor de 5</small></button>${cards || '<div class="pl">Esperando…</div>'}${jogadores.length < 2 ? '<span class="nota">Mande o código para até 3 amigos</span>' : ""}<button id="lupa" ${usada || G.fim ? "disabled" : ""}>🔍 Dica</button><span class="reacoes">${REACOES.map(e => `<button data-r="${e}" aria-label="Reagir ${e}">${e}</button>`).join("")}</span>`;
+    $("placar").innerHTML = `<button class="sala" id="bCod" title="Copiar código">SALA ${esc(cod)} ⧉<br><small>vence quem fizer 3</small></button>${cards || '<div class="pl">Esperando…</div>'}${jogadores.length < 2 ? '<span class="nota">Mande o código para até 3 amigos</span>' : ""}<button id="lupa" ${usada || G.fim ? "disabled" : ""}>🔍 Dica</button><span class="reacoes">${REACOES.map(e => `<button data-r="${e}" aria-label="Reagir ${e}">${e}</button>`).join("")}</span>`;
     $("placar").querySelectorAll("[data-r]").forEach(b => b.addEventListener("click", () => reagir(b.dataset.r)));
     // reações novas dos outros (e as minhas) sobem em cima do nome de quem mandou
     for (const j of jogadores) {

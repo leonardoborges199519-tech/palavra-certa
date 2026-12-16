@@ -4,8 +4,9 @@ const $ = id => document.getElementById(id);
 const tirarAcento = s => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase();
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const guardar = {
-  ler(k, padrao) { try { const v = localStorage.getItem("pc2:" + k); return v ? JSON.parse(v) : padrao; } catch (e) { return padrao; } },
-  salvar(k, v) { try { localStorage.setItem("pc2:" + k, JSON.stringify(v)); } catch (e) {} }
+  // valor vazio (null) conta como "não tem": volta o padrão
+  ler(k, padrao) { try { const v = localStorage.getItem("pc2:" + k); const x = v ? JSON.parse(v) : null; return x === null || x === undefined ? padrao : x; } catch (e) { return padrao; } },
+  salvar(k, v) { try { if (v === null || v === undefined) localStorage.removeItem("pc2:" + k); else localStorage.setItem("pc2:" + k, JSON.stringify(v)); } catch (e) {} }
 };
 function aleatorio(seed) { // mulberry32: mesmo seed, mesma sequência
   let a = seed >>> 0;
@@ -282,6 +283,13 @@ async function entrarModo(modo, tipo, ev) {
   const ov = $("entrada");
   if (!animOn() || !ov.animate) return jogar(modo, tipo);
   if (entrando) return; entrando = true;
+  try { await animarEntrada(modo, tipo, ev, ov); }
+  catch (e) { // se algo der errado na animação, entra direto no jogo
+    console.error(e); ov.hidden = true; ov.getAnimations().forEach(a => a.cancel()); entrando = false;
+    if (!G || G.modo !== modo) { try { jogar(modo, tipo); } catch (e2) { console.error(e2); aviso("Não deu para abrir o modo. Tente de novo."); } }
+  }
+}
+async function animarEntrada(modo, tipo, ev, ov) {
   const cor = CORES_MODO[modo], cfg = MODOS[modo];
   const x = ev && ev.clientX ? ev.clientX : innerWidth / 2, y = ev && ev.clientY ? ev.clientY : innerHeight / 2;
   const nome = cfg.nome.toUpperCase();
@@ -318,7 +326,10 @@ async function entrarModo(modo, tipo, ev) {
   atrasoOnda = 180;
   jogar(modo, tipo);
   const saida = ov.animate([{ transform: "translateY(0)" }, { transform: "translateY(-100%)" }], { duration: 480, easing: "cubic-bezier(.7,0,.3,1)", fill: "forwards" });
-  saida.onfinish = () => { ov.hidden = true; ov.getAnimations().forEach(a => a.cancel()); eqs.forEach(q => q.getAnimations().forEach(a => a.cancel())); entrando = false; };
+  let fechado = false;
+  const fechar = () => { if (fechado) return; fechado = true; ov.hidden = true; ov.getAnimations().forEach(a => a.cancel()); eqs.forEach(q => q.getAnimations().forEach(a => a.cancel())); entrando = false; };
+  saida.onfinish = fechar;
+  setTimeout(fechar, 1500); // garantia: nunca deixa a entrada travada
 }
 
 function montarTabuleiro() {
@@ -669,7 +680,7 @@ function abrirConfig() {
   <h3>Dificuldade do Solo</h3><div class="seg">${opD}</div><p class="cd" style="text-align:left">No difícil, toda letra que você já descobriu tem que estar no próximo palpite. Vale a partir da próxima partida.</p>
   <h3>Sincronizar aparelhos</h3><div id="syncArea"></div>
   <div class="col"><button class="bt s" id="bZerar">Zerar estatísticas</button></div>
-  <p class="cd" style="margin-top:14px">Palavra Certa · versão 2.2.3<br>© 2026 Leonardo Borges · Todos os direitos reservados<br><small>Lista de palavras derivada de <a href="https://github.com/pythonprobr/palavras" target="_blank" rel="noopener">pythonprobr/palavras</a> (MPL-2.0), do corretor do LibreOffice. <a href="https://github.com/leonardoborges199519-tech/palavra-certa#cr%C3%A9ditos" target="_blank" rel="noopener">Créditos</a> · <a href="${SITE}sobre.html" target="_blank" rel="noopener">Sobre</a> · <a href="${SITE}privacidade.html" target="_blank" rel="noopener">Privacidade</a></small></p>`);
+  <p class="cd" style="margin-top:14px">Palavra Certa · versão 2.2.4<br>© 2026 Leonardo Borges · Todos os direitos reservados<br><small>Lista de palavras derivada de <a href="https://github.com/pythonprobr/palavras" target="_blank" rel="noopener">pythonprobr/palavras</a> (MPL-2.0), do corretor do LibreOffice. <a href="https://github.com/leonardoborges199519-tech/palavra-certa#cr%C3%A9ditos" target="_blank" rel="noopener">Créditos</a> · <a href="${SITE}sobre.html" target="_blank" rel="noopener">Sobre</a> · <a href="${SITE}privacidade.html" target="_blank" rel="noopener">Privacidade</a></small></p>`);
   Sync.painel($("syncArea"));
   $("dlgC").querySelectorAll(".seg button[data-t]").forEach(b => b.addEventListener("click", () => { guardar.salvar("tema", b.dataset.t); aplicarTema(); abrirConfig(); }));
   $("dlgC").querySelectorAll(".seg button[data-a]").forEach(b => b.addEventListener("click", () => { guardar.salvar("anim", b.dataset.a); aplicarAnim(); abrirConfig(); }));

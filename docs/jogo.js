@@ -122,8 +122,11 @@ function desenharBotaoSom() {
 }
 
 // ================== Confete ==================
-function confete(qtd = 140) {
+function confete(qtd = 140, tipo) {
   if (!animOn()) return;
+  tipo = tipo || (typeof Visual !== "undefined" ? Visual.conf() : "padrao");
+  const GLIFOS = { estrelas: ["★", "✦", "★"], coracoes: ["♥", "❤", "♥"], letras: "ABCDEFGHIJLMNOPQRSTUVXZ".split(""), festa: ["🎉", "✨", "⭐", "🎊", "🏆"] }[tipo];
+  const CORES = { estrelas: ["#f5c542", "#ffe08a", "#ffffff", "#e8a317"], coracoes: ["#e0405a", "#ff7a93", "#c4302b", "#ffb3c1"], letras: [getComputedStyle(document.documentElement).getPropertyValue("--certa").trim() || "#538d4e", getComputedStyle(document.documentElement).getPropertyValue("--quase").trim() || "#b59f3b", "#6b5a2e"] }[tipo];
   const cv = document.createElement("canvas"); cv.className = "confete"; document.body.appendChild(cv);
   const W = innerWidth, H = innerHeight, dpr = devicePixelRatio || 1;
   cv.width = W * dpr; cv.height = H * dpr;
@@ -133,7 +136,8 @@ function confete(qtd = 140) {
     x: W / 2 + (Math.random() - .5) * W * .35, y: H * .38,
     vx: (Math.random() - .5) * 15, vy: -Math.random() * 15 - 5,
     r: Math.random() * 7 + 5, a: Math.random() * 6, va: (Math.random() - .5) * .45,
-    c: cores[Math.floor(Math.random() * cores.length)]
+    c: (CORES || cores)[Math.floor(Math.random() * (CORES || cores).length)],
+    g: GLIFOS ? GLIFOS[Math.floor(Math.random() * GLIFOS.length)] : null
   }));
   const t0 = performance.now(), DUR = 2900;
   const quadro = t => {
@@ -141,12 +145,125 @@ function confete(qtd = 140) {
     x.globalAlpha = Math.max(0, 1 - Math.max(0, dt - 1800) / (DUR - 1800));
     for (const p of ps) {
       p.vy += .38; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.a += p.va;
-      x.save(); x.translate(p.x, p.y); x.rotate(p.a); x.fillStyle = p.c; x.fillRect(-p.r / 2, -p.r / 4, p.r, p.r / 2); x.restore();
+      x.save(); x.translate(p.x, p.y); x.rotate(p.a); x.fillStyle = p.c;
+      if (p.g) { x.font = `800 ${Math.round(p.r * 2.6)}px Rubik, system-ui, sans-serif`; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(p.g, 0, 0); }
+      else x.fillRect(-p.r / 2, -p.r / 4, p.r, p.r / 2);
+      x.restore();
     }
     if (dt < DUR) requestAnimationFrame(quadro); else cv.remove();
   };
   requestAnimationFrame(quadro);
 }
+
+// ================== Moedas 🪙 ==================
+// O saldo é um extrato: ganhos (g) e gastos (s), cada um com uma chave única.
+// Assim, juntar celular e PC não duplica nem perde nada: vale o maior valor de cada chave.
+const Moedas = (() => {
+  const vazio = () => ({ g: {}, s: {}, u: {}, log: [] });
+  const ler = () => Object.assign(vazio(), guardar.ler("carteira", null) || {});
+  const soma = o => Object.values(o || {}).reduce((a, b) => a + (+b || 0), 0);
+  function salvar(c, motivo, v, quieto) {
+    if (motivo) { c.log = [{ t: Date.now(), m: motivo, v }, ...(c.log || [])].slice(0, 30); }
+    guardar.salvar("carteira", c);
+    if (typeof Sync !== "undefined") Sync.agendar();
+    const el = $("saldo"); if (el) el.textContent = saldo();
+    if (!quieto && v > 0) aviso(`🪙 +${v} · ${motivo}`, 1900);
+    if (typeof G !== "undefined" && G && v > 0) G.moedas = (G.moedas || 0) + v;
+  }
+  const saldo = () => { const c = ler(); return soma(c.g) - soma(c.s); };
+  // ganha uma vez só por chave
+  function ganhar(chave, v, motivo, quieto) {
+    const c = ler(); if (c.g[chave]) return 0;
+    c.g[chave] = v; salvar(c, motivo, v, quieto); return v;
+  }
+  // soma no mesmo dia (ex.: 1 moeda por palavra no Jogar)
+  function somarDia(chave, v, motivo) {
+    if (!v) return 0;
+    const c = ler(); c.g[chave] = (c.g[chave] || 0) + v; salvar(c, motivo, v, true); return v;
+  }
+  function gastar(chave, v, motivo) {
+    const c = ler(); if (soma(c.g) - soma(c.s) < v) return false;
+    c.s[chave] = v; salvar(c, motivo, -v, true); return true;
+  }
+  const temItem = id => !!ler().s["item|" + id];
+  function protetores() { const c = ler(); return Object.keys(c.s).filter(k => k.startsWith("prot|")).length - Object.keys(c.u).filter(k => k.startsWith("prot|")).length; }
+  function usarProtetor(dia) { const c = ler(); if (c.u["prot|" + dia]) return; c.u["prot|" + dia] = 1; salvar(c, "🧊 Protetor usado", 0, true); }
+  function juntar(a, b) {
+    a = Object.assign(vazio(), a || {}); b = Object.assign(vazio(), b || {});
+    const r = vazio();
+    for (const k of ["g", "s", "u"]) { r[k] = Object.assign({}, b[k], a[k]); for (const x in b[k]) r[k][x] = Math.max(+a[k][x] || 0, +b[k][x] || 0); }
+    const vistos = new Set(); r.log = [...(a.log || []), ...(b.log || [])].sort((x, y) => y.t - x.t).filter(x => { const k = x.t + x.m; if (vistos.has(k)) return false; vistos.add(k); return true; }).slice(0, 30);
+    return r;
+  }
+  // bônus de boas-vindas: 100 + 25 por conquista que a pessoa já tinha
+  function iniciar() {
+    const n = Object.keys(guardar.ler("conquistas", {})).length;
+    ganhar("bonus|boasvindas", 100 + n * 25, "Bônus de boas-vindas da loja", true);
+  }
+  return { saldo, ganhar, somarDia, gastar, temItem, protetores, usarProtetor, juntar, ler, iniciar };
+})();
+
+// ================== Itens da loja e visual ==================
+const ITENS = [
+  { id: "cor:padrao", cat: "cores", nome: "Clássico", preco: 0, v: ["", ""] },
+  { id: "cor:contraste", cat: "cores", nome: "Alto contraste", desc: "Laranja e azul, ótimo para daltônicos. Grátis.", preco: 0, v: ["#f5793a", "#4a9fe0"] },
+  { id: "cor:oceano", cat: "cores", nome: "Oceano", preco: 150, v: ["#1f8a9e", "#e0a64b"] },
+  { id: "cor:floresta", cat: "cores", nome: "Floresta", preco: 150, v: ["#2f6b3a", "#b5854b"] },
+  { id: "cor:neon", cat: "cores", nome: "Neon", preco: 200, v: ["#0fb764", "#e2b714"] },
+  { id: "cor:doce", cat: "cores", nome: "Doce", preco: 200, v: ["#45a98a", "#e98b52"] },
+  { id: "cor:por", cat: "cores", nome: "Pôr do sol", preco: 250, v: ["#d9546e", "#f0962f"] },
+  { id: "cor:uva", cat: "cores", nome: "Uva", preco: 250, v: ["#7a4fb5", "#d18b2f"] },
+  { id: "cor:ouro", cat: "cores", nome: "Ouro", desc: "Para quem chegou longe.", preco: 1000, v: ["#c39a1f", "#8f9aa6"] },
+  { id: "est:padrao", cat: "estilo", nome: "Clássico", preco: 0 },
+  { id: "est:redondo", cat: "estilo", nome: "Arredondado", preco: 100 },
+  { id: "est:pixel", cat: "estilo", nome: "Pixel", preco: 150 },
+  { id: "est:bolinha", cat: "estilo", nome: "Bolinhas", preco: 200 },
+  { id: "est:vidro", cat: "estilo", nome: "Vidro", preco: 300 },
+  { id: "anim:padrao", cat: "anim", nome: "Virar", preco: 0 },
+  { id: "anim:giro", cat: "anim", nome: "Giro de lado", preco: 150 },
+  { id: "anim:pulo", cat: "anim", nome: "Pulinho", preco: 200 },
+  { id: "anim:estouro", cat: "anim", nome: "Estouro", preco: 250 },
+  { id: "conf:padrao", cat: "conf", nome: "Confete", preco: 0 },
+  { id: "conf:estrelas", cat: "conf", nome: "Estrelas", preco: 150 },
+  { id: "conf:coracoes", cat: "conf", nome: "Corações", preco: 150 },
+  { id: "conf:letras", cat: "conf", nome: "Chuva de letras", preco: 200 },
+  { id: "conf:festa", cat: "conf", nome: "Festa", preco: 300 },
+  { id: "av:nenhum", cat: "av", nome: "Sem avatar", preco: 0, e: "" },
+  ...["🙂", "😎"].map(e => ({ id: "av:" + e, cat: "av", nome: e, preco: 0, e })),
+  ...["🐱", "🐶", "🦊", "🐸", "🐼", "🦁", "🐙", "🐧", "⚽", "🎮", "🌵", "🍕"].map(e => ({ id: "av:" + e, cat: "av", nome: e, preco: 60, e })),
+  ...["🦄", "🐉", "👽", "🤖", "👻", "🦖"].map(e => ({ id: "av:" + e, cat: "av", nome: e, preco: 120, e })),
+  { id: "prot", cat: "esp", nome: "Protetor de sequência", desc: "Segura sua sequência 🔥 da palavra do dia se você esquecer um dia. Usa sozinho. Dá para guardar até 2.", preco: 120 }
+];
+const Visual = (() => {
+  // categoria do item -> campo salvo
+  const campo = cat => ({ cores: "cor", estilo: "est" })[cat] || cat;
+  const atual = () => Object.assign({ cor: "cor:padrao", est: "est:padrao", anim: "anim:padrao", conf: "conf:padrao", av: "av:nenhum" }, guardar.ler("visual", {}));
+  function aplicar() {
+    const v = atual(), cor = ITENS.find(i => i.id === v.cor), raiz = document.documentElement;
+    if (cor && cor.v[0]) { raiz.style.setProperty("--certa", cor.v[0]); raiz.style.setProperty("--quase", cor.v[1]); }
+    else { raiz.style.removeProperty("--certa"); raiz.style.removeProperty("--quase"); }
+    raiz.dataset.estilo = v.est.split(":")[1];
+  }
+  function usar(id) {
+    const it = ITENS.find(i => i.id === id); if (!it) return;
+    const v = atual(); v[campo(it.cat)] = id; guardar.salvar("visual", v); aplicar();
+    if (typeof Sync !== "undefined") Sync.agendar();
+  }
+  const avatar = () => { const it = ITENS.find(i => i.id === atual().av); return it && it.e || ""; };
+  const anim = () => atual().anim.split(":")[1];
+  const conf = () => atual().conf.split(":")[1];
+  // quadros da virada de cada letra: ida (até o meio, onde a cor troca) e volta
+  function virada() {
+    const P = "perspective(400px) ";
+    switch (anim()) {
+      case "giro": return [[{ transform: P + "rotateY(0deg)" }, { transform: P + "rotateY(90deg)" }], [{ transform: P + "rotateY(-90deg)" }, { transform: P + "rotateY(0deg)" }]];
+      case "pulo": return [[{ transform: "translateY(0) scale(1)" }, { transform: "translateY(-38%) scale(1.12)" }], [{ transform: "translateY(-38%) scale(1.12)" }, { transform: "translateY(6%) scale(.96)", offset: .7 }, { transform: "translateY(0) scale(1)" }]];
+      case "estouro": return [[{ transform: "scale(1)", opacity: 1 }, { transform: "scale(.15)", opacity: .2 }], [{ transform: "scale(.15)", opacity: .2 }, { transform: "scale(1.22)", opacity: 1, offset: .65 }, { transform: "scale(1)", opacity: 1 }]];
+      default: return [[{ transform: P + "rotateX(0deg)" }, { transform: P + "rotateX(-90deg)" }], [{ transform: P + "rotateX(-90deg)" }, { transform: P + "rotateX(0deg)" }]];
+    }
+  }
+  return { atual, aplicar, usar, avatar, anim, conf, virada, campo };
+})();
 
 // ================== Conquistas ==================
 const CONQUISTAS = [
@@ -178,8 +295,9 @@ function desbloquear(id) {
   c[id] = Date.now(); guardar.salvar("conquistas", c);
   if (typeof Sync !== "undefined") Sync.agendar();
   const q = CONQUISTAS.find(x => x[0] === id); if (!q) return;
+  const ganhou = Moedas.ganhar("conq|" + id, 25, "Conquista: " + q[1], true);
   const fila = (desbloquear.fila = (desbloquear.fila || 0) + 1);
-  setTimeout(() => { Som.tocar("conquista"); aviso(q[3] + "  Conquista: " + q[1], 3200, "conq"); }, 900 + (fila - 1) * 1300);
+  setTimeout(() => { Som.tocar("conquista"); aviso(q[3] + "  Conquista: " + q[1] + (ganhou ? `  · 🪙 +${ganhou}` : ""), 3200, "conq"); }, 900 + (fila - 1) * 1300);
   setTimeout(() => { desbloquear.fila--; }, 900 + fila * 1300);
 }
 function verificarConquistas() {
@@ -226,6 +344,7 @@ function atualizarMenu() {
   // sequência do dia, medalhas e bolinha nos "Do dia" que faltam
   const falta = ["solo", "dueto", "quarteto"].filter(m => { const d = guardar.ler("dia:" + m, null); return !(d && d.dia === hoje && d.fim); });
   document.querySelectorAll('.bt[data-tipo="dia"]').forEach(b => { b.classList.toggle("pend", falta.includes(b.dataset.jogar)); b.title = falta.includes(b.dataset.jogar) ? "Você ainda não jogou esta palavra do dia" : ""; });
+  if ($("saldo")) $("saldo").textContent = Moedas.saldo();
   const f = $("faixaDia");
   if (f) {
     const sd = seqDia(), med = textoMedalhas(contarMedalhas());
@@ -425,10 +544,11 @@ function pintarLinha(r, animar) {
         // vira até ficar de lado, troca a cor e termina de virar
         setTimeout(() => {
           if (b === primeiro) setTimeout(() => Som.tocar(res[c]), 240);
-          const ida = t.animate([{ transform: "perspective(400px) rotateX(0deg)" }, { transform: "perspective(400px) rotateX(-90deg)" }], { duration: 250, easing: "ease-in", fill: "forwards" });
+          const [qIda, qVolta] = Visual.virada();
+          const ida = t.animate(qIda, { duration: 250, easing: "ease-in", fill: "forwards" });
           ida.onfinish = () => {
             aplicar();
-            t.animate([{ transform: "perspective(400px) rotateX(-90deg)" }, { transform: "perspective(400px) rotateX(0deg)" }], { duration: 250, easing: "ease-out" });
+            t.animate(qVolta, { duration: 250, easing: "ease-out" });
             ida.cancel();
           };
         }, c * 220);
@@ -609,6 +729,18 @@ function seqDia() {
   const vivo = s.ultimo === hojeStr() || s.ultimo === ontemStr();
   return { atual: vivo ? (s.atual || 0) : 0, melhor: s.melhor || 0, hoje: s.ultimo === hojeStr() };
 }
+// Protetor de sequência: se a pessoa pulou dias e tem protetores, eles seguram a 🔥
+function usarProtetores() {
+  const s = guardar.ler("diaSeq", null);
+  if (!s || !s.ultimo || !s.atual) return;
+  if (s.ultimo === hojeStr() || s.ultimo === ontemStr()) return;
+  const [y, m, d] = s.ultimo.split("-").map(Number), perdidos = [];
+  for (const x = new Date(y, m - 1, d + 1, 12); hojeStr(x) < hojeStr(); x.setDate(x.getDate() + 1)) perdidos.push(hojeStr(x));
+  if (!perdidos.length || perdidos.length > Moedas.protetores()) return;
+  perdidos.forEach(p => Moedas.usarProtetor(p));
+  s.ultimo = ontemStr(); guardar.salvar("diaSeq", s);
+  setTimeout(() => aviso(`🧊 ${perdidos.length === 1 ? "Um protetor segurou" : perdidos.length + " protetores seguraram"} sua sequência de ${s.atual} dias!`, 3600, "conq"), 1200);
+}
 function marcarDia() {
   const s = guardar.ler("diaSeq", { atual: 0, melhor: 0, ultimo: null }), h = hojeStr();
   if (s.ultimo === h) return;
@@ -617,6 +749,8 @@ function marcarDia() {
   guardar.salvar("diaSeq", s);
   if (s.atual >= 7) desbloquear("fogo7");
   if (s.atual >= 30) desbloquear("fogo30");
+  if (s.atual === 7) Moedas.ganhar("fogo7|" + h, 50, "7 dias seguidos 🔥");
+  if (s.atual > 0 && s.atual % 30 === 0) Moedas.ganhar("fogo30|" + h, 300, s.atual + " dias seguidos 🔥");
 }
 // Medalhas guardadas como { "2026-12-16|solo": 1 } (1 = ouro, 2 = prata, 3 = bronze)
 function contarMedalhas() {
@@ -650,6 +784,9 @@ function registrarFim() {
   const h = guardar.ler("historico", []);
   h.unshift({ t: Date.now(), m: G.modo, tp: G.tipo, p: G.alvos.map(comAcento), ok: G.resolvido.map(x => x !== null), n: G.venceu ? G.chutes.length : 0, L: G.linhas, d: G.dificil ? 1 : 0 });
   guardar.salvar("historico", h.slice(0, 300));
+  if (G.tipo === "livre" && G.venceu) Moedas.somarDia("livre|" + hojeStr(), 1, "Acertou no Jogar");
+  if (G.tipo === "dia") Moedas.ganhar(`dia|${G.dia}|${G.modo}`, G.venceu ? 10 : 5, "Palavra do dia", true);
+  if (G.recorde && G.recorde.festa) Moedas.ganhar(`rec|${G.modo}|${G.recorde.valor}`, 20, "Novo recorde", true);
   if (G.tipo === "dia") { marcarDia(); Ranking.enviar(G.modo, { venceu: G.venceu, tentativas: G.venceu ? G.chutes.length : 0, tempo: G.inicio ? Date.now() - G.inicio : 0 }); }
   Contador.jogo();
   Sync.agendar();
@@ -691,6 +828,7 @@ function abrirAjuda() {
   <p><b>Semana</b>: as palavras do dia também somam pontos no ranking da semana (de segunda a domingo). Quanto menos tentativas, mais pontos. Jogar todo dia faz diferença.</p>
   <p><b>Sequência 🔥</b>: jogue pelo menos uma palavra do dia por dia para manter sua sequência. Se pular um dia, ela volta a zero.</p>
   <p><b>Mural</b>: os maiores recordes de todos os tempos de quem tem conta.</p>
+  <p><b>Moedas 🪙 e Loja</b>: você ganha moedas jogando, ficando no topo do ranking e mantendo a sequência. Na Loja dá para trocar as cores e o estilo dos quadradinhos, a animação, a comemoração e o avatar, e comprar o protetor de sequência.</p>
   <p><b>Modo difícil</b> (nas Configurações, vale no Solo): as letras que você já descobriu precisam estar no próximo palpite.</p>
   <p>Em <b>Jogar</b>, cada partida tem uma palavra nova, sem limite e sem repetir. Em <b>Do dia</b>, a palavra é a mesma para todo mundo e muda à meia-noite.</p>`);
 }
@@ -750,7 +888,7 @@ function abrirConfig() {
   <h3>Conta</h3><div id="contaArea"></div>
   <h3>Sincronizar por código (sem conta)</h3><div id="syncArea"></div>
   <div class="col"><button class="bt s" id="bZerar">Zerar estatísticas</button></div>
-  <p class="cd" style="margin-top:14px">Palavra Certa · versão 2.4.0<br>© 2026 Leonardo Borges · Todos os direitos reservados<br><small>Lista de palavras derivada de <a href="https://github.com/pythonprobr/palavras" target="_blank" rel="noopener">pythonprobr/palavras</a> (MPL-2.0), do corretor do LibreOffice. <a href="https://github.com/leonardoborges199519-tech/palavra-certa#cr%C3%A9ditos" target="_blank" rel="noopener">Créditos</a> · <a href="${SITE}sobre.html" target="_blank" rel="noopener">Sobre</a> · <a href="${SITE}privacidade.html" target="_blank" rel="noopener">Privacidade</a></small></p>`);
+  <p class="cd" style="margin-top:14px">Palavra Certa · versão 2.5.0<br>© 2026 Leonardo Borges · Todos os direitos reservados<br><small>Lista de palavras derivada de <a href="https://github.com/pythonprobr/palavras" target="_blank" rel="noopener">pythonprobr/palavras</a> (MPL-2.0), do corretor do LibreOffice. <a href="https://github.com/leonardoborges199519-tech/palavra-certa#cr%C3%A9ditos" target="_blank" rel="noopener">Créditos</a> · <a href="${SITE}sobre.html" target="_blank" rel="noopener">Sobre</a> · <a href="${SITE}privacidade.html" target="_blank" rel="noopener">Privacidade</a></small></p>`);
   Conta.painel($("contaArea"));
   Sync.painel($("syncArea"));
   $("dlgC").querySelectorAll(".seg button[data-t]").forEach(b => b.addEventListener("click", () => { guardar.salvar("tema", b.dataset.t); aplicarTema(); abrirConfig(); }));
@@ -782,6 +920,7 @@ function fimDeJogo() {
     ? `${htmlStats(G.modo, G.venceu ? G.chutes.length : 0)}<h3>Ranking de hoje</h3><div id="rankFim"></div><div class="col"><div class="cd">Nova palavra do dia em<b id="cd">--:--:--</b></div><button class="bt" id="bDeNovo">Continuar jogando</button>`
     : `${htmlStats(G.modo, G.venceu ? G.chutes.length : 0)}<div class="col"><button class="bt" id="bDeNovo">Próxima palavra ⏎</button>`;
   abrirDlg(`<h2 id="dlgT">${titulo}</h2><p class="cd">${G.alvos.length > 1 ? "As palavras eram" : "A palavra era"}</p><div class="palavras">${pal}</div>
+  ${G.moedas ? `<p class="moedasFim">🪙 +${G.moedas} moeda${G.moedas === 1 ? "" : "s"} · saldo ${Moedas.saldo()}</p>` : ""}
   ${G.recorde ? `<p class="recordeFim">🏆 ${G.recorde.festa ? "Novo recorde" : "Recorde"}: ${G.recorde.valor} vitórias seguidas no ${MODOS[G.modo].nome}</p>` : ""}
   ${G.tipo === "dia" && seqDia().atual ? `<p class="cd fogoFim">🔥 ${seqDia().atual} dia${seqDia().atual === 1 ? "" : "s"} seguido${seqDia().atual === 1 ? "" : "s"} jogando a palavra do dia</p>` : ""}
   <p class="cd estranha" id="estranha"><button class="lk" id="bEstranha">🚩 Achou alguma palavra estranha?</button></p>
@@ -892,6 +1031,7 @@ const Ranking = (() => {
       const reg = Object.assign({ nome: nomeJogador() || "Jogador", t: Date.now() }, dados);
       if (Conta.ehAdmin()) reg.criador = true;
       const med = contarMedalhas(); if (med.some(Boolean)) reg.med = med;
+      if (Visual.avatar()) reg.av = Visual.avatar();
       if (atual) {
         // palavra do dia: vale só a primeira vez; relógio: vale o melhor do dia
         if (modo !== "relogio" || (atual.pontos || 0) >= (reg.pontos || 0)) return;
@@ -907,7 +1047,7 @@ const Ranking = (() => {
   const MODOS_RK = ["solo", "dueto", "quarteto", "relogio"], MURAL = ["solo", "dueto", "quarteto", "relogio", "dia"];
   const nomeMural = { solo: "Solo", dueto: "Dueto", quarteto: "Quarteto", relogio: "Relógio", dia: "🔥 Do dia" };
   let vista = "hoje";
-  const nomeLinha = x => `${esc(x.nome || "Jogador")}${x.criador ? " 👑" : ""}${textoMedalhas(x.med) ? ` <small class="md">${textoMedalhas(x.med)}</small>` : ""}${x.id === idRank() ? " (você)" : ""}`;
+  const nomeLinha = x => `${x.av ? esc(String(x.av).slice(0, 4)) + " " : ""}${esc(x.nome || "Jogador")}${x.criador ? " 👑" : ""}${textoMedalhas(x.med) ? ` <small class="md">${textoMedalhas(x.med)}</small>` : ""}${x.id === idRank() ? " (você)" : ""}`;
   const pos3 = i => i < 3 ? ["🥇", "🥈", "🥉"][i] : (i + 1) + "º";
   const listaHtml = (lista, linha) => { const pos = lista.findIndex(x => x.id === idRank()); return `<div class="rks">${lista.slice(0, 10).map(linha).join("")}${pos >= 10 ? `<div class="rk-sep">…</div>` + linha(lista[pos], pos) : ""}</div>`; };
 
@@ -998,7 +1138,7 @@ const Ranking = (() => {
     };
     desenhar(modo);
   }
-  return { enviar, painel, ordenar };
+  return { enviar, painel, ordenar, somaSemana, inicioSemana };
 })();
 
 // ================== Contra o relógio ==================
@@ -1039,6 +1179,8 @@ const Relogio = (() => {
     if (novo) guardar.salvar("recorde:relogio", pontos);
     const st = guardar.ler("stats:relogio", { jogos: 0, total: 0 });
     st.jogos++; st.total += pontos; guardar.salvar("stats:relogio", st);
+    if (pontos) Moedas.somarDia("relogio|" + hojeStr(), pontos, "Contra o relógio");
+    if (novo && pontos > 0) Moedas.ganhar(`rec|relogio|${pontos}`, 20, "Novo recorde", true);
     if (pontos >= 5) desbloquear("relogio5");
     if (pontos >= 10) desbloquear("relogio10");
     Ranking.enviar("relogio", { pontos });
@@ -1051,6 +1193,7 @@ const Relogio = (() => {
       <p class="cd grande">Você acertou <b>${pontos}</b> palavra${pontos === 1 ? "" : "s"} em 2 minutos.</p>
       ${lista ? `<div class="palavras pq">${lista}</div>` : ""}
       <p class="cd">Recorde: <b>${Math.max(rec, pontos)}</b> · partidas jogadas: ${st.jogos}</p>
+      ${pontos ? `<p class="moedasFim">🪙 +${pontos + (novo ? 20 : 0)} moedas · saldo ${Moedas.saldo()}</p>` : ""}
       <h3>Ranking de hoje</h3><div id="rankFim"></div>
       <div class="col"><button class="bt" id="bDeNovo">Jogar de novo ⏎</button><button class="bt s" id="bComp">Copiar resultado</button><button class="bt s" id="bMenu2">Voltar ao menu</button></div>`);
       Ranking.painel($("rankFim"), "relogio", true);
@@ -1082,6 +1225,8 @@ const Sync = (() => {
       conquistas: guardar.ler("conquistas", {}),
       historico: guardar.ler("historico", []).slice(0, 150),
       diaSeq: guardar.ler("diaSeq", null),
+      carteira: guardar.ler("carteira", null),
+      visual: guardar.ler("visual", null),
       medalhas: guardar.ler("medalhas", {}),
       nome: nomeJogador()
     };
@@ -1103,6 +1248,8 @@ const Sync = (() => {
       r.diaSeq = { atual: melhor.atual || 0, ultimo: melhor.ultimo || null, melhor: Math.max(x.melhor || 0, y.melhor || 0) };
     }
     r.medalhas = Object.assign({}, b.medalhas || {}, a.medalhas || {});
+    if (a.carteira || b.carteira) r.carteira = Moedas.juntar(a.carteira, b.carteira);
+    r.visual = a.visual || b.visual || null;
     return r;
   }
   function aplicar(p) {
@@ -1113,6 +1260,8 @@ const Sync = (() => {
     if (p.nome && !nomeJogador()) guardar.salvar("nome", p.nome);
     if (p.diaSeq) guardar.salvar("diaSeq", p.diaSeq);
     if (p.medalhas) guardar.salvar("medalhas", p.medalhas);
+    if (p.carteira) { guardar.salvar("carteira", p.carteira); if ($("saldo")) $("saldo").textContent = Moedas.saldo(); }
+    if (p.visual) { guardar.salvar("visual", p.visual); Visual.aplicar(); }
   }
   let pendente = null, ocupado = false;
   async function sincronizar() {
@@ -1395,13 +1544,14 @@ const Mural = {
     try {
       if (!await Nuvem.pronto()) return;
       const env = guardar.ler("muralEnv", {}), nome = nomeJogador() || "Jogador", vs = Mural.valores(), med = contarMedalhas();
-      const medTxt = med.join(",");
+      const medTxt = med.join(",") + "|" + Visual.avatar();
       for (const m in vs) {
         if (!vs[m]) continue;
         const k = env[m];
         if (k && k.id === id && k.v >= vs[m] && k.n === nome && k.md === medTxt) continue;
         const reg = { nome, valor: vs[m], t: Date.now() };
         if (med.some(Boolean)) reg.med = med;
+        if (Visual.avatar()) reg.av = Visual.avatar();
         if (Conta.ehAdmin()) reg.criador = true;
         await Nuvem.gravar(`recordes/${m}/${id}`, reg);
         env[m] = { id, v: vs[m], n: nome, md: medTxt };
@@ -1413,11 +1563,29 @@ const Mural = {
 // Medalhas: no dia seguinte, o jogo confere os rankings dos últimos dias e entrega 🥇🥈🥉 a quem ficou no top 3
 const Medalhas = (() => {
   let rodando = false;
+  // Top 3 da semana passada ganha moedas (confere uma vez por semana)
+  async function semana(ids) {
+    const ini = Ranking.inicioSemana(), passada = new Date(ini); passada.setDate(passada.getDate() - 7);
+    const chave = hojeStr(passada);
+    if (guardar.ler("semanaAte", null) === chave) return;
+    let total = 0, melhor = null;
+    for (const m of ["solo", "dueto", "quarteto", "relogio"]) {
+      const lista = (await Ranking.somaSemana(m, passada)).filter(x => x.pontos > 0);
+      const pos = lista.findIndex(x => ids.has(x.id));
+      if (pos >= 0 && pos < 3) {
+        const v = [200, 120, 80][pos];
+        if (Moedas.ganhar(`sem|${chave}|${m}`, v, "Top 3 da semana", true)) { total += v; if (!melhor || pos < melhor[1]) melhor = [m, pos]; }
+      }
+    }
+    guardar.salvar("semanaAte", chave);
+    if (total) setTimeout(() => { Som.tocar("campeao"); confete(200); aviso(`🏆 Você ficou em ${melhor[1] + 1}º na semana passada (${MODOS[melhor[0]].nome})! · 🪙 +${total}`, 4600, "conq"); }, 6000);
+  }
   async function verificar() {
     if (rodando) return; rodando = true;
     try {
       if (!await Nuvem.pronto()) return;
       const ate = guardar.ler("medalhasAte", null), ids = new Set([MEU_ID, idRank()]);
+      try { await semana(ids); } catch (e) {}
       const dias = [];
       for (let i = 7; i >= 1; i--) { const d = new Date(); d.setDate(d.getDate() - i); const s = hojeStr(d); if (!ate || s > ate) dias.push(s); }
       if (!dias.length) return;
@@ -1432,15 +1600,17 @@ const Medalhas = (() => {
         const pos = lista.findIndex(x => ids.has(x.id));
         if (pos >= 0 && pos < 3 && !med[d + "|" + m]) { med[d + "|" + m] = pos + 1; novas.push([d, m, pos + 1]); }
       });
+      novas.forEach(([d, m, p]) => Moedas.ganhar(`med|${d}|${m}`, [50, 30, 20][p - 1], "Medalha do dia", true));
       guardar.salvar("medalhas", med);
       guardar.salvar("medalhasAte", dias[dias.length - 1]);
       if (!novas.length) return;
       novas.sort((a, b) => a[2] - b[2]);
       const [d, m, p] = novas[0];
       const dt = d.slice(8) + "/" + d.slice(5, 7);
+      const totalMed = novas.reduce((a, x) => a + [50, 30, 20][x[2] - 1], 0);
       setTimeout(() => {
         Som.tocar("campeao"); confete(160);
-        aviso(`${["🥇", "🥈", "🥉"][p - 1]} Você ficou em ${p}º no ${MODOS[m].nome} do dia ${dt}!${novas.length > 1 ? ` (+${novas.length - 1} medalha${novas.length > 2 ? "s" : ""})` : ""}`, 4200, "conq");
+        aviso(`${["🥇", "🥈", "🥉"][p - 1]} Você ficou em ${p}º no ${MODOS[m].nome} do dia ${dt}!${novas.length > 1 ? ` (+${novas.length - 1} medalha${novas.length > 2 ? "s" : ""})` : ""} · 🪙 +${totalMed}`, 4200, "conq");
       }, 1500);
       desbloquear("podio");
       if (novas.some(x => x[2] === 1)) desbloquear("ouro");
@@ -1450,6 +1620,90 @@ const Medalhas = (() => {
     } catch (e) {} finally { rodando = false; }
   }
   return { verificar };
+})();
+
+// ================== Loja ==================
+const Loja = (() => {
+  const ABAS = [["cores", "Cores"], ["estilo", "Quadradinhos"], ["anim", "Animação"], ["conf", "Comemoração"], ["av", "Avatar"], ["esp", "Especiais"], ["ganhar", "Ganhar 🪙"]];
+  let aba = "cores";
+  const usando = it => Visual.atual()[Visual.campo(it.cat)] === it.id;
+  const tem = it => it.preco === 0 || Moedas.temItem(it.id);
+  function previa(it) {
+    const tl = (l, c) => `<span class="tl ${c}">${l}</span>`;
+    if (it.cat === "cores") { const st = it.v[0] ? `style="--certa:${it.v[0]};--quase:${it.v[1]}"` : ""; return `<div class="prev" ${st}>${tl("C", "c")}${tl("E", "p")}${tl("R", "a")}${tl("T", "c")}${tl("A", "p")}</div>`; }
+    if (it.cat === "estilo") return `<div class="prev" data-estilo="${it.id.split(":")[1]}">${tl("L", "c")}${tl("O", "p")}${tl("J", "a")}${tl("A", "c")}</div>`;
+    if (it.cat === "anim") return `<div class="prev" data-anim="${it.id.split(":")[1]}">${tl("V", "c")}${tl("I", "p")}${tl("R", "c")}${tl("A", "a")}</div>`;
+    if (it.cat === "conf") return `<div class="prev grande">${{ padrao: "🎊", estrelas: "⭐", coracoes: "💖", letras: "🔤", festa: "🎉" }[it.id.split(":")[1]]}</div>`;
+    if (it.cat === "av") return `<div class="prev grande">${it.e || "—"}</div>`;
+    return `<div class="prev grande">🧊</div>`;
+  }
+  function botao(it) {
+    if (it.id === "prot") {
+      const n = Moedas.protetores();
+      return n >= 2 ? `<button class="bt s" disabled>Você tem 2 (máximo)</button>` : `<button class="bt" data-comprar="${it.id}">🪙 ${it.preco}${n ? ` · você tem ${n}` : ""}</button>`;
+    }
+    if (usando(it)) return `<button class="bt s" disabled>Usando ✓</button>`;
+    if (tem(it)) return `<button class="bt s" data-usar="${it.id}">Usar</button>`;
+    const falta = it.preco - Moedas.saldo();
+    return falta > 0 ? `<button class="bt s" data-falta="${falta}">🪙 ${it.preco} · faltam ${falta}</button>` : `<button class="bt" data-comprar="${it.id}">🪙 ${it.preco}</button>`;
+  }
+  function htmlGanhar() {
+    const linhas = [["Acertar uma palavra no Jogar", "1"], ["Cada palavra no Contra o relógio", "1"], ["Terminar uma palavra do dia (acertando)", "5 (10)"],
+      ["Medalha do ranking do dia 🥇🥈🥉", "50 · 30 · 20"], ["Top 3 da semana", "200 · 120 · 80"], ["7 dias seguidos na palavra do dia 🔥", "50"],
+      ["Cada 30 dias seguidos 🔥", "300"], ["Bater um recorde", "20"], ["Vencer uma partida online", "15"], ["Cada conquista nova", "25"]];
+    const log = (Moedas.ler().log || []).slice(0, 10);
+    return `<table class="tabGanhar">${linhas.map(([a, b]) => `<tr><td>${a}</td><td>🪙 ${b}</td></tr>`).join("")}</table>
+      <p class="cd">As medalhas e o prêmio da semana chegam no dia seguinte, quando você abre o jogo.</p>
+      ${log.length ? `<h3>Últimas moedas</h3><div class="extrato">${log.map(x => `<div><span>${esc(x.m)}</span><b class="${x.v < 0 ? "neg" : ""}">${x.v > 0 ? "+" : ""}${x.v || ""}</b></div>`).join("")}</div>` : ""}
+      ${Conta.id() ? "" : `<p class="cd esq"><small>Sem conta, as moedas ficam só neste aparelho. <button class="lk" id="ljConta">Entrar ou criar conta</button></small></p>`}`;
+  }
+  function desenhar() {
+    const el = $("lojaArea"); if (!el) return;
+    const tabs = `<div class="tabs mini">${ABAS.map(([k, n]) => `<button data-aba="${k}" aria-pressed="${k === aba}">${n}</button>`).join("")}</div>`;
+    let corpo;
+    if (aba === "ganhar") corpo = htmlGanhar();
+    else {
+      const its = ITENS.filter(i => i.cat === aba);
+      corpo = `<div class="itens ${aba === "av" ? "avs" : ""}">${its.map(it => `<div class="item ${usando(it) ? "on" : ""}">${previa(it)}<b>${aba === "av" ? "" : esc(it.nome)}</b>${it.desc ? `<small>${esc(it.desc)}</small>` : ""}${botao(it)}</div>`).join("")}</div>`;
+      if (aba === "anim") corpo = `<p class="cd">Toque na prévia para ver a animação.</p>` + corpo;
+      if (aba === "conf") corpo = `<p class="cd">Toque na prévia para ver a comemoração.</p>` + corpo;
+    }
+    el.innerHTML = tabs + corpo;
+    $("lojaSaldo").textContent = Moedas.saldo();
+    el.querySelectorAll("[data-aba]").forEach(b => b.addEventListener("click", () => { aba = b.dataset.aba; desenhar(); }));
+    el.querySelectorAll("[data-usar]").forEach(b => b.addEventListener("click", () => { Visual.usar(b.dataset.usar); Som.tocar("tecla"); desenhar(); atualizarMenu(); }));
+    el.querySelectorAll("[data-falta]").forEach(b => b.addEventListener("click", () => aviso(`Faltam ${b.dataset.falta} moedas. Veja como ganhar na aba "Ganhar 🪙"`, 2400)));
+    el.querySelectorAll("[data-comprar]").forEach(b => b.addEventListener("click", () => comprar(b)));
+    if (el.querySelector("#ljConta")) el.querySelector("#ljConta").addEventListener("click", () => Conta.abrir());
+    el.querySelectorAll('.prev[data-anim]').forEach(p => p.addEventListener("click", () => mostrarAnim(p)));
+    el.querySelectorAll(".item .prev.grande").forEach((p, i) => {
+      if (aba === "conf") p.addEventListener("click", () => confete(120, ITENS.filter(x => x.cat === "conf")[i].id.split(":")[1]));
+    });
+  }
+  function mostrarAnim(p) {
+    if (!p.animate) return;
+    const tipo = p.dataset.anim, salvo = guardar.ler("visual", {});
+    // usa os quadros da animação daquele item só para a prévia
+    const antes = Visual.atual().anim; const tmp = Object.assign({}, salvo, { anim: "anim:" + tipo });
+    guardar.salvar("visual", tmp); const [ida, volta] = Visual.virada(); guardar.salvar("visual", Object.assign({}, salvo, { anim: antes }));
+    p.querySelectorAll(".tl").forEach((t, i) => setTimeout(() => { const a = t.animate(ida, { duration: 250, easing: "ease-in", fill: "forwards" }); a.onfinish = () => { t.animate(volta, { duration: 250, easing: "ease-out" }); a.cancel(); }; }, i * 180));
+  }
+  function comprar(b) {
+    const it = ITENS.find(i => i.id === b.dataset.comprar); if (!it) return;
+    if (!b.dataset.ok) { b.dataset.ok = 1; b.textContent = `Comprar por 🪙 ${it.preco}?`; b.classList.add("confirma"); setTimeout(() => { if (b.isConnected && b.dataset.ok) desenhar(); }, 4000); return; }
+    const chave = it.id === "prot" ? "prot|" + Date.now() : "item|" + it.id;
+    if (!Moedas.gastar(chave, it.preco, it.id === "prot" ? "🧊 Protetor de sequência" : "Comprou: " + it.nome)) { aviso("Moedas insuficientes"); desenhar(); return; }
+    Som.tocar("conquista"); confete(70);
+    if (it.id !== "prot") Visual.usar(it.id);
+    aviso(it.id === "prot" ? "🧊 Protetor guardado! Ele age sozinho se você esquecer um dia." : `Pronto! ${it.cat === "av" ? "Avatar " + it.e : it.nome} já está em uso.`, 2600);
+    desenhar(); atualizarMenu();
+  }
+  function abrir(qual) {
+    if (qual) aba = qual;
+    abrirDlg(`<h2 id="dlgT">🛍️ Loja</h2><p class="saldoLoja">🪙 <b id="lojaSaldo">0</b> moedas</p><div id="lojaArea"></div>`);
+    desenhar();
+  }
+  return { abrir };
 })();
 
 // ================== Recado do criador, contador e avisos ==================
@@ -1566,6 +1820,7 @@ const Duelo = (() => {
     const eu = { nome: guardar.ler("nome", "Jogador"), rodada: G.rodada, cores: G.cores.join(","), res: meusRes, visto: Date.now(), reacao: minhaReacao };
     if (Conta.ehAdmin()) eu.criador = true;
     const med = contarMedalhas(); if (med.some(Boolean)) eu.med = med;
+    if (Visual.avatar()) eu.av = Visual.avatar();
     con.eu(eu)
       .catch(() => aviso("Falha ao enviar. Confira a conexão."));
   }
@@ -1611,7 +1866,7 @@ const Duelo = (() => {
       for (let r = 0; r < 6; r++) for (let c = 0; c < 5; c++) h += `<b class="${linhas[r] ? linhas[r][c] : ""}"></b>`;
       return `<span class="opo" aria-label="Progresso de ${esc(j.nome)}">${h}</span>`;
     };
-    const cards = ord.map(j => `<div class="pl ${j.id === meuId ? "eu" : ""}" data-id="${esc(j.id)}"><span class="n">${esc(j.id === meuId ? "Você" : (j.nome || "Jogador"))}${j.criador ? " 👑" : ""}${j.med && j.med[0] ? ` <small class="md">🥇${j.med[0]}</small>` : ""}</span><span class="p">${pts[j.id] || 0}</span>${mini(j)}</div>`).join("");
+    const cards = ord.map(j => `<div class="pl ${j.id === meuId ? "eu" : ""}" data-id="${esc(j.id)}"><span class="n">${j.av ? esc(String(j.av).slice(0, 4)) + " " : ""}${esc(j.id === meuId ? "Você" : (j.nome || "Jogador"))}${j.criador ? " 👑" : ""}${j.med && j.med[0] ? ` <small class="md">🥇${j.med[0]}</small>` : ""}</span><span class="p">${pts[j.id] || 0}</span>${mini(j)}</div>`).join("");
     const usada = !!G.dica;
     $("placar").innerHTML = `<button class="sala" id="bCod" title="Copiar código">SALA ${esc(cod)} ⧉<br><small>vence quem fizer 3</small></button>${cards || '<div class="pl">Esperando…</div>'}${jogadores.length < 2 ? '<span class="nota">Mande o código para até 3 amigos</span>' : ""}<button id="lupa" ${usada || G.fim ? "disabled" : ""}>🔍 Dica</button><span class="reacoes">${REACOES.map(e => `<button data-r="${e}" aria-label="Reagir ${e}">${e}</button>`).join("")}</span>`;
     $("placar").querySelectorAll("[data-r]").forEach(b => b.addEventListener("click", () => reagir(b.dataset.r)));
@@ -1678,7 +1933,7 @@ const Duelo = (() => {
       if (!G || G.tipo !== "online" || G.rodada !== sala.rodada) return;
       if (camp) {
         const souEu = camp === meuId;
-        if (souEu) { Som.tocar("campeao"); confete(260); desbloquear("duelo"); } else Som.tocar("derrota");
+        if (souEu) { Som.tocar("campeao"); confete(260); desbloquear("duelo"); Moedas.ganhar(`on|${sala.criado || 0}|${sala.inicio || 1}`, 15, "Venceu no online"); } else Som.tocar("derrota");
         const pts = pontos();
         const placarTxt = jogadores.map(j => `${esc(j.id === meuId ? "Você" : (j.nome || "Jogador"))} ${pts[j.id] || 0}`).join(" × ");
         abrirDlg(`<h2 id="dlgT">${souEu ? "Você é o campeão! 🏆" : esc(nomeDe(camp)) + " venceu a partida"}</h2><p class="cd">${esc(msg)} A palavra era</p><div class="palavras"><span class="${ganhei ? "ok" : "no"}">${esc(comAcento(G.alvos[0]))}</span></div>
@@ -1710,6 +1965,10 @@ const Duelo = (() => {
   return { aoChutar, sair };
 })();
 
+Visual.aplicar();
+Moedas.iniciar();
+if ($("bLoja")) $("bLoja").addEventListener("click", () => Loja.abrir());
+usarProtetores();
 tela("menu");
 Sync.sincronizar();
 Conta.iniciar();

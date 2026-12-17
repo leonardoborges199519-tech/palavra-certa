@@ -113,6 +113,7 @@ header h1 small{display:block;font-size:12px;font-weight:500;color:var(--muted);
     </div>
     <div class="recado" id="recado" hidden></div>
     <div class="faixaDia" id="faixaDia" hidden></div>
+    <div class="barraLoja"><button class="lojaBt" id="bLoja"><span>🛍️ Loja</span><span class="sld">🪙 <b id="saldo">0</b></span></button></div>
     <div class="modos">
       <div class="modo">
         <div class="mini"><i><b class="c"></b><b class="a"></b><b></b><b class="c"></b><b class="v"></b><b class="v"></b><b class="v"></b><b class="v"></b><b class="v"></b><b class="v"></b></i></div>
@@ -301,6 +302,32 @@ header h1 small{display:block;font-size:12px;font-weight:500;color:var(--muted);
 .faixaDia[hidden]{display:none}
 .faixaDia.alerta{border-color:#e0533d}
 .faixaDia .meds{font-weight:700;white-space:nowrap}
+.barraLoja{display:flex;justify-content:center;margin:10px auto 0}
+.lojaBt{display:flex;align-items:center;gap:12px;border:2px solid var(--line);background:var(--card);border-radius:999px;padding:8px 8px 8px 18px;font-weight:800;min-height:46px}
+.lojaBt .sld{background:light-dark(#efe2c6,#2e271e);border-radius:999px;padding:4px 12px;font-variant-numeric:tabular-nums}
+.lojaBt:hover{border-color:var(--brown)}
+.saldoLoja{text-align:center;margin:-4px 0 10px;font-size:18px}.saldoLoja b{font-size:22px}
+.moedasFim{text-align:center;font-weight:700;margin:8px 0 0;color:var(--brown)}
+.itens{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.itens.avs{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}
+.item{border:2px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
+.item.on{border-color:var(--certa);background:color-mix(in srgb,var(--certa) 8%,transparent)}
+.item small{color:var(--muted);font-size:12px;line-height:1.35}
+.item .bt{width:100%;flex:none;min-height:38px;padding:6px 8px;font-size:14px}
+.item .bt.confirma{background:var(--brown);color:var(--bg)}
+.prev{display:flex;gap:4px;justify-content:center;cursor:default;padding:4px 0}
+.prev .tl{--t:26px;font-size:15px;border-width:1px}
+.prev[data-anim]{cursor:pointer}
+.prev.grande{font-size:34px;line-height:1.2;cursor:pointer}
+.avs .prev.grande{font-size:38px;cursor:default}
+.tabGanhar{width:100%;border-collapse:collapse;font-size:14px}
+.tabGanhar td{padding:7px 4px;border-bottom:1px solid var(--line)}.tabGanhar td:last-child{text-align:right;font-weight:700;white-space:nowrap}
+.extrato div{display:flex;justify-content:space-between;gap:10px;font-size:14px;padding:5px 2px;border-bottom:1px solid color-mix(in srgb,var(--line) 50%,transparent)}
+.extrato b{color:var(--certa)}.extrato b.neg{color:#b5523b}
+[data-estilo=redondo] .tl{border-radius:calc(var(--t)*.3)}
+[data-estilo=bolinha] .tl{border-radius:50%}
+[data-estilo=pixel] .tl{border-radius:0;font-family:ui-monospace,Consolas,"Courier New",monospace;box-shadow:inset calc(var(--t)*-.06) calc(var(--t)*-.06) 0 rgba(0,0,0,.18)}
+[data-estilo=vidro] .tl.c,[data-estilo=vidro] .tl.p,[data-estilo=vidro] .tl.a{background-image:linear-gradient(155deg,rgba(255,255,255,.5),rgba(255,255,255,.08) 48%,rgba(255,255,255,0) 52%);box-shadow:0 3px 8px rgba(0,0,0,.2),inset 0 0 0 1px rgba(255,255,255,.35)}
 .recordeFim{text-align:center;font-weight:800;color:var(--brown);margin:10px 0 0;font-size:17px}
 .fogoFim{margin:6px 0 0}
 .recs{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-top:6px}

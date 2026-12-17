@@ -57,6 +57,11 @@ td .x:hover{background:light-dark(#ead9bd,#3a3127)}
 .st.ativo{background:#c9a227;color:#2b2208}.st.breve{background:var(--lugar);color:#fff}.st.fim{background:var(--line);color:var(--ink)}
 .campItem .linha .bt{padding:7px 12px;font-size:14px}
 .rkCamp{margin-top:8px}
+.contas{display:flex;flex-direction:column;gap:6px;max-height:280px;overflow:auto;border:2px solid var(--line);border-radius:10px;padding:6px}
+.contas button{display:flex;justify-content:space-between;gap:10px;text-align:left;border:2px solid transparent;background:transparent;color:var(--ink);font:inherit;padding:8px 10px;border-radius:8px;cursor:pointer}
+.contas button:hover{background:light-dark(#ead9bd,#3a3127)}
+.contas button[aria-pressed=true]{border-color:var(--certa);background:color-mix(in srgb,var(--certa) 12%,transparent)}
+.contas small{color:var(--muted)}
 </style>
 </head>
 <body>
@@ -104,6 +109,23 @@ td .x:hover{background:light-dark(#ead9bd,#3a3127)}
         </div>
         <div class="linha"><button class="bt" id="bCampSalvar">Criar campeonato</button><button class="bt s" id="bCampCancelar" hidden>Cancelar edição</button></div>
         <p class="nota" id="campNota"></p>
+      </section>
+
+      <section class="card largo" id="secPres">
+        <h2>🎁 Dar moedas</h2>
+        <p class="muted" style="margin-top:0">As moedas chegam na hora para quem estiver com o jogo aberto, ou na próxima vez que a pessoa entrar na conta. Só contas recebem.</p>
+        <div class="form">
+          <label>Para quem<input id="pBusca" placeholder="Digite o nome para procurar" autocomplete="off"></label>
+          <div id="pContas" class="contas"><p class="muted">Carregando contas…</p></div>
+          <div class="linha2">
+            <label>Quantas moedas<input id="pValor" type="number" min="1" max="100000" value="100"></label>
+            <label>Mensagem (opcional)<input id="pMsg" maxlength="60" placeholder="Ex.: Prêmio do sorteio de Natal"></label>
+          </div>
+        </div>
+        <div class="linha"><button class="bt" id="bDar" disabled>Escolha uma conta</button></div>
+        <p class="nota" id="presNota"></p>
+        <h3 style="margin:16px 0 6px">Últimos presentes</h3>
+        <div id="pHist"><p class="muted">Carregando…</p></div>
       </section>
 
       <section class="card">

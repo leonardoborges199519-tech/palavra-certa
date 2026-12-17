@@ -891,7 +891,7 @@ function abrirConfig() {
   <h3>Conta</h3><div id="contaArea"></div>
   <h3>Sincronizar por código (sem conta)</h3><div id="syncArea"></div>
   <div class="col"><button class="bt s" id="bZerar">Zerar estatísticas</button></div>
-  <p class="cd" style="margin-top:14px">Palavra Certa · versão 2.6.2<br>© 2026 Leonardo Borges · Todos os direitos reservados<br><small>Lista de palavras derivada de <a href="https://github.com/pythonprobr/palavras" target="_blank" rel="noopener">pythonprobr/palavras</a> (MPL-2.0), do corretor do LibreOffice. <a href="https://github.com/leonardoborges199519-tech/palavra-certa#cr%C3%A9ditos" target="_blank" rel="noopener">Créditos</a> · <a href="${SITE}sobre.html" target="_blank" rel="noopener">Sobre</a> · <a href="${SITE}privacidade.html" target="_blank" rel="noopener">Privacidade</a></small></p>`);
+  <p class="cd" style="margin-top:14px">Palavra Certa · versão 2.7.0<br>© 2026 Leonardo Borges · Todos os direitos reservados<br><small>Lista de palavras derivada de <a href="https://github.com/pythonprobr/palavras" target="_blank" rel="noopener">pythonprobr/palavras</a> (MPL-2.0), do corretor do LibreOffice. <a href="https://github.com/leonardoborges199519-tech/palavra-certa#cr%C3%A9ditos" target="_blank" rel="noopener">Créditos</a> · <a href="${SITE}sobre.html" target="_blank" rel="noopener">Sobre</a> · <a href="${SITE}privacidade.html" target="_blank" rel="noopener">Privacidade</a></small></p>`);
   Conta.painel($("contaArea"));
   Sync.painel($("syncArea"));
   $("dlgC").querySelectorAll(".seg button[data-t]").forEach(b => b.addEventListener("click", () => { guardar.salvar("tema", b.dataset.t); aplicarTema(); abrirConfig(); }));
@@ -1348,7 +1348,7 @@ const Sync = (() => {
 // No app de Windows o Google não deixa entrar dentro do app: abrimos o site no navegador,
 // a pessoa entra lá e o site devolve o login para o app por um código de uso único (vinculos/<código>).
 const Conta = (() => {
-  let usuario = null, admin = false, iniciou = false, pendente = null, ocupado = false, pararVinculo = null;
+  let usuario = null, admin = false, iniciou = false, pendente = null, ocupado = false, pararVinculo = null, pararPresentes = null;
   const noApp = /Electron/i.test(navigator.userAgent);
   const ERROS = {
     "auth/invalid-email": "E-mail inválido.",
@@ -1418,12 +1418,30 @@ const Conta = (() => {
       }
       Medalhas.verificar();
       Camp.desenharMenu(); Camp.premios();
+      ouvirPresentes();
       desenharMenu();
       if ($("contaArea")) painel($("contaArea"));
     });
     try { await auth.getRedirectResult(); } catch (e) {}
     const v = /#vincular=([A-Za-z0-9]{20})/.exec(location.hash);
     if (v && !noApp) setTimeout(() => telaVincular(v[1]), 700);
+  }
+
+  // Moedas que o criador manda pelo painel (presentes/<uid>/<chave>); cada chave entra uma vez só
+  async function ouvirPresentes() {
+    if (pararPresentes) { pararPresentes(); pararPresentes = null; }
+    if (!usuario) return;
+    try {
+      pararPresentes = await Nuvem.ouvir("presentes/" + usuario.uid, v => {
+        let total = 0, msg = "";
+        for (const [k, p] of Object.entries(v || {})) {
+          if (!p || !(p.v > 0)) continue;
+          const ganho = Moedas.ganhar("pres|" + k, Math.round(p.v), p.msg ? "🎁 " + String(p.msg).slice(0, 60) : "Presente do criador 🎁", true);
+          if (ganho) { total += ganho; msg = p.msg || msg; }
+        }
+        if (total) setTimeout(() => { Som.tocar("conquista"); confete(140); aviso(`🎁 Você ganhou 🪙 ${total} moedas${msg ? ": " + String(msg).slice(0, 60) : " do criador!"}`, 4200, "conq"); }, 800);
+      });
+    } catch (e) {}
   }
 
   function desenharMenu() {

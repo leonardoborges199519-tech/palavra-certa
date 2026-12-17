@@ -891,7 +891,7 @@ function abrirConfig() {
   <h3>Conta</h3><div id="contaArea"></div>
   <h3>Sincronizar por código (sem conta)</h3><div id="syncArea"></div>
   <div class="col"><button class="bt s" id="bZerar">Zerar estatísticas</button></div>
-  <p class="cd" style="margin-top:14px">Palavra Certa · versão 2.6.1<br>© 2026 Leonardo Borges · Todos os direitos reservados<br><small>Lista de palavras derivada de <a href="https://github.com/pythonprobr/palavras" target="_blank" rel="noopener">pythonprobr/palavras</a> (MPL-2.0), do corretor do LibreOffice. <a href="https://github.com/leonardoborges199519-tech/palavra-certa#cr%C3%A9ditos" target="_blank" rel="noopener">Créditos</a> · <a href="${SITE}sobre.html" target="_blank" rel="noopener">Sobre</a> · <a href="${SITE}privacidade.html" target="_blank" rel="noopener">Privacidade</a></small></p>`);
+  <p class="cd" style="margin-top:14px">Palavra Certa · versão 2.6.2<br>© 2026 Leonardo Borges · Todos os direitos reservados<br><small>Lista de palavras derivada de <a href="https://github.com/pythonprobr/palavras" target="_blank" rel="noopener">pythonprobr/palavras</a> (MPL-2.0), do corretor do LibreOffice. <a href="https://github.com/leonardoborges199519-tech/palavra-certa#cr%C3%A9ditos" target="_blank" rel="noopener">Créditos</a> · <a href="${SITE}sobre.html" target="_blank" rel="noopener">Sobre</a> · <a href="${SITE}privacidade.html" target="_blank" rel="noopener">Privacidade</a></small></p>`);
   Conta.painel($("contaArea"));
   Sync.painel($("syncArea"));
   $("dlgC").querySelectorAll(".seg button[data-t]").forEach(b => b.addEventListener("click", () => { guardar.salvar("tema", b.dataset.t); aplicarTema(); abrirConfig(); }));
@@ -1408,7 +1408,11 @@ const Conta = (() => {
       if (u) {
         try { admin = (await Nuvem.ler("admins/" + u.uid)) === true; } catch (e) {}
         // presente de 1.000 moedas para a conta de admin (uma vez só; a chave impede repetir)
-        if (admin) setTimeout(() => Moedas.ganhar("adm|presente|2026-12-17", 1000, "Presente do criador 🎁"), 2500);
+        if (admin) setTimeout(() => {
+          // cada presente tem sua chave: entra uma vez só, mesmo abrindo em vários aparelhos
+          Moedas.ganhar("adm|presente|2026-12-17", 1000, "Presente do criador 🎁");
+          setTimeout(() => Moedas.ganhar("adm|presente|2026-12-17b", 2000, "Presente do criador 🎁"), 2200);
+        }, 2500);
         if (!nomeJogador() && nomeConta()) guardar.salvar("nome", nomeConta().split(" ")[0].slice(0, 14));
         await sincronizar();
       }

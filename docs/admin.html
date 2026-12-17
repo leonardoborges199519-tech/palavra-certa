@@ -46,6 +46,17 @@ td .x:hover{background:light-dark(#ead9bd,#3a3127)}
 .muted{color:var(--muted)}
 .nota{color:var(--muted);font-size:14px;min-height:1.4em;margin:8px 0 0}
 #entrar{max-width:460px;margin:40px auto;text-align:center}
+.form{display:flex;flex-direction:column;gap:10px}
+.form label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--muted);font-weight:500}
+.form input,.form select{font:inherit;font-size:16px;color:var(--ink);padding:9px 11px;border:2px solid var(--line);border-radius:10px;background:light-dark(#fffaf0,#2b251d)}
+.linha2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.linha3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+@media (max-width:560px){.linha2,.linha3{grid-template-columns:1fr}}
+.campItem{border:2px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
+.campItem h3{margin:0 0 4px;font-size:17px}
+.campItem .st{font-size:12px;font-weight:800;padding:2px 8px;border-radius:999px;margin-left:6px;vertical-align:middle}
+.st.ativo{background:#c9a227;color:#2b2208}.st.breve{background:var(--lugar);color:#fff}.st.fim{background:var(--line);color:var(--ink)}
+.campItem .linha .bt{padding:7px 12px;font-size:14px}
+.rkCamp{margin-top:8px}
 </style>
 </head>
 <body>
@@ -67,6 +78,32 @@ td .x:hover{background:light-dark(#ead9bd,#3a3127)}
         <div class="num" id="numeros"><div><b>…</b><small>carregando</small></div></div>
         <div class="barras" id="barras" aria-label="Partidas por dia nos últimos 7 dias"></div>
         <p class="nota">Partidas terminadas por dia (últimos 7 dias). Contam Solo, Dueto, Quarteto e Relógio, no site e no app.</p>
+      </section>
+
+      <section class="card largo" id="secCamp">
+        <h2>🏆 Campeonatos</h2>
+        <div id="campLista"><p class="muted">Carregando…</p></div>
+        <h3 id="campFormT" style="margin:18px 0 8px">Novo campeonato</h3>
+        <div class="form">
+          <label>Nome<input id="cNome" maxlength="40" placeholder="Ex.: Copa de Natal"></label>
+          <label>Descrição (opcional)<input id="cDesc" maxlength="120" placeholder="Ex.: Palavras de fim de ano. Boa sorte!"></label>
+          <label>Tipo<select id="cTipo"><option value="rodadas">Rodadas: mesmas palavras, uma tentativa cada</option><option value="relampago">Relâmpago: Contra o relógio com as mesmas palavras</option></select></label>
+          <div class="linha2" id="cRodadas">
+            <label>Modo<select id="cModo"><option value="solo">Solo</option><option value="dueto">Dueto</option><option value="quarteto">Quarteto</option></select></label>
+            <label>Quantas palavras<input id="cQtd" type="number" min="1" max="30" value="10"></label>
+          </div>
+          <div class="linha2">
+            <label>Começa<input id="cIni" type="datetime-local"></label>
+            <label>Termina<input id="cFim" type="datetime-local"></label>
+          </div>
+          <div class="linha3">
+            <label>🥇 1º lugar (moedas)<input id="cP1" type="number" min="0" max="100000" value="500"></label>
+            <label>🥈 2º lugar<input id="cP2" type="number" min="0" max="100000" value="300"></label>
+            <label>🥉 3º lugar<input id="cP3" type="number" min="0" max="100000" value="100"></label>
+          </div>
+        </div>
+        <div class="linha"><button class="bt" id="bCampSalvar">Criar campeonato</button><button class="bt s" id="bCampCancelar" hidden>Cancelar edição</button></div>
+        <p class="nota" id="campNota"></p>
       </section>
 
       <section class="card">

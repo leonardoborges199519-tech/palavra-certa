@@ -46,7 +46,7 @@
       $("bEntrar").hidden = true; $("entrar").hidden = false; return;
     }
     $("painel").hidden = false;
-    carregarNumeros(); carregarRecado(); carregarAvisos(); desenharRanking("solo");
+    carregarNumeros(); carregarRecado(); carregarAvisos(); desenharRanking("solo"); ouvirCampeonatos();
   });
 
   async function carregarNumeros() {
@@ -111,6 +111,82 @@
       try { await db.ref(`ranking/${dia()}/${m}/${b.dataset.id}`).remove(); desenharRanking(m); } catch (e) { $("rkNota").textContent = "Não deu para tirar."; }
     }));
   }
+
+  // ================== Campeonatos ==================
+  const MODOS = { solo: { nome: "Solo", linhas: 6 }, dueto: { nome: "Dueto", linhas: 7 }, quarteto: { nome: "Quarteto", linhas: 9 } };
+  const MED = ["🥇", "🥈", "🥉"];
+  let camps = {}, editando = null;
+  const paraInput = t => { const d = new Date(t - new Date(t).getTimezoneOffset() * 60000); return d.toISOString().slice(0, 16); };
+  const deInput = v => v ? new Date(v).getTime() : 0;
+  const estado = c => Date.now() < c.inicio ? "breve" : Date.now() <= c.fim ? "ativo" : "fim";
+  const pontosPalavra = (c, x) => !x || !x.fim ? 0 : c.tipo === "relampago" ? (x.pts || 0) : x.ok ? Math.max(2, MODOS[c.modo].linhas - (x.tent || MODOS[c.modo].linhas) + 2) : 0;
+  function classificar(c, v) {
+    return Object.keys(v || {}).map(id => {
+      const r = (v[id] && v[id].r) || {}; let pts = 0, feitas = 0, tempo = 0, ult = 0;
+      for (const i in r) if (r[i] && r[i].fim) { feitas++; pts += pontosPalavra(c, r[i]); tempo += Math.max(0, r[i].fim - (r[i].ini || r[i].fim)); ult = Math.max(ult, r[i].fim); }
+      return { id, nome: v[id].nome || "Jogador", av: v[id].av || "", pts, feitas, tempo, ult, comecou: Object.keys(r).length };
+    }).filter(x => x.comecou).sort((a, b) => b.pts - a.pts || (c.tipo === "relampago" ? a.ult - b.ult : a.tempo - b.tempo));
+  }
+  function ouvirCampeonatos() {
+    db.ref("campeonatos").on("value", s => { camps = s.val() || {}; desenharCamps(); });
+    const agora = new Date(); agora.setMinutes(0, 0, 0); agora.setHours(agora.getHours() + 1);
+    $("cIni").value = paraInput(agora.getTime()); $("cFim").value = paraInput(agora.getTime() + 7 * 864e5);
+  }
+  async function desenharCamps() {
+    const el = $("campLista");
+    const lista = Object.entries(camps).map(([id, c]) => Object.assign({ id }, c)).sort((a, b) => b.inicio - a.inicio);
+    if (!lista.length) { el.innerHTML = `<p class="muted">Nenhum campeonato ainda. Crie o primeiro aqui embaixo.</p>`; return; }
+    el.innerHTML = lista.map(c => `<div class="campItem"><h3>${esc(c.nome)}<span class="st ${estado(c)}">${{ ativo: "VALENDO", breve: "EM BREVE", fim: "ENCERRADO" }[estado(c)]}</span></h3>
+      <div class="muted" style="font-size:14px">${c.tipo === "relampago" ? "⚡ Relâmpago (Contra o relógio)" : `${c.qtd} palavras do ${MODOS[c.modo].nome}`} · ${hora(c.inicio)} até ${hora(c.fim)} · prêmio ${MED.map((m, i) => `${m} ${(c.premios || [])[i] || 0}`).join(" ")}</div>
+      <div class="rkCamp" id="rk-${c.id}"><span class="muted">Carregando participantes…</span></div>
+      <div class="linha"><button class="bt s" data-edit="${c.id}">Editar</button>${estado(c) !== "fim" ? `<button class="bt s" data-enc="${c.id}">Encerrar agora</button>` : ""}<button class="bt p" data-del="${c.id}">Apagar</button></div></div>`).join("");
+    el.querySelectorAll("[data-edit]").forEach(b => b.addEventListener("click", () => editar(b.dataset.edit)));
+    el.querySelectorAll("[data-enc]").forEach(b => confirmar(b, "Clique de novo para encerrar", async () => { await db.ref(`campeonatos/${b.dataset.enc}/fim`).set(Date.now() - 1000); $("campNota").textContent = "Campeonato encerrado. O top 3 recebe o prêmio em até 15 minutos, quando abrir o jogo."; }));
+    el.querySelectorAll("[data-del]").forEach(b => confirmar(b, "Apaga tudo! Clique de novo", async () => { await db.ref("camp_res/" + b.dataset.del).remove(); await db.ref("campeonatos/" + b.dataset.del).remove(); $("campNota").textContent = "Campeonato apagado."; }));
+    for (const c of lista) {
+      try {
+        const cl = classificar(c, await ler("camp_res/" + c.id)), box = $("rk-" + c.id); if (!box) continue;
+        box.innerHTML = cl.length ? `<table><tr><th>#</th><th>Jogador</th><th>Pontos</th><th>${c.tipo === "relampago" ? "" : "Palavras"}</th><th></th></tr>${cl.slice(0, 15).map((x, i) => `<tr><td class="n">${i < 3 ? MED[i] : (i + 1) + "º"}</td><td>${esc(x.av ? x.av + " " : "")}${esc(x.nome)}</td><td class="n">${x.pts}</td><td class="n">${c.tipo === "relampago" ? "" : x.feitas + "/" + c.qtd}</td><td><button class="x" data-tira="${c.id}|${esc(x.id)}" title="Tirar do campeonato">🗑</button></td></tr>`).join("")}</table><p class="nota">${cl.length} participante(s)</p>` : `<span class="muted">Ninguém jogou ainda.</span>`;
+        box.querySelectorAll("[data-tira]").forEach(b => confirmar(b, "❗", async () => { const [cid, uid] = b.dataset.tira.split("|"); await db.ref(`camp_res/${cid}/${uid}`).remove(); desenharCamps(); }));
+      } catch (e) {}
+    }
+  }
+  function editar(id) {
+    const c = camps[id]; if (!c) return;
+    editando = id;
+    $("cNome").value = c.nome || ""; $("cDesc").value = c.desc || ""; $("cTipo").value = c.tipo || "rodadas";
+    $("cModo").value = c.modo || "solo"; $("cQtd").value = c.qtd || 10;
+    $("cIni").value = paraInput(c.inicio); $("cFim").value = paraInput(c.fim);
+    [1, 2, 3].forEach(i => $("cP" + i).value = (c.premios || [])[i - 1] || 0);
+    $("campFormT").textContent = "Editando: " + c.nome; $("bCampSalvar").textContent = "Salvar alterações"; $("bCampCancelar").hidden = false;
+    $("cRodadas").hidden = $("cTipo").value === "relampago";
+    $("campNota").textContent = estado(c) !== "breve" ? "Atenção: o campeonato já começou. Mudar o tipo, o modo ou a quantidade de palavras bagunça os resultados de quem já jogou." : "";
+    $("secCamp").scrollIntoView({ behavior: "smooth" });
+  }
+  function limparForm() {
+    editando = null; $("cNome").value = ""; $("cDesc").value = "";
+    $("campFormT").textContent = "Novo campeonato"; $("bCampSalvar").textContent = "Criar campeonato"; $("bCampCancelar").hidden = true;
+  }
+  $("cTipo").addEventListener("change", () => { $("cRodadas").hidden = $("cTipo").value === "relampago"; });
+  $("bCampCancelar").addEventListener("click", () => { limparForm(); $("campNota").textContent = ""; });
+  $("bCampSalvar").addEventListener("click", async () => {
+    const nota = t => $("campNota").textContent = t;
+    const c = {
+      nome: $("cNome").value.trim(), desc: $("cDesc").value.trim(), tipo: $("cTipo").value,
+      modo: $("cModo").value, qtd: Math.max(1, Math.min(30, parseInt($("cQtd").value, 10) || 1)),
+      inicio: deInput($("cIni").value), fim: deInput($("cFim").value),
+      premios: [1, 2, 3].map(i => Math.max(0, Math.min(100000, parseInt($("cP" + i).value, 10) || 0)))
+    };
+    if (!c.nome) return nota("Dê um nome ao campeonato.");
+    if (!c.inicio || !c.fim || c.fim <= c.inicio) return nota("Confira as datas: o fim precisa ser depois do começo.");
+    if (c.tipo === "relampago") { c.modo = "solo"; c.qtd = 1; }
+    if (!c.desc) delete c.desc;
+    try {
+      if (editando) { await db.ref("campeonatos/" + editando).update(Object.assign(c, c.desc ? {} : { desc: null })); nota("Alterações salvas!"); }
+      else { c.seed = Math.floor(Math.random() * 2147483646) + 1; c.criado = Date.now(); await db.ref("campeonatos").push(c); nota("Campeonato criado! Ele já aparece no menu do jogo."); }
+      limparForm();
+    } catch (e) { nota("Não deu para salvar. Confira se você está na conta de admin."); }
+  });
 
   confirmar($("bLimpar"), "Clique de novo para apagar", async () => {
     $("limparNota").textContent = "Procurando salas antigas…";

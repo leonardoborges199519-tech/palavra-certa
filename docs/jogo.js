@@ -345,6 +345,7 @@ function atualizarMenu() {
   const falta = ["solo", "dueto", "quarteto"].filter(m => { const d = guardar.ler("dia:" + m, null); return !(d && d.dia === hoje && d.fim); });
   document.querySelectorAll('.bt[data-tipo="dia"]').forEach(b => { b.classList.toggle("pend", falta.includes(b.dataset.jogar)); b.title = falta.includes(b.dataset.jogar) ? "Você ainda não jogou esta palavra do dia" : ""; });
   if ($("saldo")) $("saldo").textContent = Moedas.saldo();
+  Camp.desenharMenu();
   const f = $("faixaDia");
   if (f) {
     const sd = seqDia(), med = textoMedalhas(contarMedalhas());
@@ -719,6 +720,7 @@ function violacao(chute) {
 function salvarJogo() {
   if (G.tipo === "dia") guardar.salvar("dia:" + G.modo, { dia: G.dia, chutes: G.chutes, fim: G.fim, venceu: G.venceu, inicio: G.inicio });
   if (G.tipo === "livre") guardar.salvar("livre:" + G.modo, { alvos: G.alvos, chutes: G.chutes, fim: G.fim, venceu: G.venceu, inicio: G.inicio });
+  if (G.tipo === "camp" && G.camp) guardar.salvar("camp:" + G.camp.id, { i: G.camp.i, chutes: G.chutes, fim: G.fim, venceu: G.venceu, inicio: G.inicio });
 }
 
 // ================== Sequência do "Do dia" e medalhas ==================
@@ -828,6 +830,7 @@ function abrirAjuda() {
   <p><b>Semana</b>: as palavras do dia também somam pontos no ranking da semana (de segunda a domingo). Quanto menos tentativas, mais pontos. Jogar todo dia faz diferença.</p>
   <p><b>Sequência 🔥</b>: jogue pelo menos uma palavra do dia por dia para manter sua sequência. Se pular um dia, ela volta a zero.</p>
   <p><b>Mural</b>: os maiores recordes de todos os tempos de quem tem conta.</p>
+  <p><b>Campeonatos 🏆</b>: de vez em quando aparece um campeonato no menu, com começo, fim e prêmio em moedas. Todo mundo joga as mesmas palavras, uma tentativa cada (ou um Contra o relógio relâmpago). O top 3 ganha o prêmio sozinho quando acaba. Precisa ter conta.</p>
   <p><b>Moedas 🪙 e Loja</b>: você ganha moedas jogando, ficando no topo do ranking e mantendo a sequência. Na Loja dá para trocar as cores e o estilo dos quadradinhos, a animação, a comemoração e o avatar, e comprar o protetor de sequência.</p>
   <p><b>Modo difícil</b> (nas Configurações, vale no Solo): as letras que você já descobriu precisam estar no próximo palpite.</p>
   <p>Em <b>Jogar</b>, cada partida tem uma palavra nova, sem limite e sem repetir. Em <b>Do dia</b>, a palavra é a mesma para todo mundo e muda à meia-noite.</p>`);
@@ -888,7 +891,7 @@ function abrirConfig() {
   <h3>Conta</h3><div id="contaArea"></div>
   <h3>Sincronizar por código (sem conta)</h3><div id="syncArea"></div>
   <div class="col"><button class="bt s" id="bZerar">Zerar estatísticas</button></div>
-  <p class="cd" style="margin-top:14px">Palavra Certa · versão 2.5.0<br>© 2026 Leonardo Borges · Todos os direitos reservados<br><small>Lista de palavras derivada de <a href="https://github.com/pythonprobr/palavras" target="_blank" rel="noopener">pythonprobr/palavras</a> (MPL-2.0), do corretor do LibreOffice. <a href="https://github.com/leonardoborges199519-tech/palavra-certa#cr%C3%A9ditos" target="_blank" rel="noopener">Créditos</a> · <a href="${SITE}sobre.html" target="_blank" rel="noopener">Sobre</a> · <a href="${SITE}privacidade.html" target="_blank" rel="noopener">Privacidade</a></small></p>`);
+  <p class="cd" style="margin-top:14px">Palavra Certa · versão 2.6.0<br>© 2026 Leonardo Borges · Todos os direitos reservados<br><small>Lista de palavras derivada de <a href="https://github.com/pythonprobr/palavras" target="_blank" rel="noopener">pythonprobr/palavras</a> (MPL-2.0), do corretor do LibreOffice. <a href="https://github.com/leonardoborges199519-tech/palavra-certa#cr%C3%A9ditos" target="_blank" rel="noopener">Créditos</a> · <a href="${SITE}sobre.html" target="_blank" rel="noopener">Sobre</a> · <a href="${SITE}privacidade.html" target="_blank" rel="noopener">Privacidade</a></small></p>`);
   Conta.painel($("contaArea"));
   Sync.painel($("syncArea"));
   $("dlgC").querySelectorAll(".seg button[data-t]").forEach(b => b.addEventListener("click", () => { guardar.salvar("tema", b.dataset.t); aplicarTema(); abrirConfig(); }));
@@ -914,6 +917,7 @@ function textoCompartilhar() {
 
 function fimDeJogo() {
   if (!G) return;
+  if (G.tipo === "camp") return Camp.fimPalavra();
   const pal = G.alvos.map((a, b) => `<span class="${G.resolvido[b] !== null ? "ok" : "no"}">${esc(comAcento(a))}</span>`).join("");
   const titulo = G.venceu ? "Você acertou!" : "Não foi dessa vez";
   const extra = G.tipo === "dia"
@@ -1144,18 +1148,26 @@ const Ranking = (() => {
 // ================== Contra o relógio ==================
 const Relogio = (() => {
   const DURACAO = 120e3;
-  let fimEm = 0, pontos = 0, timer = null, ativo = false, palavras = [];
+  let fimEm = 0, pontos = 0, timer = null, ativo = false, palavras = [], camp = null, rndCamp = null, usadas = [];
   const restante = () => Math.max(0, fimEm - Date.now());
-  function comecar() {
-    pontos = 0; palavras = []; ativo = true;
+  // no campeonato relâmpago, todos recebem as mesmas palavras na mesma ordem
+  function proxima() {
+    if (!rndCamp) return sortearNovas("relogio");
+    let w; do { w = RESP[Math.floor(rndCamp() * RESP.length)]; } while (usadas.includes(w));
+    usadas.push(w); return [w];
+  }
+  function comecar(op) {
+    pontos = 0; palavras = []; ativo = true; usadas = [];
+    camp = op && op.camp || null; rndCamp = camp ? aleatorio(camp.seed) : null;
     fimEm = Date.now() + DURACAO;
-    novoJogo("relogio", "relogio", sortearNovas("relogio"));
+    novoJogo("relogio", "relogio", proxima());
+    if (camp) $("sub").textContent = "⚡ Campeonato · " + camp.nome;
     clearInterval(timer); timer = setInterval(tick, 250);
   }
   function desenhar() {
     if (!G || G.tipo !== "relogio") return;
     const s = Math.ceil(restante() / 1000);
-    $("placar").innerHTML = `<div class="pl relo ${s <= 10 && ativo ? "urg" : ""}"><span class="n">Tempo</span><span class="p">${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}</span></div><div class="pl"><span class="n">Acertos</span><span class="p">${pontos}</span></div><div class="pl"><span class="n">Recorde</span><span class="p rec">${guardar.ler("recorde:relogio", 0)}</span></div>`;
+    $("placar").innerHTML = `<div class="pl relo ${s <= 10 && ativo ? "urg" : ""}"><span class="n">Tempo</span><span class="p">${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}</span></div><div class="pl"><span class="n">Acertos</span><span class="p">${pontos}</span></div>${camp ? `<div class="pl"><span class="n">Valendo</span><span class="p rec">🏆</span></div>` : `<div class="pl"><span class="n">Recorde</span><span class="p rec">${guardar.ler("recorde:relogio", 0)}</span></div>`}`;
   }
   function tick() {
     if (!ativo) return;
@@ -1169,12 +1181,13 @@ const Relogio = (() => {
     if (ganhou) { pontos++; Som.tocar("vitoria"); aviso("+1 · " + alvo, 1000); }
     else { Som.tocar("derrota"); aviso("Era " + alvo, 1500); }
     desenhar();
-    setTimeout(() => { if (ativo && restante() > 0 && G && G.tipo === "relogio") novoJogo("relogio", "relogio", sortearNovas("relogio")); }, ganhou ? 650 : 1200);
+    setTimeout(() => { if (ativo && restante() > 0 && G && G.tipo === "relogio") { novoJogo("relogio", "relogio", proxima()); if (camp) $("sub").textContent = "⚡ Campeonato · " + camp.nome; } }, ganhou ? 650 : 1200);
   }
   function acabar() {
     ativo = false; clearInterval(timer);
     if (!G || G.tipo !== "relogio") return;
     G.fim = true; desenharAtual(); desenhar();
+    if (camp) { const c = camp; camp = null; rndCamp = null; return Camp.fimRelogio(c, pontos, palavras); }
     const rec = guardar.ler("recorde:relogio", 0), novo = pontos > rec;
     if (novo) guardar.salvar("recorde:relogio", pontos);
     const st = guardar.ler("stats:relogio", { jogos: 0, total: 0 });
@@ -1205,7 +1218,11 @@ const Relogio = (() => {
       });
     }, 500);
   }
-  function parar() { ativo = false; clearInterval(timer); }
+  function parar() {
+    // saiu no meio do relâmpago: vale o que já tinha feito
+    if (ativo && camp) { const c = camp; camp = null; rndCamp = null; Camp.fimRelogio(c, pontos, palavras, true); }
+    ativo = false; clearInterval(timer);
+  }
   return { comecar, aoTerminarPalavra, desenhar, parar };
 })();
 
@@ -1394,6 +1411,7 @@ const Conta = (() => {
         await sincronizar();
       }
       Medalhas.verificar();
+      Camp.desenharMenu(); Camp.premios();
       desenharMenu();
       if ($("contaArea")) painel($("contaArea"));
     });
@@ -1620,6 +1638,201 @@ const Medalhas = (() => {
     } catch (e) {} finally { rodando = false; }
   }
   return { verificar };
+})();
+
+// ================== Campeonatos ==================
+// O admin cria em campeonatos/<id>. Resultados em camp_res/<id>/u_<conta>/r/<n>: cada palavra
+// é marcada ao começar ({ini}) e completada ao terminar ({fim, ok, tent} ou {fim, pts}); as regras não deixam refazer.
+const Camp = (() => {
+  let lista = {}, ligado = false, relogioMenu = null;
+  const MED = ["🥇", "🥈", "🥉"];
+  const agora = () => Date.now();
+  const estado = c => agora() < c.inicio ? "breve" : agora() <= c.fim ? "ativo" : "fim";
+  const palavras = c => sortear((c.qtd || 1) * MODOS[c.modo].n, aleatorio(c.seed || 1));
+  const pontosPalavra = (c, x) => !x || !x.fim ? 0 : c.tipo === "relampago" ? (x.pts || 0) : x.ok ? Math.max(2, MODOS[c.modo].linhas - (x.tent || MODOS[c.modo].linhas) + 2) : 0;
+  function resumo(c, reg) {
+    const r = (reg && reg.r) || {}; let pts = 0, feitas = 0, tempo = 0, ult = 0;
+    for (const i in r) if (r[i] && r[i].fim) { feitas++; pts += pontosPalavra(c, r[i]); tempo += Math.max(0, r[i].fim - (r[i].ini || r[i].fim)); ult = Math.max(ult, r[i].fim); }
+    return { pts, feitas, tempo, ult };
+  }
+  async function classificacao(c) {
+    const v = (await Nuvem.ler("camp_res/" + c.id)) || {};
+    return Object.keys(v).map(id => Object.assign({ id, nome: v[id].nome, av: v[id].av }, resumo(c, v[id])))
+      .filter(x => x.feitas > 0)
+      .sort((a, b) => b.pts - a.pts || (c.tipo === "relampago" ? a.ult - b.ult : a.tempo - b.tempo));
+  }
+  const falta = t => { let s = Math.max(0, Math.round((t - agora()) / 1000)); const d = Math.floor(s / 86400); s %= 86400; const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return d ? `${d}d ${h}h` : h ? `${h}h ${m}min` : `${Math.max(1, m)}min`; };
+  const dataHora = t => new Date(t).toLocaleString("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+  const premioTxt = c => (c.premios || []).map((v, i) => v > 0 ? `${MED[i]} ${v}` : "").filter(Boolean).join(" · ");
+  const tipoTxt = c => c.tipo === "relampago" ? "⚡ Relâmpago: Contra o relógio com as mesmas palavras para todos · 1 tentativa" : `${c.qtd} palavra${c.qtd === 1 ? "" : "s"} do ${MODOS[c.modo].nome}, iguais para todos · uma tentativa cada`;
+  const visiveis = () => Object.entries(lista).map(([id, c]) => Object.assign({ id }, c))
+    .filter(c => c && c.nome && c.inicio && c.fim && c.fim > agora() - 3 * 864e5)
+    .sort((a, b) => ({ ativo: 0, breve: 1, fim: 2 })[estado(a)] - ({ ativo: 0, breve: 1, fim: 2 })[estado(b)] || a.inicio - b.inicio)
+    .slice(0, 2);
+
+  async function iniciar() {
+    if (ligado) return; ligado = true;
+    try {
+      if (!await Nuvem.pronto()) return;
+      await Nuvem.ouvir("campeonatos", v => { lista = v || {}; desenharMenu(); premios(); });
+      clearInterval(relogioMenu); relogioMenu = setInterval(() => { if (!G) desenharMenu(true); }, 30000);
+    } catch (e) { ligado = false; }
+  }
+
+  function desenharMenu(soTempo) {
+    const el = $("camps"); if (!el) return;
+    const cs = visiveis();
+    if (!cs.length) { el.hidden = true; el.innerHTML = ""; return; }
+    if (soTempo) { cs.forEach(c => { const q = el.querySelector(`[data-quando="${c.id}"]`); if (q) q.textContent = quandoTxt(c); }); return; }
+    el.hidden = false;
+    el.innerHTML = cs.map(c => {
+      const st = estado(c);
+      const bt = st === "ativo"
+        ? (Conta.id() ? `<button class="bt camp-j" data-cjogar="${c.id}" id="cj-${c.id}">Jogar</button>` : `<button class="bt camp-j" data-centrar="1">Entrar para participar</button>`)
+        : "";
+      return `<div class="campCard ${st}"><div class="ctag">🏆 CAMPEONATO${st === "ativo" ? " · VALENDO" : st === "breve" ? " · EM BREVE" : " · ENCERRADO"}</div>
+        <h2>${esc(c.nome)}</h2>${c.desc ? `<p class="cdesc">${esc(c.desc)}</p>` : ""}
+        <p class="ctipo">${tipoTxt(c)}</p>
+        <p class="cquando" data-quando="${c.id}">${quandoTxt(c)}</p>
+        ${premioTxt(c) ? `<p class="cpremio">Prêmio: ${premioTxt(c)} moedas 🪙</p>` : ""}
+        <p class="cprog" id="cprog-${c.id}"></p>
+        <div class="bts">${bt}<button class="bt s" data-cver="${c.id}">Ranking</button></div></div>`;
+    }).join("");
+    el.querySelectorAll("[data-cjogar]").forEach(b => b.addEventListener("click", () => jogar(b.dataset.cjogar)));
+    el.querySelectorAll("[data-cver]").forEach(b => b.addEventListener("click", () => abrirRanking(b.dataset.cver)));
+    el.querySelectorAll("[data-centrar]").forEach(b => b.addEventListener("click", () => Conta.abrir()));
+    cs.forEach(c => progresso(c));
+  }
+  const quandoTxt = c => { const st = estado(c); return st === "breve" ? `Começa em ${falta(c.inicio)} · ${dataHora(c.inicio)}` : st === "ativo" ? `Termina em ${falta(c.fim)} · ${dataHora(c.fim)}` : `Encerrado em ${dataHora(c.fim)}`; };
+
+  async function progresso(c) {
+    const el = $("cprog-" + c.id); if (!el) return;
+    try {
+      if (estado(c) === "fim") {
+        const cl = await classificacao(c);
+        el.innerHTML = cl.length ? `Campeão: <b>${cl[0].av ? esc(cl[0].av) + " " : ""}${esc(cl[0].nome || "Jogador")}</b> · ${cl[0].pts} pts` : "Ninguém jogou.";
+        return;
+      }
+      const me = Conta.id(); if (!me) return;
+      const s = resumo(c, await Nuvem.ler(`camp_res/${c.id}/${me}`));
+      const terminou = c.tipo === "relampago" ? s.feitas >= 1 : s.feitas >= c.qtd;
+      el.textContent = c.tipo === "relampago"
+        ? (terminou ? `✓ Você já jogou: ${s.pts} palavra${s.pts === 1 ? "" : "s"}` : "")
+        : (s.feitas ? `${terminou ? "✓ Terminou! " : ""}Você jogou ${s.feitas}/${c.qtd} · ${s.pts} pts` : "");
+      const b = $("cj-" + c.id);
+      if (b && terminou) { b.disabled = true; b.textContent = "Já jogou ✓"; }
+      else if (b && s.feitas) b.textContent = "Continuar";
+    } catch (e) {}
+  }
+
+  async function jogar(id) {
+    const c0 = lista[id]; if (!c0) return;
+    const c = Object.assign({ id }, c0);
+    if (estado(c) !== "ativo") return aviso("Este campeonato não está valendo agora");
+    const me = Conta.id(); if (!me) return Conta.abrir();
+    let reg;
+    try { reg = (await Nuvem.ler(`camp_res/${id}/${me}`)) || {}; } catch (e) { return aviso("Sem internet. O campeonato precisa de conexão."); }
+    const r = reg.r || {};
+    try {
+      const perfil = { nome: nomeJogador() || "Jogador" }; if (Visual.avatar()) perfil.av = Visual.avatar();
+      await Nuvem.atualizar(`camp_res/${id}/${me}`, perfil);
+      if (c.tipo === "relampago") {
+        if (r[0] && r[0].fim) return aviso("Você já jogou este campeonato");
+        if (r[0]) { // começou e saiu sem terminar: vale zero
+          await Nuvem.atualizar(`camp_res/${id}/${me}/r/0`, { fim: Date.now(), pts: 0 });
+          aviso("Você já tinha começado este campeonato e saiu antes de terminar.", 3200); desenharMenu(); return;
+        }
+        await Nuvem.gravar(`camp_res/${id}/${me}/r/0`, { ini: Date.now() });
+        Relogio.comecar({ camp: c });
+        return;
+      }
+      let i = 0; while (i < c.qtd && r[i] && r[i].fim) i++;
+      if (i >= c.qtd) return aviso("Você já jogou todas as palavras!");
+      const n = MODOS[c.modo].n, alvos = palavras(c).slice(i * n, (i + 1) * n);
+      const salvo = guardar.ler("camp:" + id, null);
+      if (!r[i]) await Nuvem.gravar(`camp_res/${id}/${me}/r/${i}`, { ini: Date.now() });
+      novoJogo(c.modo, "camp", alvos, salvo && salvo.i === i && !salvo.fim ? salvo : null);
+      G.camp = { id, i, c };
+      $("sub").textContent = `🏆 ${c.nome} · palavra ${i + 1} de ${c.qtd}`;
+      salvarJogo();
+    } catch (e) { aviso("Não deu para entrar no campeonato agora. Tente de novo.", 2600); }
+  }
+
+  async function salvarResultado(c, i, campos) {
+    const me = Conta.id(); if (!me) return false;
+    try { await Nuvem.atualizar(`camp_res/${c.id}/${me}/r/${i}`, Object.assign({ fim: Date.now() }, campos)); return true; }
+    catch (e) { aviso("Não deu para salvar o resultado. Confira a internet.", 3000); return false; }
+  }
+  function htmlTop(cl, c, limite = 10) {
+    const me = Conta.id();
+    if (!cl.length) return `<p class="cd">Ninguém pontuou ainda. Seja o primeiro!</p>`;
+    const pos = cl.findIndex(x => x.id === me);
+    const linha = (x, i) => `<div class="rk ${x.id === me ? "eu" : ""}"><b class="ps">${i < 3 ? MED[i] : (i + 1) + "º"}</b><span class="nm">${x.av ? esc(x.av) + " " : ""}${esc(x.nome || "Jogador")}${x.id === me ? " (você)" : ""}</span><span class="vl">${x.pts} pts</span><small>${i < 3 && c.premios && c.premios[i] ? "🪙 " + c.premios[i] : c.tipo === "relampago" ? "" : x.feitas + "/" + c.qtd}</small></div>`;
+    return `<div class="rks">${cl.slice(0, limite).map(linha).join("")}${pos >= limite ? `<div class="rk-sep">…</div>` + linha(cl[pos], pos) : ""}</div>`;
+  }
+  async function fimPalavra() {
+    const { id, i, c } = G.camp;
+    const ok = G.venceu, tent = ok ? G.chutes.length : 0;
+    const salvou = await salvarResultado(c, i, { ok, tent });
+    guardar.salvar("camp:" + id, null);
+    const pts = pontosPalavra(c, { fim: 1, ok, tent });
+    let cl = [], meu = { pts: 0, feitas: 0 };
+    try { cl = await classificacao(c); meu = cl.find(x => x.id === Conta.id()) || meu; } catch (e) {}
+    const tem = i + 1 < c.qtd && estado(c) === "ativo";
+    const pal = G.alvos.map((a, b) => `<span class="${G.resolvido[b] !== null ? "ok" : "no"}">${esc(comAcento(a))}</span>`).join("");
+    abrirDlg(`<h2 id="dlgT">${ok ? "Acertou! +" + pts + " pts" : "Não foi dessa vez"}</h2>
+      <p class="cd">${G.alvos.length > 1 ? "As palavras eram" : "A palavra era"}</p><div class="palavras">${pal}</div>
+      <p class="campRes">🏆 ${esc(c.nome)} · palavra ${i + 1} de ${c.qtd} · seu total: <b>${meu.pts} pts</b></p>
+      ${salvou ? "" : `<p class="cd">⚠️ O resultado não foi salvo. Confira a internet.</p>`}
+      <h3>Classificação</h3>${htmlTop(cl, c, 5)}
+      <div class="col">${tem ? `<button class="bt" id="bDeNovo">Próxima palavra ⏎</button>` : `<p class="cd">${i + 1 >= c.qtd ? "Você terminou todas as palavras! O prêmio chega quando o campeonato acabar." : "O campeonato acabou."}</p>`}<button class="bt s" id="bMenu2">Voltar ao menu</button></div>`);
+    if ($("bDeNovo")) $("bDeNovo").addEventListener("click", () => { fecharDlg(); jogar(id); });
+    $("bMenu2").addEventListener("click", () => { fecharDlg(); voltarMenu(); });
+  }
+  async function fimRelogio(c, pontos, lista2, saiu) {
+    await salvarResultado(c, 0, { pts: pontos });
+    if (saiu) return;
+    Som.tocar(pontos ? "campeao" : "derrota"); if (pontos) confete(160);
+    let cl = []; try { cl = await classificacao(c); } catch (e) {}
+    const pos = cl.findIndex(x => x.id === Conta.id());
+    const pl = lista2.map(x => `<span class="${x.ok ? "ok" : "no"}">${esc(x.p)}</span>`).join("");
+    setTimeout(() => {
+      abrirDlg(`<h2 id="dlgT">⚡ Tempo esgotado!</h2><p class="cd grande">Você acertou <b>${pontos}</b> palavra${pontos === 1 ? "" : "s"}.</p>
+        ${pl ? `<div class="palavras pq">${pl}</div>` : ""}
+        <p class="campRes">🏆 ${esc(c.nome)}${pos >= 0 ? ` · você está em <b>${pos + 1}º</b>` : ""}</p>
+        <h3>Classificação</h3>${htmlTop(cl, c, 5)}
+        <p class="cd">O prêmio chega quando o campeonato acabar.</p>
+        <div class="col"><button class="bt s" id="bMenu2">Voltar ao menu</button></div>`);
+      $("bMenu2").addEventListener("click", () => { fecharDlg(); voltarMenu(); });
+    }, 500);
+  }
+  async function abrirRanking(id) {
+    const c0 = lista[id]; if (!c0) return;
+    const c = Object.assign({ id }, c0);
+    abrirDlg(`<h2 id="dlgT">🏆 ${esc(c.nome)}</h2><p class="cd">${tipoTxt(c)}</p><p class="cd">${quandoTxt(c)}</p>
+      ${premioTxt(c) ? `<p class="cpremio">Prêmio: ${premioTxt(c)} moedas 🪙</p>` : ""}<div id="campRk"><p class="cd">Carregando…</p></div>
+      <p class="cd esq"><small>${c.tipo === "relampago" ? "Vale quantas palavras você acerta em 2 minutos. No empate, ganha quem terminou primeiro." : "Cada palavra vale até 7 pontos: quanto menos tentativas, mais pontos. Errar vale 0. No empate, ganha quem gastou menos tempo."} O prêmio em moedas chega sozinho para o top 3 quando o campeonato acaba. Só participa quem tem conta.</small></p>`);
+    try { const cl = await classificacao(c); if ($("campRk")) $("campRk").innerHTML = htmlTop(cl, c, 20); }
+    catch (e) { if ($("campRk")) $("campRk").innerHTML = `<p class="cd">Não deu para carregar.</p>`; }
+  }
+  // entrega o prêmio do top 3 depois que o campeonato acaba (15 min de folga para os últimos)
+  async function premios() {
+    const me = Conta.id(); if (!me) return;
+    for (const [id, c0] of Object.entries(lista)) {
+      const c = Object.assign({ id }, c0);
+      if (!c.fim || agora() < c.fim + 15 * 60000 || agora() > c.fim + 30 * 864e5) continue;
+      if (guardar.ler("campVisto:" + id, null)) continue;
+      try {
+        const cl = await classificacao(c), pos = cl.findIndex(x => x.id === me);
+        const v = pos >= 0 && pos < 3 ? (c.premios || [])[pos] || 0 : 0;
+        if (v > 0 && Moedas.ganhar("camp|" + id, v, "Campeonato: " + c.nome, true)) {
+          setTimeout(() => { Som.tocar("campeao"); confete(240); aviso(`${MED[pos]} Você ficou em ${pos + 1}º no campeonato ${c.nome}! · 🪙 +${v}`, 5000, "conq"); }, 2500);
+        }
+        guardar.salvar("campVisto:" + id, Date.now());
+      } catch (e) {}
+    }
+  }
+  return { iniciar, desenharMenu, premios, jogar, fimPalavra, fimRelogio, abrirRanking, palavras, classificacao, resumo };
 })();
 
 // ================== Loja ==================
@@ -1972,6 +2185,7 @@ usarProtetores();
 tela("menu");
 Sync.sincronizar();
 Conta.iniciar();
+Camp.iniciar();
 
 // ================== Abertura ==================
 (async function abertura() {

@@ -891,7 +891,7 @@ function abrirConfig() {
   <h3>Conta</h3><div id="contaArea"></div>
   <h3>Sincronizar por código (sem conta)</h3><div id="syncArea"></div>
   <div class="col"><button class="bt s" id="bZerar">Zerar estatísticas</button></div>
-  <p class="cd" style="margin-top:14px">Palavra Certa · versão 2.7.0<br>© 2026 Leonardo Borges · Todos os direitos reservados<br><small>Lista de palavras derivada de <a href="https://github.com/pythonprobr/palavras" target="_blank" rel="noopener">pythonprobr/palavras</a> (MPL-2.0), do corretor do LibreOffice. <a href="https://github.com/leonardoborges199519-tech/palavra-certa#cr%C3%A9ditos" target="_blank" rel="noopener">Créditos</a> · <a href="${SITE}sobre.html" target="_blank" rel="noopener">Sobre</a> · <a href="${SITE}privacidade.html" target="_blank" rel="noopener">Privacidade</a></small></p>`);
+  <p class="cd" style="margin-top:14px">Palavra Certa · versão 2.7.1<br>© 2026 Leonardo Borges · Todos os direitos reservados<br><small>Lista de palavras derivada de <a href="https://github.com/pythonprobr/palavras" target="_blank" rel="noopener">pythonprobr/palavras</a> (MPL-2.0), do corretor do LibreOffice. <a href="https://github.com/leonardoborges199519-tech/palavra-certa#cr%C3%A9ditos" target="_blank" rel="noopener">Créditos</a> · <a href="${SITE}sobre.html" target="_blank" rel="noopener">Sobre</a> · <a href="${SITE}privacidade.html" target="_blank" rel="noopener">Privacidade</a></small></p>`);
   Conta.painel($("contaArea"));
   Sync.painel($("syncArea"));
   $("dlgC").querySelectorAll(".seg button[data-t]").forEach(b => b.addEventListener("click", () => { guardar.salvar("tema", b.dataset.t); aplicarTema(); abrirConfig(); }));
@@ -2103,9 +2103,16 @@ const Duelo = (() => {
       for (let r = 0; r < 6; r++) for (let c = 0; c < 5; c++) h += `<b class="${linhas[r] ? linhas[r][c] : ""}"></b>`;
       return `<span class="opo" aria-label="Progresso de ${esc(j.nome)}">${h}</span>`;
     };
-    const cards = ord.map(j => `<div class="pl ${j.id === meuId ? "eu" : ""}" data-id="${esc(j.id)}"><span class="n">${j.av ? esc(String(j.av).slice(0, 4)) + " " : ""}${esc(j.id === meuId ? "Você" : (j.nome || "Jogador"))}${j.criador ? " 👑" : ""}${j.med && j.med[0] ? ` <small class="md">🥇${j.med[0]}</small>` : ""}</span><span class="p">${pts[j.id] || 0}</span>${mini(j)}</div>`).join("");
+    // cartão: avatar + nome (só o nome é cortado se for comprido), selos numa linha pequena, pontos e o progresso
+    const cards = ord.map(j => {
+      const selos = [j.criador ? "👑" : "", j.med && j.med[0] ? "🥇" + j.med[0] : ""].filter(Boolean).join(" ");
+      return `<div class="pl jg ${j.id === meuId ? "eu" : ""}" data-id="${esc(j.id)}"><span class="nb"><span class="n">${j.av ? esc(String(j.av).slice(0, 4)) + " " : ""}${esc(j.id === meuId ? "Você" : (j.nome || "Jogador"))}</span>${selos ? `<span class="bdg">${selos}</span>` : ""}</span><span class="p">${pts[j.id] || 0}</span>${mini(j)}</div>`;
+    }).join("");
     const usada = !!G.dica;
-    $("placar").innerHTML = `<button class="sala" id="bCod" title="Copiar código">SALA ${esc(cod)} ⧉<br><small>vence quem fizer 3</small></button>${cards || '<div class="pl">Esperando…</div>'}${jogadores.length < 2 ? '<span class="nota">Mande o código para até 3 amigos</span>' : ""}<button id="lupa" ${usada || G.fim ? "disabled" : ""}>🔍 Dica</button><span class="reacoes">${REACOES.map(e => `<button data-r="${e}" aria-label="Reagir ${e}">${e}</button>`).join("")}</span>`;
+    $("placar").innerHTML = `<div class="onl"><div class="onlTopo"><button class="sala" id="bCod" title="Copiar código">SALA ${esc(cod)} ⧉<br><small>vence quem fizer 3</small></button><button id="lupa" ${usada || G.fim ? "disabled" : ""}>🔍 Dica</button></div>
+      <div class="jogs">${cards || '<div class="pl">Esperando…</div>'}</div>
+      ${jogadores.length < 2 ? '<span class="nota">Mande o código para até 3 amigos</span>' : ""}
+      <span class="reacoes">${REACOES.map(e => `<button data-r="${e}" aria-label="Reagir ${e}">${e}</button>`).join("")}</span></div>`;
     $("placar").querySelectorAll("[data-r]").forEach(b => b.addEventListener("click", () => reagir(b.dataset.r)));
     // reações novas dos outros (e as minhas) sobem em cima do nome de quem mandou
     for (const j of jogadores) {

@@ -113,9 +113,10 @@ td .x:hover{background:light-dark(#ead9bd,#3a3127)}
 
       <section class="card largo" id="secPres">
         <h2>🎁 Dar ou tirar moedas</h2>
-        <p class="muted" style="margin-top:0">As moedas chegam na hora para quem estiver com o jogo aberto, ou na próxima vez que a pessoa entrar na conta. Só contas recebem.</p>
+        <p class="muted" style="margin-top:0">As moedas chegam na hora para quem estiver com o jogo aberto, ou na próxima vez que a pessoa entrar na conta. Só contas recebem. O saldo 🪙 de cada conta é o da última vez que ela sincronizou; "+N a receber" são presentes que ela ainda não abriu o jogo para pegar.</p>
         <div class="form">
           <label>Para quem<input id="pBusca" placeholder="Digite o nome para procurar" autocomplete="off"></label>
+          <div class="tabs" id="pOrdem" style="margin-bottom:0"><button data-o="visto" aria-pressed="true">Vistas por último</button><button data-o="moedas" aria-pressed="false">Mais moedas 🪙</button></div>
           <div id="pContas" class="contas"><p class="muted">Carregando contas…</p></div>
           <div class="linha2">
             <label>Quantas moedas<input id="pValor" type="number" min="1" max="100000" value="100"></label>

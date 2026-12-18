@@ -113,21 +113,43 @@
   }
 
   // ================== Dar moedas ==================
-  let contas = [], escolhido = null, meuUid = null;
+  let contas = [], escolhido = null, meuUid = null, ordem = "visto";
   const TODAS = "*todas*";
+  const somaVals = o => Object.values(o || {}).reduce((a, b) => a + (+b || 0), 0);
+  const num = n => n.toLocaleString("pt-BR");
+  // saldo = ganhos − gastos da carteira guardada na nuvem; "a receber" = presentes que a conta ainda não pegou
+  function moedasDe(x, pres) {
+    const c = x && x.dados && x.dados.carteira, g = (c && c.g) || {};
+    let receber = 0;
+    for (const [k, p] of Object.entries(pres || {})) if (p && isFinite(p.v) && !(("pres|" + k) in g)) receber += Math.round(p.v);
+    return { saldo: c ? somaVals(c.g) - somaVals(c.s) : null, receber };
+  }
   async function carregarContas(uid) {
     meuUid = uid;
     try {
       const us = (await ler("usuarios")) || {};
-      contas = Object.entries(us).map(([id, x]) => ({ id, nome: (x.perfil && x.perfil.nome) || "Sem nome", visto: (x.perfil && x.perfil.visto) || 0 })).sort((a, b) => b.visto - a.visto);
+      let pres = {}; try { pres = (await ler("presentes")) || {}; } catch (e) {}
+      contas = Object.entries(us).map(([id, x]) => Object.assign({ id, nome: (x.perfil && x.perfil.nome) || "Sem nome", visto: (x.perfil && x.perfil.visto) || 0 }, moedasDe(x, pres[id])));
     } catch (e) { contas = []; }
     desenharContas(); carregarHist();
   }
+  $("pOrdem").querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
+    ordem = b.dataset.o;
+    $("pOrdem").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b));
+    desenharContas();
+  }));
+  function textoMoedas(c) {
+    if (c.saldo == null && !c.receber) return "🪙 —";
+    return `🪙 ${num(c.saldo || 0)}${c.receber ? ` (${c.receber > 0 ? "+" : "−"}${num(Math.abs(c.receber))} a receber)` : ""}`;
+  }
   function desenharContas() {
     const q = $("pBusca").value.trim().toLowerCase();
-    const lista = [{ id: meuUid, nome: "Eu mesmo (sua conta de admin)", visto: 0 }, { id: TODAS, nome: `Todas as contas (${contas.length})`, visto: 0 },
-      ...contas.filter(c => c.id !== meuUid && (!q || c.nome.toLowerCase().includes(q)))].filter(c => c.id);
-    $("pContas").innerHTML = lista.map(c => `<button data-c="${esc(c.id)}" aria-pressed="${c.id === escolhido}"><span>${esc(c.nome)}</span><small>${c.visto ? "visto " + hora(c.visto) : ""}</small></button>`).join("") || `<p class="muted">Nenhuma conta com esse nome.</p>`;
+    const eu = contas.find(c => c.id === meuUid) || {};
+    const total = contas.reduce((a, c) => a + (c.saldo || 0), 0);
+    const outras = contas.filter(c => c.id !== meuUid && (!q || c.nome.toLowerCase().includes(q)))
+      .sort(ordem === "moedas" ? (a, b) => ((b.saldo || 0) + b.receber) - ((a.saldo || 0) + a.receber) || b.visto - a.visto : (a, b) => b.visto - a.visto);
+    const lista = [Object.assign({}, eu, { id: meuUid, nome: "Eu mesmo (sua conta de admin)", visto: 0 }), { id: TODAS, nome: `Todas as contas (${contas.length})`, visto: 0, extra: `🪙 ${num(total)} no total` }, ...outras].filter(c => c.id);
+    $("pContas").innerHTML = lista.map(c => `<button data-c="${esc(c.id)}" aria-pressed="${c.id === escolhido}"><span>${esc(c.nome)}</span><small>${c.extra ? esc(c.extra) : esc(textoMoedas(c))}${c.visto ? " · visto " + hora(c.visto) : ""}</small></button>`).join("") || `<p class="muted">Nenhuma conta com esse nome.</p>`;
     $("pContas").querySelectorAll("[data-c]").forEach(b => b.addEventListener("click", () => { escolhido = b.dataset.c; desenharContas(); botaoDar(); }));
   }
   function nomeDe(id) { if (id === TODAS) return "todas as contas"; if (id === meuUid) return "você"; const c = contas.find(x => x.id === id); return c ? c.nome : "a conta"; }
@@ -152,7 +174,7 @@
       const upd = {}; alvos.forEach(id => upd[`${id}/${chave}`] = reg);
       await db.ref("presentes").update(upd);
       $("presNota").textContent = (tirar ? `Pronto! Tirou 🪙 ${v0} de ${nomeDe(escolhido)}` : `Pronto! 🪙 ${v0} para ${nomeDe(escolhido)}`) + `${alvos.length > 1 ? ` (${alvos.length} contas)` : ""}.`;
-      $("pMsg").value = ""; carregarHist();
+      $("pMsg").value = ""; carregarContas(meuUid);
     } catch (e) { $("presNota").textContent = "Não deu para enviar. Confira se você está na conta de admin."; }
     botaoDar();
   });

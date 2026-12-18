@@ -112,13 +112,14 @@ td .x:hover{background:light-dark(#ead9bd,#3a3127)}
       </section>
 
       <section class="card largo" id="secPres">
-        <h2>🎁 Dar moedas</h2>
+        <h2>🎁 Dar ou tirar moedas</h2>
         <p class="muted" style="margin-top:0">As moedas chegam na hora para quem estiver com o jogo aberto, ou na próxima vez que a pessoa entrar na conta. Só contas recebem.</p>
         <div class="form">
           <label>Para quem<input id="pBusca" placeholder="Digite o nome para procurar" autocomplete="off"></label>
           <div id="pContas" class="contas"><p class="muted">Carregando contas…</p></div>
           <div class="linha2">
             <label>Quantas moedas<input id="pValor" type="number" min="1" max="100000" value="100"></label>
+            <label style="flex-direction:row;align-items:center;gap:8px;color:var(--ink)"><input id="pTirar" type="checkbox" style="width:20px;height:20px"> Tirar moedas em vez de dar (corrigir engano ou trapaça)</label>
             <label>Mensagem (opcional)<input id="pMsg" maxlength="60" placeholder="Ex.: Prêmio do sorteio de Natal"></label>
           </div>
         </div>

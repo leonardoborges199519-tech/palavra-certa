@@ -132,24 +132,26 @@
   }
   function nomeDe(id) { if (id === TODAS) return "todas as contas"; if (id === meuUid) return "você"; const c = contas.find(x => x.id === id); return c ? c.nome : "a conta"; }
   function botaoDar() {
-    const v = parseInt($("pValor").value, 10) || 0;
+    const v = parseInt($("pValor").value, 10) || 0, tirar = $("pTirar").checked;
     $("bDar").disabled = !escolhido || v < 1;
-    $("bDar").textContent = escolhido ? `Dar 🪙 ${v || 0} para ${nomeDe(escolhido)}` : "Escolha uma conta";
+    $("bDar").classList.toggle("p", tirar);
+    $("bDar").textContent = !escolhido ? "Escolha uma conta" : tirar ? `Tirar 🪙 ${v || 0} de ${nomeDe(escolhido)}` : `Dar 🪙 ${v || 0} para ${nomeDe(escolhido)}`;
     delete $("bDar").dataset.ok;
   }
   $("pBusca").addEventListener("input", desenharContas);
   $("pValor").addEventListener("input", botaoDar);
+  $("pTirar").addEventListener("change", botaoDar);
   $("bDar").addEventListener("click", async () => {
-    const b = $("bDar"), v = Math.max(1, Math.min(100000, parseInt($("pValor").value, 10) || 0)), msg = $("pMsg").value.trim();
+    const b = $("bDar"), tirar = $("pTirar").checked, v0 = Math.max(1, Math.min(100000, parseInt($("pValor").value, 10) || 0)), v = tirar ? -v0 : v0, msg = $("pMsg").value.trim();
     if (!escolhido) return;
-    if (!b.dataset.ok) { b.dataset.ok = "1"; b.textContent = `Confirmar: 🪙 ${v} para ${nomeDe(escolhido)}?`; return; }
+    if (!b.dataset.ok) { b.dataset.ok = "1"; b.textContent = tirar ? `Confirmar: tirar 🪙 ${v0} de ${nomeDe(escolhido)}?` : `Confirmar: 🪙 ${v0} para ${nomeDe(escolhido)}?`; return; }
     delete b.dataset.ok; b.disabled = true;
     const chave = "p" + Date.now().toString(36), reg = { v, t: Date.now() }; if (msg) reg.msg = msg;
     const alvos = escolhido === TODAS ? contas.map(c => c.id) : [escolhido];
     try {
       const upd = {}; alvos.forEach(id => upd[`${id}/${chave}`] = reg);
       await db.ref("presentes").update(upd);
-      $("presNota").textContent = `Pronto! 🪙 ${v} para ${nomeDe(escolhido)}${alvos.length > 1 ? ` (${alvos.length} contas)` : ""}.`;
+      $("presNota").textContent = (tirar ? `Pronto! Tirou 🪙 ${v0} de ${nomeDe(escolhido)}` : `Pronto! 🪙 ${v0} para ${nomeDe(escolhido)}`) + `${alvos.length > 1 ? ` (${alvos.length} contas)` : ""}.`;
       $("pMsg").value = ""; carregarHist();
     } catch (e) { $("presNota").textContent = "Não deu para enviar. Confira se você está na conta de admin."; }
     botaoDar();
@@ -161,7 +163,7 @@
       // presentes para todas as contas aparecem uma vez só
       const grupos = {}; lista.forEach(p => { (grupos[p.k] = grupos[p.k] || []).push(p); });
       const linhas = Object.values(grupos).map(g => ({ t: g[0].t, v: g[0].v, msg: g[0].msg, para: g.length > 1 ? `${g.length} contas` : nomeDe(g[0].id) })).sort((a, b) => b.t - a.t).slice(0, 15);
-      $("pHist").innerHTML = linhas.length ? `<table><tr><th>Quando</th><th>Para</th><th>Moedas</th><th>Mensagem</th></tr>${linhas.map(l => `<tr><td class="n">${hora(l.t)}</td><td>${esc(l.para)}</td><td class="n">🪙 ${l.v}</td><td class="muted">${esc(l.msg || "")}</td></tr>`).join("")}</table>` : `<p class="muted">Nenhum presente enviado ainda.</p>`;
+      $("pHist").innerHTML = linhas.length ? `<table><tr><th>Quando</th><th>Para</th><th>Moedas</th><th>Mensagem</th></tr>${linhas.map(l => `<tr><td class="n">${hora(l.t)}</td><td>${esc(l.para)}</td><td class="n" style="color:${l.v < 0 ? "var(--perigo)" : "inherit"}">🪙 ${l.v > 0 ? "+" : "−"}${Math.abs(l.v)}</td><td class="muted">${esc(l.msg || "")}</td></tr>`).join("")}</table>` : `<p class="muted">Nenhum presente enviado ainda.</p>`;
     } catch (e) { $("pHist").innerHTML = `<p class="muted">Não deu para carregar.</p>`; }
   }
 

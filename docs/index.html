@@ -356,6 +356,27 @@ header h1 small{display:block;font-size:12px;font-weight:500;color:var(--muted);
 [data-estilo=bolinha] .tl{border-radius:50%}
 [data-estilo=pixel] .tl{border-radius:0;font-family:ui-monospace,Consolas,"Courier New",monospace;box-shadow:inset calc(var(--t)*-.06) calc(var(--t)*-.06) 0 rgba(0,0,0,.18)}
 [data-estilo=vidro] .tl.c,[data-estilo=vidro] .tl.p,[data-estilo=vidro] .tl.a{background-image:linear-gradient(155deg,rgba(255,255,255,.5),rgba(255,255,255,.08) 48%,rgba(255,255,255,0) 52%);box-shadow:0 3px 8px rgba(0,0,0,.2),inset 0 0 0 1px rgba(255,255,255,.35)}
+.codBox{display:flex;align-items:center}
+.olho{border:0;background:none;font-size:18px;min-width:32px;min-height:32px;padding:0;border-radius:8px;cursor:pointer}
+.olho:hover{background:color-mix(in srgb,var(--line) 40%,transparent)}
+.tit{display:block;font-size:12px;font-weight:600;color:var(--brown);line-height:1.2}
+.titPrev{flex-direction:column;align-items:center;gap:0;min-height:44px}
+.fundoPrev{width:100%;height:56px;border-radius:8px;border:1px solid var(--line);background-color:var(--bg)}
+.tecPrev .k{flex:none;width:24px;height:30px;font-size:13px;display:flex;align-items:center;justify-content:center}
+/* fundos da loja */
+:root[data-fundo=quadriculado] body,.fundoPrev[data-fundo=quadriculado]{background-image:linear-gradient(rgba(110,140,190,.16) 1px,transparent 1px),linear-gradient(90deg,rgba(110,140,190,.16) 1px,transparent 1px);background-size:26px 26px}
+:root[data-fundo=bolinhas] body,.fundoPrev[data-fundo=bolinhas]{background-image:radial-gradient(rgba(140,120,80,.22) 2px,transparent 2.6px);background-size:22px 22px}
+:root[data-fundo=estrelas] body,.fundoPrev[data-fundo=estrelas]{background-image:radial-gradient(rgba(201,162,39,.55) 1.5px,transparent 2.2px),radial-gradient(rgba(201,162,39,.35) 1px,transparent 1.6px),linear-gradient(180deg,color-mix(in srgb,#2c3e7a 14%,var(--bg)),var(--bg));background-size:90px 90px,37px 37px,100% 100%;background-position:0 0,18px 23px,0 0}
+:root[data-fundo=por] body,.fundoPrev[data-fundo=por]{background-image:linear-gradient(180deg,color-mix(in srgb,#f0962f 26%,var(--bg)),color-mix(in srgb,#d9546e 12%,var(--bg)) 45%,var(--bg) 80%)}
+:root[data-fundo=mar] body,.fundoPrev[data-fundo=mar]{background-image:radial-gradient(ellipse 60px 10px at 50% 100%,rgba(31,138,158,.16) 98%,transparent),linear-gradient(180deg,var(--bg),color-mix(in srgb,#1f8a9e 22%,var(--bg)));background-size:60px 24px,100% 100%}
+:root[data-fundo=mata] body,.fundoPrev[data-fundo=mata]{background-image:radial-gradient(circle at 30% 40%,rgba(47,107,58,.14) 18px,transparent 19px),radial-gradient(circle at 75% 80%,rgba(47,107,58,.1) 26px,transparent 27px),linear-gradient(180deg,var(--bg),color-mix(in srgb,#2f6b3a 18%,var(--bg)));background-size:120px 120px,160px 160px,100% 100%}
+:root[data-fundo=neve] body,.fundoPrev[data-fundo=neve]{background-image:radial-gradient(rgba(255,255,255,.9) 1.6px,transparent 2.2px),radial-gradient(rgba(190,220,245,.8) 1.2px,transparent 1.8px),linear-gradient(180deg,color-mix(in srgb,#c62828 10%,var(--bg)),var(--bg) 40%,color-mix(in srgb,#1b7f3b 10%,var(--bg)));background-size:48px 48px,31px 31px,100% 100%;background-position:0 0,12px 17px,0 0}
+:root[data-fundo] body{background-attachment:fixed}
+/* teclados da loja */
+[data-teclado=escuro] .k{background:#3f3a30;color:#f5ebd7}
+[data-teclado=madeira] .k{background:linear-gradient(180deg,#c89566,#a8774c);color:#fff8ec}
+[data-teclado=arco] .k:nth-child(6n+1){background:#f7c6c6;color:#5a2a2a}[data-teclado=arco] .k:nth-child(6n+2){background:#f9dcb3;color:#5a3d1a}[data-teclado=arco] .k:nth-child(6n+3){background:#f6efb0;color:#4d4615}[data-teclado=arco] .k:nth-child(6n+4){background:#c9ecc4;color:#1f4a1a}[data-teclado=arco] .k:nth-child(6n+5){background:#c4dcf5;color:#1a3554}[data-teclado=arco] .k:nth-child(6n){background:#dccaf2;color:#3a2357}
+[data-teclado=neon] .k{background:#1d1a24;color:#7dffb0;box-shadow:inset 0 0 0 2px #2be38a,0 0 8px rgba(43,227,138,.35)}
 .recordeFim{text-align:center;font-weight:800;color:var(--brown);margin:10px 0 0;font-size:17px}
 .fogoFim{margin:6px 0 0}
 .recs{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-top:6px}

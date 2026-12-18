@@ -125,8 +125,8 @@ function desenharBotaoSom() {
 function confete(qtd = 140, tipo) {
   if (!animOn()) return;
   tipo = tipo || (typeof Visual !== "undefined" ? Visual.conf() : "padrao");
-  const GLIFOS = { estrelas: ["★", "✦", "★"], coracoes: ["♥", "❤", "♥"], letras: "ABCDEFGHIJLMNOPQRSTUVXZ".split(""), festa: ["🎉", "✨", "⭐", "🎊", "🏆"] }[tipo];
-  const CORES = { estrelas: ["#f5c542", "#ffe08a", "#ffffff", "#e8a317"], coracoes: ["#e0405a", "#ff7a93", "#c4302b", "#ffb3c1"], letras: [getComputedStyle(document.documentElement).getPropertyValue("--certa").trim() || "#538d4e", getComputedStyle(document.documentElement).getPropertyValue("--quase").trim() || "#b59f3b", "#6b5a2e"] }[tipo];
+  const GLIFOS = { estrelas: ["★", "✦", "★"], coracoes: ["♥", "❤", "♥"], letras: "ABCDEFGHIJLMNOPQRSTUVXZ".split(""), festa: ["🎉", "✨", "⭐", "🎊", "🏆"], neve: ["❄", "❅", "❆"], dinheiro: ["🪙", "💰", "💸"] }[tipo];
+  const CORES = { neve: ["#ffffff", "#cfe9ff", "#9fd2f5"], estrelas: ["#f5c542", "#ffe08a", "#ffffff", "#e8a317"], coracoes: ["#e0405a", "#ff7a93", "#c4302b", "#ffb3c1"], letras: [getComputedStyle(document.documentElement).getPropertyValue("--certa").trim() || "#538d4e", getComputedStyle(document.documentElement).getPropertyValue("--quase").trim() || "#b59f3b", "#6b5a2e"] }[tipo];
   const cv = document.createElement("canvas"); cv.className = "confete"; document.body.appendChild(cv);
   const W = innerWidth, H = innerHeight, dpr = devicePixelRatio || 1;
   cv.width = W * dpr; cv.height = H * dpr;
@@ -173,7 +173,7 @@ const Moedas = (() => {
   const saldo = () => { const c = ler(); return soma(c.g) - soma(c.s); };
   // ganha uma vez só por chave
   function ganhar(chave, v, motivo, quieto) {
-    const c = ler(); if (c.g[chave]) return 0;
+    const c = ler(); if (chave in c.g) return 0;
     c.g[chave] = v; salvar(c, motivo, v, quieto); return v;
   }
   // soma no mesmo dia (ex.: 1 moeda por palavra no Jogar)
@@ -191,7 +191,8 @@ const Moedas = (() => {
   function juntar(a, b) {
     a = Object.assign(vazio(), a || {}); b = Object.assign(vazio(), b || {});
     const r = vazio();
-    for (const k of ["g", "s", "u"]) { r[k] = Object.assign({}, b[k], a[k]); for (const x in b[k]) r[k][x] = Math.max(+a[k][x] || 0, +b[k][x] || 0); }
+    // cada chave: se existe nos dois aparelhos vale o maior; se só num, vale o dele (inclusive ajuste negativo)
+    for (const k of ["g", "s", "u"]) { r[k] = Object.assign({}, b[k], a[k]); for (const x in b[k]) if (x in a[k]) r[k][x] = Math.max(+a[k][x] || 0, +b[k][x] || 0); }
     const vistos = new Set(); r.log = [...(a.log || []), ...(b.log || [])].sort((x, y) => y.t - x.t).filter(x => { const k = x.t + x.m; if (vistos.has(k)) return false; vistos.add(k); return true; }).slice(0, 30);
     return r;
   }
@@ -214,6 +215,13 @@ const ITENS = [
   { id: "cor:por", cat: "cores", nome: "Pôr do sol", preco: 250, v: ["#d9546e", "#f0962f"] },
   { id: "cor:uva", cat: "cores", nome: "Uva", preco: 250, v: ["#7a4fb5", "#d18b2f"] },
   { id: "cor:ouro", cat: "cores", nome: "Ouro", desc: "Para quem chegou longe.", preco: 1000, v: ["#c39a1f", "#8f9aa6"] },
+  { id: "cor:brasil", cat: "cores", nome: "Brasil 🇧🇷", preco: 300, v: ["#009c3b", "#e0b400"] },
+  { id: "cor:natal", cat: "cores", nome: "Natal 🎄", preco: 250, v: ["#1b7f3b", "#c62828"] },
+  { id: "cor:cafe", cat: "cores", nome: "Café", preco: 150, v: ["#6f4e37", "#c08a4a"] },
+  { id: "cor:chiclete", cat: "cores", nome: "Chiclete", preco: 200, v: ["#d6458f", "#3aa6d9"] },
+  { id: "cor:noite", cat: "cores", nome: "Noite", preco: 250, v: ["#4b5bd6", "#a66ad9"] },
+  { id: "cor:lava", cat: "cores", nome: "Lava", preco: 300, v: ["#d9480f", "#e69500"] },
+  { id: "cor:gelo", cat: "cores", nome: "Gelo", preco: 200, v: ["#1f8fc4", "#7fb7cc"] },
   { id: "est:padrao", cat: "estilo", nome: "Clássico", preco: 0 },
   { id: "est:redondo", cat: "estilo", nome: "Arredondado", preco: 100 },
   { id: "est:pixel", cat: "estilo", nome: "Pixel", preco: 150 },
@@ -223,26 +231,50 @@ const ITENS = [
   { id: "anim:giro", cat: "anim", nome: "Giro de lado", preco: 150 },
   { id: "anim:pulo", cat: "anim", nome: "Pulinho", preco: 200 },
   { id: "anim:estouro", cat: "anim", nome: "Estouro", preco: 250 },
+  { id: "anim:treme", cat: "anim", nome: "Tremidinha", preco: 200 },
+  { id: "anim:mola", cat: "anim", nome: "Mola", preco: 250 },
   { id: "conf:padrao", cat: "conf", nome: "Confete", preco: 0 },
   { id: "conf:estrelas", cat: "conf", nome: "Estrelas", preco: 150 },
   { id: "conf:coracoes", cat: "conf", nome: "Corações", preco: 150 },
   { id: "conf:letras", cat: "conf", nome: "Chuva de letras", preco: 200 },
   { id: "conf:festa", cat: "conf", nome: "Festa", preco: 300 },
+  { id: "conf:neve", cat: "conf", nome: "Neve", preco: 200 },
+  { id: "conf:dinheiro", cat: "conf", nome: "Chuva de moedas", preco: 350 },
   { id: "av:nenhum", cat: "av", nome: "Sem avatar", preco: 0, e: "" },
   ...["🙂", "😎"].map(e => ({ id: "av:" + e, cat: "av", nome: e, preco: 0, e })),
   ...["🐱", "🐶", "🦊", "🐸", "🐼", "🦁", "🐙", "🐧", "⚽", "🎮", "🌵", "🍕"].map(e => ({ id: "av:" + e, cat: "av", nome: e, preco: 60, e })),
   ...["🦄", "🐉", "👽", "🤖", "👻", "🦖"].map(e => ({ id: "av:" + e, cat: "av", nome: e, preco: 120, e })),
+  ...["🐵", "🐯", "🐢", "🦉", "🍩", "🌈", "🚀", "🎸"].map(e => ({ id: "av:" + e, cat: "av", nome: e, preco: 80, e })),
+  ...["🎅", "🧙", "🦸", "🦈", "🐲", "💎"].map(e => ({ id: "av:" + e, cat: "av", nome: e, preco: 150, e })),
+  { id: "fundo:padrao", cat: "fundo", nome: "Liso", preco: 0 },
+  { id: "fundo:quadriculado", cat: "fundo", nome: "Caderno", preco: 120 },
+  { id: "fundo:bolinhas", cat: "fundo", nome: "Bolinhas", preco: 120 },
+  { id: "fundo:estrelas", cat: "fundo", nome: "Estrelado", preco: 200 },
+  { id: "fundo:por", cat: "fundo", nome: "Entardecer", preco: 200 },
+  { id: "fundo:mar", cat: "fundo", nome: "Mar", preco: 200 },
+  { id: "fundo:mata", cat: "fundo", nome: "Mata", preco: 200 },
+  { id: "fundo:neve", cat: "fundo", nome: "Neve de Natal", preco: 250 },
+  { id: "tec:padrao", cat: "tec", nome: "Clássico", preco: 0 },
+  { id: "tec:escuro", cat: "tec", nome: "Escuro", preco: 120 },
+  { id: "tec:madeira", cat: "tec", nome: "Madeira", preco: 150 },
+  { id: "tec:arco", cat: "tec", nome: "Arco-íris", preco: 250 },
+  { id: "tec:neon", cat: "tec", nome: "Neon", preco: 250 },
+  { id: "tit:nenhum", cat: "tit", nome: "Sem título", preco: 0, t: "" },
+  ...[["Novato", 50], ["Curioso", 100], ["Caçador de letras", 200], ["Rei do Dueto", 250], ["Mestre do Quarteto", 300], ["Relâmpago ⚡", 300], ["Viciado em palavras", 350], ["Mestre das Palavras", 500], ["Lenda", 1000]]
+    .map(([t, preco]) => ({ id: "tit:" + t, cat: "tit", nome: t, preco, t })),
   { id: "prot", cat: "esp", nome: "Protetor de sequência", desc: "Segura sua sequência 🔥 da palavra do dia se você esquecer um dia. Usa sozinho. Dá para guardar até 2.", preco: 120 }
 ];
 const Visual = (() => {
   // categoria do item -> campo salvo
   const campo = cat => ({ cores: "cor", estilo: "est" })[cat] || cat;
-  const atual = () => Object.assign({ cor: "cor:padrao", est: "est:padrao", anim: "anim:padrao", conf: "conf:padrao", av: "av:nenhum" }, guardar.ler("visual", {}));
+  const atual = () => Object.assign({ cor: "cor:padrao", est: "est:padrao", anim: "anim:padrao", conf: "conf:padrao", av: "av:nenhum", fundo: "fundo:padrao", tec: "tec:padrao", tit: "tit:nenhum" }, guardar.ler("visual", {}));
   function aplicar() {
     const v = atual(), cor = ITENS.find(i => i.id === v.cor), raiz = document.documentElement;
     if (cor && cor.v[0]) { raiz.style.setProperty("--certa", cor.v[0]); raiz.style.setProperty("--quase", cor.v[1]); }
     else { raiz.style.removeProperty("--certa"); raiz.style.removeProperty("--quase"); }
     raiz.dataset.estilo = v.est.split(":")[1];
+    raiz.dataset.fundo = v.fundo.split(":")[1];
+    raiz.dataset.teclado = v.tec.split(":")[1];
   }
   function usar(id) {
     const it = ITENS.find(i => i.id === id); if (!it) return;
@@ -250,6 +282,7 @@ const Visual = (() => {
     if (typeof Sync !== "undefined") Sync.agendar();
   }
   const avatar = () => { const it = ITENS.find(i => i.id === atual().av); return it && it.e || ""; };
+  const titulo = () => { const it = ITENS.find(i => i.id === atual().tit); return it && it.t || ""; };
   const anim = () => atual().anim.split(":")[1];
   const conf = () => atual().conf.split(":")[1];
   // quadros da virada de cada letra: ida (até o meio, onde a cor troca) e volta
@@ -259,10 +292,12 @@ const Visual = (() => {
       case "giro": return [[{ transform: P + "rotateY(0deg)" }, { transform: P + "rotateY(90deg)" }], [{ transform: P + "rotateY(-90deg)" }, { transform: P + "rotateY(0deg)" }]];
       case "pulo": return [[{ transform: "translateY(0) scale(1)" }, { transform: "translateY(-38%) scale(1.12)" }], [{ transform: "translateY(-38%) scale(1.12)" }, { transform: "translateY(6%) scale(.96)", offset: .7 }, { transform: "translateY(0) scale(1)" }]];
       case "estouro": return [[{ transform: "scale(1)", opacity: 1 }, { transform: "scale(.15)", opacity: .2 }], [{ transform: "scale(.15)", opacity: .2 }, { transform: "scale(1.22)", opacity: 1, offset: .65 }, { transform: "scale(1)", opacity: 1 }]];
+      case "treme": return [[{ transform: "rotate(0) scale(1)" }, { transform: "rotate(-14deg) scale(.88)", offset: .5 }, { transform: "rotate(10deg) scale(.85)" }], [{ transform: "rotate(10deg) scale(.85)" }, { transform: "rotate(-6deg) scale(1.08)", offset: .5 }, { transform: "rotate(0) scale(1)" }]];
+      case "mola": return [[{ transform: "scaleY(1)" }, { transform: "scaleY(.08) scaleX(1.15)" }], [{ transform: "scaleY(.08) scaleX(1.15)" }, { transform: "scaleY(1.3) scaleX(.9)", offset: .55 }, { transform: "scaleY(.92)", offset: .8 }, { transform: "scaleY(1)" }]];
       default: return [[{ transform: P + "rotateX(0deg)" }, { transform: P + "rotateX(-90deg)" }], [{ transform: P + "rotateX(-90deg)" }, { transform: P + "rotateX(0deg)" }]];
     }
   }
-  return { atual, aplicar, usar, avatar, anim, conf, virada, campo };
+  return { atual, aplicar, usar, avatar, titulo, anim, conf, virada, campo };
 })();
 
 // ================== Conquistas ==================
@@ -891,7 +926,7 @@ function abrirConfig() {
   <h3>Conta</h3><div id="contaArea"></div>
   <h3>Sincronizar por código (sem conta)</h3><div id="syncArea"></div>
   <div class="col"><button class="bt s" id="bZerar">Zerar estatísticas</button></div>
-  <p class="cd" style="margin-top:14px">Palavra Certa · versão 2.7.2<br>© 2026 Leonardo Borges · Todos os direitos reservados<br><small>Lista de palavras derivada de <a href="https://github.com/pythonprobr/palavras" target="_blank" rel="noopener">pythonprobr/palavras</a> (MPL-2.0), do corretor do LibreOffice. <a href="https://github.com/leonardoborges199519-tech/palavra-certa#cr%C3%A9ditos" target="_blank" rel="noopener">Créditos</a> · <a href="${SITE}sobre.html" target="_blank" rel="noopener">Sobre</a> · <a href="${SITE}privacidade.html" target="_blank" rel="noopener">Privacidade</a></small></p>`);
+  <p class="cd" style="margin-top:14px">Palavra Certa · versão 2.8.0<br>© 2026 Leonardo Borges · Todos os direitos reservados<br><small>Lista de palavras derivada de <a href="https://github.com/pythonprobr/palavras" target="_blank" rel="noopener">pythonprobr/palavras</a> (MPL-2.0), do corretor do LibreOffice. <a href="https://github.com/leonardoborges199519-tech/palavra-certa#cr%C3%A9ditos" target="_blank" rel="noopener">Créditos</a> · <a href="${SITE}sobre.html" target="_blank" rel="noopener">Sobre</a> · <a href="${SITE}privacidade.html" target="_blank" rel="noopener">Privacidade</a></small></p>`);
   Conta.painel($("contaArea"));
   Sync.painel($("syncArea"));
   $("dlgC").querySelectorAll(".seg button[data-t]").forEach(b => b.addEventListener("click", () => { guardar.salvar("tema", b.dataset.t); aplicarTema(); abrirConfig(); }));
@@ -1036,6 +1071,7 @@ const Ranking = (() => {
       if (Conta.ehAdmin()) reg.criador = true;
       const med = contarMedalhas(); if (med.some(Boolean)) reg.med = med;
       if (Visual.avatar()) reg.av = Visual.avatar();
+      if (Visual.titulo()) reg.tit = Visual.titulo();
       if (atual) {
         // palavra do dia: vale só a primeira vez; relógio: vale o melhor do dia
         if (modo !== "relogio" || (atual.pontos || 0) >= (reg.pontos || 0)) return;
@@ -1051,7 +1087,7 @@ const Ranking = (() => {
   const MODOS_RK = ["solo", "dueto", "quarteto", "relogio"], MURAL = ["solo", "dueto", "quarteto", "relogio", "dia"];
   const nomeMural = { solo: "Solo", dueto: "Dueto", quarteto: "Quarteto", relogio: "Relógio", dia: "🔥 Do dia" };
   let vista = "hoje";
-  const nomeLinha = x => `${x.av ? esc(String(x.av).slice(0, 4)) + " " : ""}${esc(x.nome || "Jogador")}${x.criador ? " 👑" : ""}${textoMedalhas(x.med) ? ` <small class="md">${textoMedalhas(x.med)}</small>` : ""}${x.id === idRank() ? " (você)" : ""}`;
+  const nomeLinha = x => `${x.av ? esc(String(x.av).slice(0, 4)) + " " : ""}${esc(x.nome || "Jogador")}${x.criador ? " 👑" : ""}${textoMedalhas(x.med) ? ` <small class="md">${textoMedalhas(x.med)}</small>` : ""}${x.id === idRank() ? " (você)" : ""}${x.tit ? `<small class="tit">${esc(String(x.tit).slice(0, 24))}</small>` : ""}`;
   const pos3 = i => i < 3 ? ["🥇", "🥈", "🥉"][i] : (i + 1) + "º";
   const listaHtml = (lista, linha) => { const pos = lista.findIndex(x => x.id === idRank()); return `<div class="rks">${lista.slice(0, 10).map(linha).join("")}${pos >= 10 ? `<div class="rk-sep">…</div>` + linha(lista[pos], pos) : ""}</div>`; };
 
@@ -1433,13 +1469,16 @@ const Conta = (() => {
     if (!usuario) return;
     try {
       pararPresentes = await Nuvem.ouvir("presentes/" + usuario.uid, v => {
-        let total = 0, msg = "";
+        let total = 0, tirado = 0, msg = "", msgT = "";
         for (const [k, p] of Object.entries(v || {})) {
-          if (!p || !(p.v > 0)) continue;
-          const ganho = Moedas.ganhar("pres|" + k, Math.round(p.v), p.msg ? "🎁 " + String(p.msg).slice(0, 60) : "Presente do criador 🎁", true);
-          if (ganho) { total += ganho; msg = p.msg || msg; }
+          if (!p || !p.v || !isFinite(p.v)) continue;
+          const val = Math.round(p.v);
+          const ganho = Moedas.ganhar("pres|" + k, val, val > 0 ? (p.msg ? "🎁 " + String(p.msg).slice(0, 60) : "Presente do criador 🎁") : (p.msg ? "Ajuste: " + String(p.msg).slice(0, 60) : "Ajuste do criador"), true);
+          if (ganho > 0) { total += ganho; msg = p.msg || msg; }
+          if (ganho < 0) { tirado += -ganho; msgT = p.msg || msgT; }
         }
         if (total) setTimeout(() => { Som.tocar("conquista"); confete(140); aviso(`🎁 Você ganhou 🪙 ${total} moedas${msg ? ": " + String(msg).slice(0, 60) : " do criador!"}`, 4200, "conq"); }, 800);
+        if (tirado) setTimeout(() => aviso(`🪙 −${tirado} moedas · ajuste do criador${msgT ? ": " + String(msgT).slice(0, 60) : ""}`, 4200), 900);
       });
     } catch (e) {}
   }
@@ -1586,7 +1625,7 @@ const Mural = {
     try {
       if (!await Nuvem.pronto()) return;
       const env = guardar.ler("muralEnv", {}), nome = nomeJogador() || "Jogador", vs = Mural.valores(), med = contarMedalhas();
-      const medTxt = med.join(",") + "|" + Visual.avatar();
+      const medTxt = med.join(",") + "|" + Visual.avatar() + "|" + Visual.titulo();
       for (const m in vs) {
         if (!vs[m]) continue;
         const k = env[m];
@@ -1594,6 +1633,7 @@ const Mural = {
         const reg = { nome, valor: vs[m], t: Date.now() };
         if (med.some(Boolean)) reg.med = med;
         if (Visual.avatar()) reg.av = Visual.avatar();
+        if (Visual.titulo()) reg.tit = Visual.titulo();
         if (Conta.ehAdmin()) reg.criador = true;
         await Nuvem.gravar(`recordes/${m}/${id}`, reg);
         env[m] = { id, v: vs[m], n: nome, md: medTxt };
@@ -1861,7 +1901,7 @@ const Camp = (() => {
 
 // ================== Loja ==================
 const Loja = (() => {
-  const ABAS = [["cores", "Cores"], ["estilo", "Quadradinhos"], ["anim", "Animação"], ["conf", "Comemoração"], ["av", "Avatar"], ["esp", "Especiais"], ["ganhar", "Ganhar 🪙"]];
+  const ABAS = [["cores", "Cores"], ["estilo", "Quadradinhos"], ["fundo", "Fundo"], ["tec", "Teclado"], ["anim", "Animação"], ["conf", "Comemoração"], ["av", "Avatar"], ["tit", "Título"], ["esp", "Especiais"], ["ganhar", "Ganhar 🪙"]];
   let aba = "cores";
   const usando = it => Visual.atual()[Visual.campo(it.cat)] === it.id;
   const tem = it => it.preco === 0 || Moedas.temItem(it.id);
@@ -1870,7 +1910,10 @@ const Loja = (() => {
     if (it.cat === "cores") { const st = it.v[0] ? `style="--certa:${it.v[0]};--quase:${it.v[1]}"` : ""; return `<div class="prev" ${st}>${tl("C", "c")}${tl("E", "p")}${tl("R", "a")}${tl("T", "c")}${tl("A", "p")}</div>`; }
     if (it.cat === "estilo") return `<div class="prev" data-estilo="${it.id.split(":")[1]}">${tl("L", "c")}${tl("O", "p")}${tl("J", "a")}${tl("A", "c")}</div>`;
     if (it.cat === "anim") return `<div class="prev" data-anim="${it.id.split(":")[1]}">${tl("V", "c")}${tl("I", "p")}${tl("R", "c")}${tl("A", "a")}</div>`;
-    if (it.cat === "conf") return `<div class="prev grande">${{ padrao: "🎊", estrelas: "⭐", coracoes: "💖", letras: "🔤", festa: "🎉" }[it.id.split(":")[1]]}</div>`;
+    if (it.cat === "conf") return `<div class="prev grande">${{ padrao: "🎊", estrelas: "⭐", coracoes: "💖", letras: "🔤", festa: "🎉", neve: "❄️", dinheiro: "💸" }[it.id.split(":")[1]]}</div>`;
+    if (it.cat === "fundo") return `<div class="prev fundoPrev" data-fundo="${it.id.split(":")[1]}"></div>`;
+    if (it.cat === "tec") return `<div class="prev tecPrev" data-teclado="${it.id.split(":")[1]}">${["P", "A", "L", "A", "V"].map(l => `<span class="k">${l}</span>`).join("")}</div>`;
+    if (it.cat === "tit") return `<div class="prev titPrev"><b>${esc(nomeJogador() || "Você")}</b>${it.t ? `<small class="tit">${esc(it.t)}</small>` : `<small class="tit">—</small>`}</div>`;
     if (it.cat === "av") return `<div class="prev grande">${it.e || "—"}</div>`;
     return `<div class="prev grande">🧊</div>`;
   }
@@ -1901,9 +1944,11 @@ const Loja = (() => {
     if (aba === "ganhar") corpo = htmlGanhar();
     else {
       const its = ITENS.filter(i => i.cat === aba);
-      corpo = `<div class="itens ${aba === "av" ? "avs" : ""}">${its.map(it => `<div class="item ${usando(it) ? "on" : ""}">${previa(it)}<b>${aba === "av" ? "" : esc(it.nome)}</b>${it.desc ? `<small>${esc(it.desc)}</small>` : ""}${botao(it)}</div>`).join("")}</div>`;
+      corpo = `<div class="itens ${aba === "av" ? "avs" : ""}">${its.map(it => `<div class="item ${usando(it) ? "on" : ""}">${previa(it)}<b>${aba === "av" || aba === "tit" ? "" : esc(it.nome)}</b>${it.desc ? `<small>${esc(it.desc)}</small>` : ""}${botao(it)}</div>`).join("")}</div>`;
       if (aba === "anim") corpo = `<p class="cd">Toque na prévia para ver a animação.</p>` + corpo;
       if (aba === "conf") corpo = `<p class="cd">Toque na prévia para ver a comemoração.</p>` + corpo;
+      if (aba === "tit") corpo = `<p class="cd">O título aparece do lado do seu nome no ranking e no mural.</p>` + corpo;
+      if (aba === "fundo") corpo = `<p class="cd">Muda o fundo da tela do jogo.</p>` + corpo;
     }
     el.innerHTML = tabs + corpo;
     $("lojaSaldo").textContent = Moedas.saldo();
@@ -1932,7 +1977,7 @@ const Loja = (() => {
     if (!Moedas.gastar(chave, it.preco, it.id === "prot" ? "🧊 Protetor de sequência" : "Comprou: " + it.nome)) { aviso("Moedas insuficientes"); desenhar(); return; }
     Som.tocar("conquista"); confete(70);
     if (it.id !== "prot") Visual.usar(it.id);
-    aviso(it.id === "prot" ? "🧊 Protetor guardado! Ele age sozinho se você esquecer um dia." : `Pronto! ${it.cat === "av" ? "Avatar " + it.e : it.nome} já está em uso.`, 2600);
+    aviso(it.id === "prot" ? "🧊 Protetor guardado! Ele age sozinho se você esquecer um dia." : `Pronto! ${it.cat === "av" ? "Avatar " + it.e : it.cat === "tit" ? "Título “" + it.t + "”" : it.nome} já está em uso.`, 2600);
     desenhar(); atualizarMenu();
   }
   function abrir(qual) {
@@ -2044,7 +2089,7 @@ const Duelo = (() => {
       fecharDlg();
       novoJogo("online", "online", [palavraDa(sala.seed)]);
       G.rodada = sala.rodada; G.dica = null; G.cores = [];
-      $("sub").textContent = "Online · sala " + cod + " · rodada " + sala.rodada;
+      $("sub").textContent = "Online · sala " + codTela() + " · rodada " + sala.rodada;
       publicar();
     }
     desenharPlacar();
@@ -2092,6 +2137,9 @@ const Duelo = (() => {
     return Object.keys(pts).find(id => pts[id] >= meta) || null;
   }
 
+  // modo live: o código aparece como •••• (o botão de copiar continua copiando o código de verdade)
+  const codEscondido = () => guardar.ler("esconderCod", false) === true;
+  const codTela = () => codEscondido() ? "••••" : cod;
   function desenharPlacar() {
     if (!G || G.tipo !== "online") return;
     const pts = pontos();
@@ -2110,9 +2158,9 @@ const Duelo = (() => {
     }).join("");
     const usada = !!G.dica;
     // tudo compacto para sobrar altura para o tabuleiro no celular
-    $("placar").innerHTML = `<div class="onl"><div class="onlTopo"><button class="sala" id="bCod" title="Copiar código · vence quem fizer 3">⧉ ${esc(cod)}</button><span class="reacoes">${REACOES.map(e => `<button data-r="${e}" aria-label="Reagir ${e}">${e}</button>`).join("")}</span><button id="lupa" ${usada || G.fim ? "disabled" : ""}>🔍 Dica</button></div>
+    $("placar").innerHTML = `<div class="onl"><div class="onlTopo"><span class="codBox"><button class="sala" id="bCod" title="Copiar código · vence quem fizer 3">⧉ ${esc(codTela())}</button><button class="olho" id="bOlho" title="${codEscondido() ? "Mostrar o código" : "Esconder o código (para live)"}" aria-label="${codEscondido() ? "Mostrar o código" : "Esconder o código"}">${codEscondido() ? "🙈" : "👁️"}</button></span><span class="reacoes">${REACOES.map(e => `<button data-r="${e}" aria-label="Reagir ${e}">${e}</button>`).join("")}</span><button id="lupa" ${usada || G.fim ? "disabled" : ""}>🔍 Dica</button></div>
       <div class="jogs">${cards || '<div class="pl">Esperando…</div>'}</div>
-      ${jogadores.length < 2 ? '<span class="nota">Mande o código <b>' + esc(cod) + '</b> para até 3 amigos · vence quem fizer 3</span>' : ""}</div>`;
+      ${jogadores.length < 2 ? '<span class="nota">Mande o código <b>' + esc(codTela()) + '</b> para até 3 amigos' + (codEscondido() ? " (toque em ⧉ para copiar)" : "") + ' · vence quem fizer 3</span>' : ""}</div>`;
     $("placar").querySelectorAll("[data-r]").forEach(b => b.addEventListener("click", () => reagir(b.dataset.r)));
     // reações novas dos outros (e as minhas) sobem em cima do nome de quem mandou
     for (const j of jogadores) {
@@ -2121,7 +2169,13 @@ const Duelo = (() => {
       reacoesVistas[j.id] = x.t;
       if (Date.now() - x.t < 8000) mostrarReacao(j.id, x.e);
     }
-    $("bCod").addEventListener("click", async () => { try { await navigator.clipboard.writeText(cod); aviso("Código copiado"); } catch (e) { aviso("Código: " + cod, 3000); } });
+    $("bCod").addEventListener("click", async () => { try { await navigator.clipboard.writeText(cod); aviso("Código copiado"); } catch (e) { aviso(codEscondido() ? "Não deu para copiar. Toque no 🙈 para ver o código." : "Código: " + cod, 3000); } });
+    $("bOlho").addEventListener("click", () => {
+      guardar.salvar("esconderCod", !codEscondido());
+      aviso(codEscondido() ? "🙈 Código escondido (bom para live)" : "👁️ Código visível", 1800);
+      if (sala) $("sub").textContent = "Online · sala " + codTela() + " · rodada " + sala.rodada;
+      desenharPlacar();
+    });
     $("lupa").addEventListener("click", usarDica);
     ajustarTamanho();
   }

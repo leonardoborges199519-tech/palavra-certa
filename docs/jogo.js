@@ -926,9 +926,10 @@ function abrirConfig() {
   <h3>Conta</h3><div id="contaArea"></div>
   <h3>Sincronizar por código (sem conta)</h3><div id="syncArea"></div>
   <div class="col"><button class="bt s" id="bZerar">Zerar estatísticas</button></div>
-  <p class="cd" style="margin-top:14px">Palavra Certa · versão 2.8.0<br>© 2026 Leonardo Borges · Todos os direitos reservados<br><small>Lista de palavras derivada de <a href="https://github.com/pythonprobr/palavras" target="_blank" rel="noopener">pythonprobr/palavras</a> (MPL-2.0), do corretor do LibreOffice. <a href="https://github.com/leonardoborges199519-tech/palavra-certa#cr%C3%A9ditos" target="_blank" rel="noopener">Créditos</a> · <a href="${SITE}sobre.html" target="_blank" rel="noopener">Sobre</a> · <a href="${SITE}privacidade.html" target="_blank" rel="noopener">Privacidade</a></small></p>`);
+  <p class="cd" style="margin-top:14px">Palavra Certa · versão 2.8.1 · <a href="#" id="cfgPix">💚 Apoiar com Pix</a><br>© 2026 Leonardo Borges · Todos os direitos reservados<br><small>Lista de palavras derivada de <a href="https://github.com/pythonprobr/palavras" target="_blank" rel="noopener">pythonprobr/palavras</a> (MPL-2.0), do corretor do LibreOffice. <a href="https://github.com/leonardoborges199519-tech/palavra-certa#cr%C3%A9ditos" target="_blank" rel="noopener">Créditos</a> · <a href="${SITE}sobre.html" target="_blank" rel="noopener">Sobre</a> · <a href="${SITE}privacidade.html" target="_blank" rel="noopener">Privacidade</a></small></p>`);
   Conta.painel($("contaArea"));
   Sync.painel($("syncArea"));
+  $("cfgPix").addEventListener("click", e => { e.preventDefault(); Pix.abrir(); });
   $("dlgC").querySelectorAll(".seg button[data-t]").forEach(b => b.addEventListener("click", () => { guardar.salvar("tema", b.dataset.t); aplicarTema(); abrirConfig(); }));
   $("dlgC").querySelectorAll(".seg button[data-a]").forEach(b => b.addEventListener("click", () => { guardar.salvar("anim", b.dataset.a); aplicarAnim(); abrirConfig(); }));
   $("dlgC").querySelectorAll(".seg button[data-s]").forEach(b => b.addEventListener("click", () => { guardar.salvar("som", b.dataset.s); desenharBotaoSom(); Som.tocar("tecla"); abrirConfig(); }));
@@ -1053,6 +1054,44 @@ desenharBotaoSom();
       : `<h2 id="dlgT">Instalar no Android</h2><ol class="passos"><li>Abra este site no <b>Chrome</b>.</li><li>Toque no menu <b>⋮</b> no canto de cima.</li><li>Toque em <b>Instalar app</b> ou <b>Adicionar à tela inicial</b>.</li><li>Confirme. O ícone do Palavra Certa aparece junto com seus apps.</li></ol>`);
   });
 }
+// ================== Apoiar com Pix ==================
+// Pix "copia e cola" (BR Code do Banco Central) com a chave aleatória do criador.
+// Sem valor, quem paga escolhe quanto quer mandar no app do banco.
+const Pix = (() => {
+  const CHAVE = "85fef67b-c2ab-4b50-89d8-f44564ef9b5b", NOME = "LEONARDO BORGES", CIDADE = "BRASIL";
+  const campo = (id, v) => id + String(v.length).padStart(2, "0") + v;
+  function crc16(s) {
+    let c = 0xFFFF;
+    for (let i = 0; i < s.length; i++) { c ^= s.charCodeAt(i) << 8; for (let j = 0; j < 8; j++) c = c & 0x8000 ? ((c << 1) ^ 0x1021) & 0xFFFF : (c << 1) & 0xFFFF; }
+    return c.toString(16).toUpperCase().padStart(4, "0");
+  }
+  function codigo(valor) {
+    const s = campo("00", "01") + campo("26", campo("00", "br.gov.bcb.pix") + campo("01", CHAVE)) + campo("52", "0000") + campo("53", "986")
+      + (valor ? campo("54", valor.toFixed(2)) : "") + campo("58", "BR") + campo("59", NOME) + campo("60", CIDADE) + campo("62", campo("05", "***")) + "6304";
+    return s + crc16(s);
+  }
+  function qr(txt) {
+    try { const q = qrcode(0, "M"); q.addData(txt); q.make(); return q.createSvgTag({ cellSize: 4, margin: 2, scalable: true, alt: "QR Code do Pix" }); }
+    catch (e) { return ""; }
+  }
+  async function copiar(txt, ok) { try { await navigator.clipboard.writeText(txt); aviso(ok); } catch (e) { aviso(txt, 6000); } }
+  function abrir(valor = 0) {
+    const cod = codigo(valor);
+    const op = [[0, "Livre"], [2, "R$ 2"], [5, "R$ 5"], [10, "R$ 10"]].map(([v, n]) => `<button data-v="${v}" aria-pressed="${v === valor}">${n}</button>`).join("");
+    abrirDlg(`<h2 id="dlgT">💚 Apoie o Palavra Certa</h2>
+      <p class="cd">O jogo é grátis, sem anúncio no meio da partida, e feito por uma pessoa só. Se você curte, um Pix de qualquer valor ajuda a manter tudo no ar e a criar coisas novas. Obrigado!</p>
+      <div class="seg" id="pxVal">${op}</div>
+      <div class="pixQr">${qr(cod)}</div>
+      <p class="cd">No app do banco, escolha “Pix › Ler QR Code”. No celular, use o “Pix copia e cola”.</p>
+      <div class="col"><button class="bt" id="pxCopiar">Copiar Pix copia e cola</button><button class="bt s" id="pxChave">Copiar só a chave</button></div>
+      <p class="cd"><small>Recebe: Leonardo Borges · chave aleatória</small></p>`);
+    $("dlgC").querySelectorAll("#pxVal button").forEach(b => b.addEventListener("click", () => abrir(+b.dataset.v)));
+    $("pxCopiar").addEventListener("click", () => copiar(cod, "Pix copiado! Cole no app do seu banco."));
+    $("pxChave").addEventListener("click", () => copiar(CHAVE, "Chave Pix copiada!"));
+  }
+  return { abrir, codigo };
+})();
+$("bApoiar").addEventListener("click", () => Pix.abrir());
 $("bOnline").addEventListener("click", () => { tela("lobby"); $("sub").textContent = "Online"; $("nome").value = guardar.ler("nome", ""); $("lobbyNota").textContent = ""; });
 
 

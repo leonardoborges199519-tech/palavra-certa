@@ -148,6 +148,7 @@ header h1 small{display:block;font-size:12px;font-weight:500;color:var(--muted);
     </div>
     <p class="baixar" id="baixar"><a href="https://github.com/leonardoborges199519-tech/palavra-certa/releases/latest" target="_blank" rel="noopener">⬇ Baixar o app para Windows</a></p>
     <p class="baixar" id="instalar" hidden><button class="bt m" id="bInstalar">📲 Instalar no celular</button></p>
+    <p class="baixar"><button class="bt s" id="bApoiar">💚 Apoiar o jogo com Pix</button></p>
     <p class="contaLinha" id="contaLinha" hidden></p>
     <p class="autor">© 2026 Leonardo Borges · Todos os direitos reservados<br><a href="sobre.html">Sobre</a> · <a href="privacidade.html">Privacidade</a></p>
   </div>
@@ -269,6 +270,7 @@ header h1 small{display:block;font-size:12px;font-weight:500;color:var(--muted);
 .cd b{display:block;font-size:26px;color:var(--ink);font-variant-numeric:tabular-nums}
 .ex{display:flex;gap:4px;margin:6px 0}
 .ex .tl{--t:40px}
+.pixQr{background:#fff;border-radius:12px;padding:10px;width:min(230px,70vw);margin:12px auto 4px}.pixQr svg{display:block;width:100%;height:auto}
 .seg{display:flex;border:2px solid var(--line);border-radius:12px;overflow:hidden}
 .seg button{flex:1;min-height:44px;border:0;background:none;font-weight:700}
 .seg button[aria-pressed=true]{background:var(--brown);color:var(--bg)}
@@ -418,6 +420,7 @@ textarea.sh{width:100%;min-height:120px;font:14px/1.4 ui-monospace,monospace;bac
 
 <script src="palavras.js"></script>
 <script src="online.js"></script>
+<script src="vendor/qrcode.js"></script>
 <script src="jogo.js"></script>
 </body>
 </html>

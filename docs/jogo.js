@@ -1040,7 +1040,10 @@ desenharBotaoSom();
   const instalado = (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
   // só no site próprio (Firebase Hosting); na página do Claude e no .exe não faz sentido
   const siteProprio = /(^|\.)palavra-certa\.app\.br$|\.github\.io$|\.web\.app$|\.firebaseapp\.com$|^localhost$|^127\.0\.0\.1$/.test(location.hostname);
-  $("baixar").hidden = ehElectron || ehCelular;
+  // versão para portais de jogos (itch.io, CrazyGames, Poki...): sem links externos nem Pix
+  const portal = !!window.PALAVRA_PORTAL;
+  if (portal) document.documentElement.classList.add("portal");
+  $("baixar").hidden = ehElectron || ehCelular || portal;
   if (siteProprio && "serviceWorker" in navigator) { try { navigator.serviceWorker.register("sw.js").catch(() => {}); } catch (e) {} }
   let pedido = null; // Android/Chrome: janela de instalação do próprio navegador
   addEventListener("beforeinstallprompt", e => { e.preventDefault(); pedido = e; if (siteProprio && !instalado) $("instalar").hidden = false; });

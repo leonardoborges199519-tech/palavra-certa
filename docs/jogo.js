@@ -859,7 +859,7 @@ function abrirAjuda() {
   <p>Os acentos são preenchidos sozinhos e não contam nas dicas. Ç vale como C. Você pode clicar num quadrado para escrever nele, ou usar as setas.</p>
   <h3>Modos</h3>
   <p><b>Solo</b>: 6 tentativas. <b>Dueto</b>: 2 palavras, 7 tentativas. <b>Quarteto</b>: 4 palavras, 9 tentativas. No teclado, cada tecla se divide em partes, uma para cada palavra.</p>
-  <p><b>Online</b>: todos da sala buscam a mesma palavra. Salas de 2 a 4 pessoas. Quem acertar primeiro ganha o ponto; num duelo de 2, quem gastar as 6 tentativas dá o ponto ao oponente. Mande reações com os emojis. Vence quem fizer 3 pontos primeiro, então a partida pode acabar antes da 5ª rodada. No fim dá para pedir revanche. A lupa revela uma letra por rodada.</p>
+  <p><b>Online</b>: todos da sala buscam a mesma palavra. Salas de 2 a 4 pessoas. Quem acertar primeiro ganha o ponto; num duelo de 2, quem gastar as 6 tentativas dá o ponto ao oponente. Mande reações com os emojis ou toque em 🎙️ para conversar por voz com a sala. Vence quem fizer 3 pontos primeiro, então a partida pode acabar antes da 5ª rodada. No fim dá para pedir revanche. A lupa revela uma letra por rodada.</p>
   <p><b>Contra o relógio</b>: 2 minutos para acertar o máximo de palavras. Acertou ou errou, vem outra na hora.</p>
   <p><b>Ranking</b>: as palavras do dia e o Contra o relógio entram no ranking do dia (no troféu). Ganha quem acerta em menos tentativas; no empate, quem foi mais rápido. Os 3 primeiros de cada dia ganham medalha 🥇🥈🥉, que chega no dia seguinte.</p>
   <p><b>Semana</b>: as palavras do dia também somam pontos no ranking da semana (de segunda a domingo). Quanto menos tentativas, mais pontos. Jogar todo dia faz diferença.</p>
@@ -926,7 +926,7 @@ function abrirConfig() {
   <h3>Conta</h3><div id="contaArea"></div>
   <h3>Sincronizar por código (sem conta)</h3><div id="syncArea"></div>
   <div class="col"><button class="bt s" id="bZerar">Zerar estatísticas</button></div>
-  <p class="cd" style="margin-top:14px">Palavra Certa · versão 2.8.2 · <a href="#" id="cfgPix">💚 Apoiar com Pix</a><br>© 2026 Leonardo Borges · Todos os direitos reservados<br><small>Lista de palavras derivada de <a href="https://github.com/pythonprobr/palavras" target="_blank" rel="noopener">pythonprobr/palavras</a> (MPL-2.0), do corretor do LibreOffice. <a href="https://github.com/leonardoborges199519-tech/palavra-certa#cr%C3%A9ditos" target="_blank" rel="noopener">Créditos</a> · <a href="${SITE}sobre.html" target="_blank" rel="noopener">Sobre</a> · <a href="${SITE}privacidade.html" target="_blank" rel="noopener">Privacidade</a></small></p>`);
+  <p class="cd" style="margin-top:14px">Palavra Certa · versão 2.8.3 · <a href="#" id="cfgPix">💚 Apoiar com Pix</a><br>© 2026 Leonardo Borges · Todos os direitos reservados<br><small>Lista de palavras derivada de <a href="https://github.com/pythonprobr/palavras" target="_blank" rel="noopener">pythonprobr/palavras</a> (MPL-2.0), do corretor do LibreOffice. <a href="https://github.com/leonardoborges199519-tech/palavra-certa#cr%C3%A9ditos" target="_blank" rel="noopener">Créditos</a> · <a href="${SITE}sobre.html" target="_blank" rel="noopener">Sobre</a> · <a href="${SITE}privacidade.html" target="_blank" rel="noopener">Privacidade</a></small></p>`);
   Conta.painel($("contaArea"));
   Sync.painel($("syncArea"));
   $("cfgPix").addEventListener("click", e => { e.preventDefault(); Pix.abrir(); });
@@ -2182,6 +2182,26 @@ const Duelo = (() => {
   // modo live: o código aparece como •••• (o botão de copiar continua copiando o código de verdade)
   const codEscondido = () => guardar.ler("esconderCod", false) === true;
   const codTela = () => codEscondido() ? "••••" : cod;
+  // ---- chat de voz ----
+  function vozBotao() {
+    if (typeof Voz === "undefined" || !Voz.suportado() || !srv || srv.nome !== "firebase") return "";
+    const on = Voz.ativo(), m = Voz.mudo();
+    const ic = !on ? "🎙️" : (m ? "🔇" : "🎙️");
+    const t = !on ? "Entrar no chat de voz" : (!Voz.temMic() ? "Só ouvindo · toque para sair da voz" : (m ? "Microfone mudo · toque para sair da voz" : "Voz ligada · toque para ficar mudo"));
+    return `<button class="olho vozB ${on ? (m ? "mut" : "on") : ""}" id="bVoz" title="${t}" aria-label="${t}">${ic}</button>`;
+  }
+  async function alternarVoz() {
+    try {
+      if (!Voz.ativo()) {
+        aviso("Ligando a voz…", 1500);
+        const mic = await Voz.ligar(cod, meuId, desenharPlacar);
+        aviso(mic ? "Voz ligada 🎙️ · toque de novo para ficar mudo" : "Sem microfone: você só vai ouvir", 2600);
+      } else if (Voz.temMic() && !Voz.mudo()) { Voz.alternarMudo(); aviso("Microfone mudo 🔇 · toque de novo para sair da voz", 2400); }
+      else { Voz.desligar(); aviso("Você saiu do chat de voz", 1800); }
+    } catch (e) { aviso("Não deu para ligar a voz aqui", 2200); }
+    desenharPlacar();
+  }
+
   function desenharPlacar() {
     if (!G || G.tipo !== "online") return;
     const pts = pontos();
@@ -2196,11 +2216,11 @@ const Duelo = (() => {
     // cartão: avatar + nome (só o nome é cortado se for comprido), selos numa linha pequena, pontos e o progresso
     const cards = ord.map(j => {
       const selos = [j.criador ? "👑" : "", j.med && j.med[0] ? "🥇" + j.med[0] : ""].filter(Boolean).join(" ");
-      return `<div class="pl jg ${j.id === meuId ? "eu" : ""}" data-id="${esc(j.id)}" title="${esc(j.nome || "Jogador")}"><span class="n">${j.av ? esc(String(j.av).slice(0, 4)) + " " : ""}${esc(j.id === meuId ? "Você" : (j.nome || "Jogador"))}</span>${selos ? `<span class="bdg">${selos}</span>` : ""}<span class="p">${pts[j.id] || 0}</span>${mini(j)}</div>`;
+      return `<div class="pl jg ${j.id === meuId ? "eu" : ""}${typeof Voz !== "undefined" && Voz.naVoz(j.id) ? (Voz.mudoDe(j.id) ? " voz mudo" : " voz") : ""}" data-id="${esc(j.id)}" title="${esc(j.nome || "Jogador")}"><span class="n">${j.av ? esc(String(j.av).slice(0, 4)) + " " : ""}${esc(j.id === meuId ? "Você" : (j.nome || "Jogador"))}</span>${selos ? `<span class="bdg">${selos}</span>` : ""}<span class="p">${pts[j.id] || 0}</span>${mini(j)}</div>`;
     }).join("");
     const usada = !!G.dica;
     // tudo compacto para sobrar altura para o tabuleiro no celular
-    $("placar").innerHTML = `<div class="onl"><div class="onlTopo"><span class="codBox"><button class="sala" id="bCod" title="Copiar código · vence quem fizer 3">⧉ ${esc(codTela())}</button><button class="olho" id="bOlho" title="${codEscondido() ? "Mostrar o código" : "Esconder o código (para live)"}" aria-label="${codEscondido() ? "Mostrar o código" : "Esconder o código"}">${codEscondido() ? "🙈" : "👁️"}</button></span><span class="reacoes">${REACOES.map(e => `<button data-r="${e}" aria-label="Reagir ${e}">${e}</button>`).join("")}</span><button id="lupa" ${usada || G.fim ? "disabled" : ""}>🔍 Dica</button></div>
+    $("placar").innerHTML = `<div class="onl"><div class="onlTopo"><span class="codBox"><button class="sala" id="bCod" title="Copiar código · vence quem fizer 3">⧉ ${esc(codTela())}</button><button class="olho" id="bOlho" title="${codEscondido() ? "Mostrar o código" : "Esconder o código (para live)"}" aria-label="${codEscondido() ? "Mostrar o código" : "Esconder o código"}">${codEscondido() ? "🙈" : "👁️"}</button></span>${vozBotao()}<span class="reacoes">${REACOES.map(e => `<button data-r="${e}" aria-label="Reagir ${e}">${e}</button>`).join("")}</span><button id="lupa" ${usada || G.fim ? "disabled" : ""}>🔍 Dica</button></div>
       <div class="jogs">${cards || '<div class="pl">Esperando…</div>'}</div>
       ${jogadores.length < 2 ? '<span class="nota">Mande o código <b>' + esc(codTela()) + '</b> para até 3 amigos' + (codEscondido() ? " (toque em ⧉ para copiar)" : "") + ' · vence quem fizer 3</span>' : ""}</div>`;
     $("placar").querySelectorAll("[data-r]").forEach(b => b.addEventListener("click", () => reagir(b.dataset.r)));
@@ -2211,6 +2231,7 @@ const Duelo = (() => {
       reacoesVistas[j.id] = x.t;
       if (Date.now() - x.t < 8000) mostrarReacao(j.id, x.e);
     }
+    const bVoz = $("bVoz"); if (bVoz) bVoz.addEventListener("click", alternarVoz);
     $("bCod").addEventListener("click", async () => { try { await navigator.clipboard.writeText(cod); aviso("Código copiado"); } catch (e) { aviso(codEscondido() ? "Não deu para copiar. Toque no 🙈 para ver o código." : "Código: " + cod, 3000); } });
     $("bOlho").addEventListener("click", () => {
       guardar.salvar("esconderCod", !codEscondido());
@@ -2297,7 +2318,7 @@ const Duelo = (() => {
     }, animando ? 1700 : 300);
   }
 
-  function sair() { clearInterval(batida); try { con && con.sair(); } catch (e) {} con = null; cod = ""; sala = null; }
+  function sair() { clearInterval(batida); try { if (typeof Voz !== "undefined") Voz.desligar(); } catch (e) {} try { con && con.sair(); } catch (e) {} con = null; cod = ""; sala = null; }
 
   $("bCriar").addEventListener("click", criar);
   $("bEntrar").addEventListener("click", entrar);

@@ -185,6 +185,11 @@ header h1 small{display:block;font-size:12px;font-weight:500;color:var(--muted);
 .pl .n{max-width:12ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pl .p{font-size:22px;font-weight:800;color:var(--certa)}
 .pl.eu{border-color:var(--brown)}
+.pl.voz .n::after{content:" 🎙️";font-size:.8em}
+.pl.voz.mudo .n::after{content:" 🔇"}
+.pl.fala{border-color:var(--v,#538d4e);box-shadow:0 0 0 3px color-mix(in srgb,#538d4e 45%,transparent)}
+.vozB.on{background:color-mix(in srgb,#538d4e 30%,transparent)}
+.vozB.mut{background:color-mix(in srgb,#8b8372 30%,transparent)}
 .onl{display:flex;flex-direction:column;align-items:center;gap:4px;width:100%;max-width:640px;margin:0 auto}
 .onlTopo{display:flex;align-items:center;justify-content:space-between;gap:4px;width:100%}
 .onl .sala{font-size:14px;padding:2px 4px;white-space:nowrap;color:var(--brown)}
@@ -421,6 +426,7 @@ textarea.sh{width:100%;min-height:120px;font:14px/1.4 ui-monospace,monospace;bac
 
 <script src="palavras.js"></script>
 <script src="online.js"></script>
+<script src="voz.js"></script>
 <script src="vendor/qrcode.js"></script>
 <script src="jogo.js"></script>
 </body>

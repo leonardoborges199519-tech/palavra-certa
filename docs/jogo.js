@@ -926,7 +926,7 @@ function abrirConfig() {
   <h3>Conta</h3><div id="contaArea"></div>
   <h3>Sincronizar por código (sem conta)</h3><div id="syncArea"></div>
   <div class="col"><button class="bt s" id="bZerar">Zerar estatísticas</button></div>
-  <p class="cd" style="margin-top:14px">Palavra Certa · versão 2.8.3 · <a href="#" id="cfgPix">💚 Apoiar com Pix</a><br>© 2026 Leonardo Borges · Todos os direitos reservados<br><small>Lista de palavras derivada de <a href="https://github.com/pythonprobr/palavras" target="_blank" rel="noopener">pythonprobr/palavras</a> (MPL-2.0), do corretor do LibreOffice. <a href="https://github.com/leonardoborges199519-tech/palavra-certa#cr%C3%A9ditos" target="_blank" rel="noopener">Créditos</a> · <a href="${SITE}sobre.html" target="_blank" rel="noopener">Sobre</a> · <a href="${SITE}privacidade.html" target="_blank" rel="noopener">Privacidade</a></small></p>`);
+  <p class="cd" style="margin-top:14px">Palavra Certa · versão 2.8.4 · <a href="#" id="cfgPix">💚 Apoiar com Pix</a><br>© 2026 Leonardo Borges · Todos os direitos reservados<br><small>Lista de palavras derivada de <a href="https://github.com/pythonprobr/palavras" target="_blank" rel="noopener">pythonprobr/palavras</a> (MPL-2.0), do corretor do LibreOffice. <a href="https://github.com/leonardoborges199519-tech/palavra-certa#cr%C3%A9ditos" target="_blank" rel="noopener">Créditos</a> · <a href="${SITE}sobre.html" target="_blank" rel="noopener">Sobre</a> · <a href="${SITE}privacidade.html" target="_blank" rel="noopener">Privacidade</a></small></p>`);
   Conta.painel($("contaArea"));
   Sync.painel($("syncArea"));
   $("cfgPix").addEventListener("click", e => { e.preventDefault(); Pix.abrir(); });
@@ -2182,6 +2182,9 @@ const Duelo = (() => {
   // modo live: o código aparece como •••• (o botão de copiar continua copiando o código de verdade)
   const codEscondido = () => guardar.ler("esconderCod", false) === true;
   const codTela = () => codEscondido() ? "••••" : cod;
+  let reacAberto = false;
+  // fecha a lista de reações ao tocar fora dela
+  document.addEventListener("click", ev => { if (reacAberto && !ev.target.closest(".reacWrap")) { reacAberto = false; desenharPlacar(); } });
   // ---- chat de voz ----
   function vozBotao() {
     if (typeof Voz === "undefined" || !Voz.suportado() || !srv || srv.nome !== "firebase") return "";
@@ -2220,10 +2223,11 @@ const Duelo = (() => {
     }).join("");
     const usada = !!G.dica;
     // tudo compacto para sobrar altura para o tabuleiro no celular
-    $("placar").innerHTML = `<div class="onl"><div class="onlTopo"><span class="codBox"><button class="sala" id="bCod" title="Copiar código · vence quem fizer 3">⧉ ${esc(codTela())}</button><button class="olho" id="bOlho" title="${codEscondido() ? "Mostrar o código" : "Esconder o código (para live)"}" aria-label="${codEscondido() ? "Mostrar o código" : "Esconder o código"}">${codEscondido() ? "🙈" : "👁️"}</button></span>${vozBotao()}<span class="reacoes">${REACOES.map(e => `<button data-r="${e}" aria-label="Reagir ${e}">${e}</button>`).join("")}</span><button id="lupa" ${usada || G.fim ? "disabled" : ""}>🔍 Dica</button></div>
+    $("placar").innerHTML = `<div class="onl"><div class="onlTopo"><span class="codBox"><button class="sala" id="bCod" title="Copiar código · vence quem fizer 3">⧉ ${esc(codTela())}</button><button class="olho" id="bOlho" title="${codEscondido() ? "Mostrar o código" : "Esconder o código (para live)"}" aria-label="${codEscondido() ? "Mostrar o código" : "Esconder o código"}">${codEscondido() ? "🙈" : "👁️"}</button></span><span class="onlDir">${vozBotao()}<span class="reacWrap"><button class="olho reacB ${reacAberto ? "on" : ""}" id="bReac" title="Reações" aria-label="Mandar reação" aria-expanded="${reacAberto}">😀</button><span class="reacoes pop" id="reacPop" ${reacAberto ? "" : "hidden"}>${REACOES.map(e => `<button data-r="${e}" aria-label="Reagir ${e}">${e}</button>`).join("")}</span></span><button id="lupa" ${usada || G.fim ? "disabled" : ""}>🔍 Dica</button></span></div>
       <div class="jogs">${cards || '<div class="pl">Esperando…</div>'}</div>
       ${jogadores.length < 2 ? '<span class="nota">Mande o código <b>' + esc(codTela()) + '</b> para até 3 amigos' + (codEscondido() ? " (toque em ⧉ para copiar)" : "") + ' · vence quem fizer 3</span>' : ""}</div>`;
-    $("placar").querySelectorAll("[data-r]").forEach(b => b.addEventListener("click", () => reagir(b.dataset.r)));
+    $("placar").querySelectorAll("[data-r]").forEach(b => b.addEventListener("click", () => { reacAberto = false; reagir(b.dataset.r); desenharPlacar(); }));
+    $("bReac").addEventListener("click", ev => { ev.stopPropagation(); reacAberto = !reacAberto; desenharPlacar(); });
     // reações novas dos outros (e as minhas) sobem em cima do nome de quem mandou
     for (const j of jogadores) {
       const x = j.reacao;

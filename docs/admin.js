@@ -46,7 +46,7 @@
       $("bEntrar").hidden = true; $("entrar").hidden = false; return;
     }
     $("painel").hidden = false;
-    carregarNumeros(); carregarRecado(); carregarAvisos(); desenharRanking("solo"); ouvirCampeonatos(); carregarContas(u.uid);
+    carregarNumeros(); carregarRecado(); carregarTurn(); carregarAvisos(); desenharRanking("solo"); ouvirCampeonatos(); carregarContas(u.uid);
   });
 
   async function carregarNumeros() {
@@ -85,6 +85,27 @@
   confirmar($("bTirar"), "Clique de novo para tirar", async () => {
     try { await db.ref("config/recado").remove(); $("recado").value = ""; $("recadoNota").textContent = "Recado tirado do menu."; }
     catch (e) { $("recadoNota").textContent = "Não deu para tirar."; }
+  });
+
+  async function carregarTurn() {
+    const r = await ler("config/turn").catch(() => null);
+    $("tApp").value = r && r.app ? r.app : "";
+    $("tChave").value = "";
+    $("turnNota").textContent = r && r.app && r.chave ? "Configurado (" + r.app + ") desde " + hora(r.t) + ". Para trocar, preencha de novo." : "Ainda não configurado: a voz só funciona quando os jogadores estão na mesma rede.";
+  }
+  $("bTurn").addEventListener("click", async () => {
+    const app = $("tApp").value.trim().replace(/^https?:\/\//, "").replace(/\.metered\.live.*$/, "");
+    const chave = $("tChave").value.trim();
+    if (!/^[a-z0-9-]{2,60}$/i.test(app) || chave.length < 8) return ($("turnNota").textContent = "Preencha o nome do app e a chave.");
+    $("turnNota").textContent = "Testando com a Metered…";
+    try {
+      const r = await fetch("https://" + app + ".metered.live/api/v1/turn/credentials?apiKey=" + encodeURIComponent(chave));
+      const lista = r.ok ? await r.json() : null;
+      if (!Array.isArray(lista) || !lista.length) return ($("turnNota").textContent = "A Metered não aceitou: confira o nome do app e a chave.");
+      await db.ref("config/turn").set({ app, chave, t: Date.now() });
+      $("tChave").value = "";
+      $("turnNota").textContent = "Pronto! Servidor de voz salvo (" + lista.length + " endereços). Vale para quem entrar na voz a partir de agora.";
+    } catch (e) { $("turnNota").textContent = "Não deu para salvar ou testar agora."; }
   });
 
   async function carregarAvisos() {

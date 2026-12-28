@@ -2,7 +2,24 @@
 // A voz vai direto de um jogador para o outro (WebRTC). O Firebase só serve para os
 // aparelhos combinarem a conexão (pasta salas_v2/<sala>/voz). Nada é gravado.
 const Voz = (() => {
-  const ICE = { iceServers: [{ urls: ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302"] }] };
+  const STUN = [{ urls: ["stun:stun.l.google.com:19302", "stun:stun.cloudflare.com:3478"] }];
+  let ICE = { iceServers: STUN }, iceCache = null;
+  // Servidor de repasse (TURN) da Metered: usado quando a ligação direta falha (4G, CGNAT, outra rede).
+  // O admin guarda o nome do app e a chave em config/turn; aqui só buscamos credenciais temporárias.
+  async function servidoresIce() {
+    if (iceCache && Date.now() - iceCache.t < 50 * 60e3) return iceCache.v;
+    let v = STUN;
+    try {
+      const c = (await firebase.database().ref("config/turn").once("value")).val();
+      if (c && c.app && c.chave) {
+        const r = await fetch("https://" + encodeURIComponent(c.app) + ".metered.live/api/v1/turn/credentials?apiKey=" + encodeURIComponent(c.chave));
+        const lista = r.ok ? await r.json() : null;
+        if (Array.isArray(lista) && lista.length) v = STUN.concat(lista);
+      }
+    } catch (e) {}
+    iceCache = { t: Date.now(), v };
+    return v;
+  }
   let ref = null, meu = "", stream = null, mudo = false, ativo = false, aoMudar = () => {};
   let membros = {}, ctx = null, laco = 0, meuMedidor = null;
   const pcs = {}; // id do jogador -> { pc, audio, an, fila }
@@ -23,6 +40,7 @@ const Voz = (() => {
     }
     mudo = !stream;
     if (stream) meuMedidor = medidor(stream);
+    ICE = { iceServers: await servidoresIce() };
     ref = firebase.database().ref("salas_v2/" + cod + "/voz");
     ativo = true;
     const eu = ref.child("membros/" + meu);

@@ -9,15 +9,18 @@ const Voz = (() => {
 
   const suportado = () => !!(window.RTCPeerConnection && navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
 
-  async function ligar(cod, meuId, cb) {
+  async function ligar(cod, meuId, cb, comMic) {
     if (ativo) return !!stream;
     if (!suportado()) throw new Error("sem suporte");
     if (!window.firebase || !firebase.database) throw new Error("sem servidor");
     aoMudar = cb || aoMudar; meu = meuId;
     try { ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); ctx.resume(); } catch (e) { ctx = null; }
-    try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: false });
-    } catch (e) { stream = null; } // sem microfone (ou não deixou): entra só para ouvir
+    stream = null;
+    if (comMic) {
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: false });
+      } catch (e) { stream = null; } // sem microfone (ou não deixou): entra só para ouvir
+    }
     mudo = !stream;
     if (stream) meuMedidor = medidor(stream);
     ref = firebase.database().ref("salas_v2/" + cod + "/voz");
@@ -134,9 +137,9 @@ const Voz = (() => {
     laco = requestAnimationFrame(passo);
   }
 
-  function alternarMudo() {
+  function definirMudo(v) {
     if (!stream) return false;
-    mudo = !mudo;
+    mudo = !!v;
     stream.getAudioTracks().forEach(t => { t.enabled = !mudo; });
     if (ref) ref.child("membros/" + meu).update({ mudo: mudo }).catch(() => {});
     aoMudar();
@@ -162,7 +165,7 @@ const Voz = (() => {
   }
 
   return {
-    suportado, ligar, desligar, alternarMudo,
+    suportado, ligar, desligar, definirMudo, alternarMudo: () => definirMudo(!mudo),
     ativo: () => ativo,
     mudo: () => mudo,
     temMic: () => !!stream,

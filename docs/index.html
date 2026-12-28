@@ -186,18 +186,17 @@ header h1 small{display:block;font-size:12px;font-weight:500;color:var(--muted);
 .pl .p{font-size:22px;font-weight:800;color:var(--certa)}
 .pl.eu{border-color:var(--brown)}
 .pl.voz .n::after{content:" 🎙️";font-size:.8em}
-.pl.voz.mudo .n::after{content:" 🔇"}
+.pl.voz.mudo .n::after{content:" 🎧"}
 .pl.fala{border-color:var(--v,#538d4e);box-shadow:0 0 0 3px color-mix(in srgb,#538d4e 45%,transparent)}
-.vozB.on{background:color-mix(in srgb,#538d4e 30%,transparent)}
-.vozB.mut{background:color-mix(in srgb,#8b8372 30%,transparent)}
 .onl{display:flex;flex-direction:column;align-items:center;gap:4px;width:100%;max-width:640px;margin:0 auto}
 .onlTopo{display:flex;align-items:center;justify-content:space-between;gap:4px;width:100%}
 .onl .sala{font-size:14px;padding:2px 4px;white-space:nowrap;color:var(--brown)}
 .onl .reacoes{gap:0}.onl .reacoes button{font-size:18px;min-width:30px;min-height:32px}
 .onlDir{display:flex;align-items:center;gap:6px}
-.onl .olho.vozB,.onl .olho.reacB{width:38px;height:38px;border-radius:50%;border:2px solid var(--line);background:var(--card);font-size:18px}
-.onl .olho.vozB.on{background:color-mix(in srgb,#538d4e 35%,var(--card));border-color:#538d4e}
-.onl .olho.vozB.mut{background:color-mix(in srgb,#8b8372 30%,var(--card))}
+.onl .olho.vbtn,.onl .olho.reacB{width:38px;height:38px;border-radius:50%;border:2px solid var(--line);background:var(--card);font-size:18px}
+.onl .olho.vbtn{display:grid;place-items:center;color:var(--ink)}
+.onl .olho.vbtn.on{border-color:#538d4e}
+.onl .olho.vbtn.off{color:color-mix(in srgb,var(--ink) 70%,transparent)}
 .onl .olho.reacB.on{border-color:var(--brown)}
 .reacWrap{position:relative;display:flex}
 .onl .reacoes.pop{position:absolute;top:calc(100% + 6px);right:-6px;z-index:30;display:flex;gap:2px;padding:4px 6px;background:var(--card);border:2px solid var(--line);border-radius:14px;box-shadow:0 8px 20px rgba(0,0,0,.18)}

@@ -859,7 +859,7 @@ function abrirAjuda() {
   <p>Os acentos são preenchidos sozinhos e não contam nas dicas. Ç vale como C. Você pode clicar num quadrado para escrever nele, ou usar as setas.</p>
   <h3>Modos</h3>
   <p><b>Solo</b>: 6 tentativas. <b>Dueto</b>: 2 palavras, 7 tentativas. <b>Quarteto</b>: 4 palavras, 9 tentativas. No teclado, cada tecla se divide em partes, uma para cada palavra.</p>
-  <p><b>Online</b>: todos da sala buscam a mesma palavra. Salas de 2 a 4 pessoas. Quem acertar primeiro ganha o ponto; num duelo de 2, quem gastar as 6 tentativas dá o ponto ao oponente. Mande reações com os emojis ou toque em 🎙️ para conversar por voz com a sala. Vence quem fizer 3 pontos primeiro, então a partida pode acabar antes da 5ª rodada. No fim dá para pedir revanche. A lupa revela uma letra por rodada.</p>
+  <p><b>Online</b>: todos da sala buscam a mesma palavra. Salas de 2 a 4 pessoas. Quem acertar primeiro ganha o ponto; num duelo de 2, quem gastar as 6 tentativas dá o ponto ao oponente. Mande reações com os emojis e use o fone 🎧 e o microfone 🎙️ para conversar por voz com a sala. Vence quem fizer 3 pontos primeiro, então a partida pode acabar antes da 5ª rodada. No fim dá para pedir revanche. A lupa revela uma letra por rodada.</p>
   <p><b>Contra o relógio</b>: 2 minutos para acertar o máximo de palavras. Acertou ou errou, vem outra na hora.</p>
   <p><b>Ranking</b>: as palavras do dia e o Contra o relógio entram no ranking do dia (no troféu). Ganha quem acerta em menos tentativas; no empate, quem foi mais rápido. Os 3 primeiros de cada dia ganham medalha 🥇🥈🥉, que chega no dia seguinte.</p>
   <p><b>Semana</b>: as palavras do dia também somam pontos no ranking da semana (de segunda a domingo). Quanto menos tentativas, mais pontos. Jogar todo dia faz diferença.</p>
@@ -926,7 +926,7 @@ function abrirConfig() {
   <h3>Conta</h3><div id="contaArea"></div>
   <h3>Sincronizar por código (sem conta)</h3><div id="syncArea"></div>
   <div class="col"><button class="bt s" id="bZerar">Zerar estatísticas</button></div>
-  <p class="cd" style="margin-top:14px">Palavra Certa · versão 2.8.4 · <a href="#" id="cfgPix">💚 Apoiar com Pix</a><br>© 2026 Leonardo Borges · Todos os direitos reservados<br><small>Lista de palavras derivada de <a href="https://github.com/pythonprobr/palavras" target="_blank" rel="noopener">pythonprobr/palavras</a> (MPL-2.0), do corretor do LibreOffice. <a href="https://github.com/leonardoborges199519-tech/palavra-certa#cr%C3%A9ditos" target="_blank" rel="noopener">Créditos</a> · <a href="${SITE}sobre.html" target="_blank" rel="noopener">Sobre</a> · <a href="${SITE}privacidade.html" target="_blank" rel="noopener">Privacidade</a></small></p>`);
+  <p class="cd" style="margin-top:14px">Palavra Certa · versão 2.8.5 · <a href="#" id="cfgPix">💚 Apoiar com Pix</a><br>© 2026 Leonardo Borges · Todos os direitos reservados<br><small>Lista de palavras derivada de <a href="https://github.com/pythonprobr/palavras" target="_blank" rel="noopener">pythonprobr/palavras</a> (MPL-2.0), do corretor do LibreOffice. <a href="https://github.com/leonardoborges199519-tech/palavra-certa#cr%C3%A9ditos" target="_blank" rel="noopener">Créditos</a> · <a href="${SITE}sobre.html" target="_blank" rel="noopener">Sobre</a> · <a href="${SITE}privacidade.html" target="_blank" rel="noopener">Privacidade</a></small></p>`);
   Conta.painel($("contaArea"));
   Sync.painel($("syncArea"));
   $("cfgPix").addEventListener("click", e => { e.preventDefault(); Pix.abrir(); });
@@ -2185,24 +2185,45 @@ const Duelo = (() => {
   let reacAberto = false;
   // fecha a lista de reações ao tocar fora dela
   document.addEventListener("click", ev => { if (reacAberto && !ev.target.closest(".reacWrap")) { reacAberto = false; desenharPlacar(); } });
-  // ---- chat de voz ----
+  // ---- chat de voz: botão do fone (ouvir) e do microfone (falar) ----
+  const ICO_MIC = '<path d="M12 14.5a3.2 3.2 0 0 0 3.2-3.2V5.6a3.2 3.2 0 0 0-6.4 0v5.7a3.2 3.2 0 0 0 3.2 3.2z" fill="currentColor"/><path d="M18.4 11.2a6.4 6.4 0 0 1-12.8 0M12 17.8V21M8.6 21h6.8" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/>';
+  const ICO_FONE = '<path d="M4.5 15.5V12a7.5 7.5 0 0 1 15 0v3.5" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/><rect x="3" y="13.6" width="5" height="7.4" rx="2" fill="currentColor"/><rect x="16" y="13.6" width="5" height="7.4" rx="2" fill="currentColor"/>';
+  const CORTE = '<line x1="4" y1="3.5" x2="20" y2="20.5" stroke="var(--card)" stroke-width="5" stroke-linecap="round"/><line x1="4" y1="3.5" x2="20" y2="20.5" stroke="#d93025" stroke-width="2.4" stroke-linecap="round"/>';
+  const icone = (ico, ligado) => `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">${ico}${ligado ? "" : CORTE}</svg>`;
+  function vozEstado() {
+    const on = typeof Voz !== "undefined" && Voz.ativo();
+    return { ouvir: on, falar: on && Voz.temMic() && !Voz.mudo() };
+  }
   function vozBotao() {
     if (typeof Voz === "undefined" || !Voz.suportado() || !srv || srv.nome !== "firebase") return "";
-    const on = Voz.ativo(), m = Voz.mudo();
-    const ic = !on ? "🎙️" : (m ? "🔇" : "🎙️");
-    const t = !on ? "Entrar no chat de voz" : (!Voz.temMic() ? "Só ouvindo · toque para sair da voz" : (m ? "Microfone mudo · toque para sair da voz" : "Voz ligada · toque para ficar mudo"));
-    return `<button class="olho vozB ${on ? (m ? "mut" : "on") : ""}" id="bVoz" title="${t}" aria-label="${t}">${ic}</button>`;
+    const e = vozEstado();
+    const tF = e.ouvir ? "Fone ligado: você ouve a sala · toque para sair da voz" : "Fone desligado · toque para ouvir a sala";
+    const tM = e.falar ? "Microfone ligado · toque para ficar mudo" : "Microfone desligado · toque para falar";
+    return `<button class="olho vbtn ${e.ouvir ? "on" : "off"}" id="bFone" title="${tF}" aria-label="${tF}" aria-pressed="${e.ouvir}">${icone(ICO_FONE, e.ouvir)}</button>` +
+           `<button class="olho vbtn ${e.falar ? "on" : "off"}" id="bMic" title="${tM}" aria-label="${tM}" aria-pressed="${e.falar}">${icone(ICO_MIC, e.falar)}</button>`;
   }
-  async function alternarVoz() {
+  let vozOcupada = false;
+  async function clicarFone() {
+    if (vozOcupada) return; vozOcupada = true;
     try {
-      if (!Voz.ativo()) {
-        aviso("Ligando a voz…", 1500);
-        const mic = await Voz.ligar(cod, meuId, desenharPlacar);
-        aviso(mic ? "Voz ligada 🎙️ · toque de novo para ficar mudo" : "Sem microfone: você só vai ouvir", 2600);
-      } else if (Voz.temMic() && !Voz.mudo()) { Voz.alternarMudo(); aviso("Microfone mudo 🔇 · toque de novo para sair da voz", 2400); }
-      else { Voz.desligar(); aviso("Você saiu do chat de voz", 1800); }
+      if (Voz.ativo()) { Voz.desligar(); aviso("Saiu da voz", 1200); }
+      else { await Voz.ligar(cod, meuId, desenharPlacar, false); aviso("🎧 Ouvindo a sala", 1300); }
     } catch (e) { aviso("Não deu para ligar a voz aqui", 2200); }
-    desenharPlacar();
+    vozOcupada = false; desenharPlacar();
+  }
+  async function clicarMic() {
+    if (vozOcupada) return; vozOcupada = true;
+    try {
+      const e = vozEstado();
+      if (e.falar) { Voz.definirMudo(true); aviso("Microfone desligado", 1200); }
+      else if (Voz.ativo() && Voz.temMic()) { Voz.definirMudo(false); aviso("🎙️ Microfone ligado", 1200); }
+      else {
+        if (Voz.ativo()) Voz.desligar(); // estava só ouvindo: entra de novo, agora com o microfone
+                const mic = await Voz.ligar(cod, meuId, desenharPlacar, true);
+        aviso(mic ? "🎙️ Microfone ligado" : "Sem acesso ao microfone: só ouvindo", mic ? 1200 : 2400);
+      }
+    } catch (e) { aviso("Não deu para ligar a voz aqui", 2200); }
+    vozOcupada = false; desenharPlacar();
   }
 
   function desenharPlacar() {
@@ -2235,7 +2256,8 @@ const Duelo = (() => {
       reacoesVistas[j.id] = x.t;
       if (Date.now() - x.t < 8000) mostrarReacao(j.id, x.e);
     }
-    const bVoz = $("bVoz"); if (bVoz) bVoz.addEventListener("click", alternarVoz);
+    if ($("bFone")) $("bFone").addEventListener("click", clicarFone);
+    if ($("bMic")) $("bMic").addEventListener("click", clicarMic);
     $("bCod").addEventListener("click", async () => { try { await navigator.clipboard.writeText(cod); aviso("Código copiado"); } catch (e) { aviso(codEscondido() ? "Não deu para copiar. Toque no 🙈 para ver o código." : "Código: " + cod, 3000); } });
     $("bOlho").addEventListener("click", () => {
       guardar.salvar("esconderCod", !codEscondido());

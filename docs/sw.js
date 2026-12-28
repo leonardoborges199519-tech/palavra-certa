@@ -1,6 +1,6 @@
 // Deixa o jogo abrir sem internet (o online continua precisando de internet).
 // Sempre tenta buscar a versão nova primeiro; se não tiver internet, usa a guardada.
-const CACHE = "palavra-certa-v2.8.5";
+const CACHE = "palavra-certa-v2.8.6";
 const ARQUIVOS = ["./", "./index.html", "./jogo.js", "./online.js", "./voz.js", "./palavras.js", "./manifest.webmanifest", "./sobre.html", "./privacidade.html",
   "./icone-192.png", "./icone-512.png", "./favicon.png", "./vendor/firebase-app-compat.js", "./vendor/firebase-auth-compat.js", "./vendor/firebase-database-compat.js", "./vendor/qrcode.js"];
 
@@ -14,7 +14,7 @@ self.addEventListener("fetch", e => {
   const url = new URL(e.request.url);
   if (e.request.method !== "GET" || url.origin !== location.origin) return; // Firebase e fontes passam direto
   e.respondWith(
-    fetch(e.request).then(r => {
+    fetch(e.request, { cache: "no-cache" }).then(r => { // no-cache: confere com o servidor se mudou (evita os 10 min de cache do GitHub Pages)
       if (r.ok) { const copia = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copia)); }
       return r;
     }).catch(() => caches.match(e.request, { ignoreSearch: true }).then(r => r || caches.match("./index.html")))

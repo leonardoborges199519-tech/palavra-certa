@@ -87,25 +87,34 @@
     catch (e) { $("recadoNota").textContent = "Não deu para tirar."; }
   });
 
+  const TURN_URLS = ["turn:global.relay.metered.ca:80", "turn:global.relay.metered.ca:80?transport=tcp", "turn:global.relay.metered.ca:443", "turns:global.relay.metered.ca:443?transport=tcp"];
   async function carregarTurn() {
     const r = await ler("config/turn").catch(() => null);
-    $("tApp").value = r && r.app ? r.app : "";
-    $("tChave").value = "";
-    $("turnNota").textContent = r && r.app && r.chave ? "Configurado (" + r.app + ") desde " + hora(r.t) + ". Para trocar, preencha de novo." : "Ainda não configurado: a voz só funciona quando os jogadores estão na mesma rede.";
+    $("tUser").value = ""; $("tSenha").value = "";
+    $("turnNota").textContent = r && r.u && r.p ? "Configurado desde " + hora(r.t) + ". Para trocar, preencha de novo." : "Ainda não configurado: a voz só funciona quando os jogadores estão na mesma rede.";
+  }
+  // testa de verdade: tenta pegar um endereço de repasse no servidor TURN com esse usuário e senha
+  function testarTurn(u, p) {
+    return new Promise(res => {
+      let pc; try { pc = new RTCPeerConnection({ iceServers: [{ urls: TURN_URLS, username: u, credential: p }], iceTransportPolicy: "relay" }); } catch (e) { return res(false); }
+      const fim = ok => { try { pc.close(); } catch (e) {} res(ok); };
+      const tempo = setTimeout(() => fim(false), 9000);
+      pc.onicecandidate = e => { if (e.candidate && / relay /.test(e.candidate.candidate)) { clearTimeout(tempo); fim(true); } };
+      pc.createDataChannel("teste");
+      pc.createOffer().then(o => pc.setLocalDescription(o)).catch(() => fim(false));
+    });
   }
   $("bTurn").addEventListener("click", async () => {
-    const app = $("tApp").value.trim().replace(/^https?:\/\//, "").replace(/\.metered\.live.*$/, "");
-    const chave = $("tChave").value.trim();
-    if (!/^[a-z0-9-]{2,60}$/i.test(app) || chave.length < 8) return ($("turnNota").textContent = "Preencha o nome do app e a chave.");
-    $("turnNota").textContent = "Testando com a Metered…";
+    const u = $("tUser").value.trim(), p = $("tSenha").value.trim();
+    if (u.length < 4 || p.length < 4) return ($("turnNota").textContent = "Cole o Username e o Password da credencial.");
+    $("turnNota").textContent = "Testando a conexão com a Metered…";
+    const ok = await testarTurn(u, p);
+    if (!ok) return ($("turnNota").textContent = "Não conectou: confira o Username e o Password (sem espaços).");
     try {
-      const r = await fetch("https://" + app + ".metered.live/api/v1/turn/credentials?apiKey=" + encodeURIComponent(chave));
-      const lista = r.ok ? await r.json() : null;
-      if (!Array.isArray(lista) || !lista.length) return ($("turnNota").textContent = "A Metered não aceitou: confira o nome do app e a chave.");
-      await db.ref("config/turn").set({ app, chave, t: Date.now() });
-      $("tChave").value = "";
-      $("turnNota").textContent = "Pronto! Servidor de voz salvo (" + lista.length + " endereços). Vale para quem entrar na voz a partir de agora.";
-    } catch (e) { $("turnNota").textContent = "Não deu para salvar ou testar agora."; }
+      await db.ref("config/turn").set({ u, p, urls: TURN_URLS, t: Date.now() });
+      $("tUser").value = ""; $("tSenha").value = "";
+      $("turnNota").textContent = "Pronto! Servidor de voz testado e salvo. Vale para quem entrar na voz a partir de agora.";
+    } catch (e) { $("turnNota").textContent = "Conectou, mas não deu para salvar. Confira se você está na conta de admin."; }
   });
 
   async function carregarAvisos() {

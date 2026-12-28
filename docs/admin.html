@@ -140,9 +140,11 @@ td .x:hover{background:light-dark(#ead9bd,#3a3127)}
 
       <section class="card">
         <h2>🎧 Servidor da voz (TURN)</h2>
-        <p class="muted" style="margin-top:0">Faz o chat de voz funcionar entre redes diferentes (4G, outra casa). Pegue os dados no painel da Metered → TURN Server.</p>
-        <label>Nome do app na Metered<input id="tApp" maxlength="60" placeholder="Ex.: palavracerta (o que vem antes de .metered.live)" autocomplete="off"></label>
-        <label>Chave da API (API Key)<input id="tChave" type="password" maxlength="200" placeholder="Cole a chave aqui" autocomplete="off"></label>
+        <p class="muted" style="margin-top:0">Faz o chat de voz funcionar entre redes diferentes (4G, outra casa). Na Metered: TURN Server → Credentials → abra a credencial e copie o <b>Username</b> e o <b>Password</b>.</p>
+        <div class="form">
+          <label>Username da credencial<input id="tUser" maxlength="200" autocomplete="off" placeholder="Cole o Username"></label>
+          <label>Password da credencial<input id="tSenha" type="password" maxlength="200" autocomplete="new-password" placeholder="Cole o Password"></label>
+        </div>
         <div class="linha"><button class="bt" id="bTurn">Salvar e testar</button></div>
         <p class="nota" id="turnNota"></p>
       </section>
@@ -171,6 +173,6 @@ td .x:hover{background:light-dark(#ead9bd,#3a3127)}
 <script src="vendor/firebase-app-compat.js"></script>
 <script src="vendor/firebase-auth-compat.js"></script>
 <script src="vendor/firebase-database-compat.js"></script>
-<script src="admin.js?v=3"></script>
+<script src="admin.js?v=4"></script>
 </body>
 </html>

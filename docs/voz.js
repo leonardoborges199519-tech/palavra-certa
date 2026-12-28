@@ -11,7 +11,9 @@ const Voz = (() => {
     let v = STUN;
     try {
       const c = (await firebase.database().ref("config/turn").once("value")).val();
-      if (c && c.app && c.chave) {
+      if (c && c.u && c.p) {
+        v = STUN.concat([{ urls: c.urls || ["turn:global.relay.metered.ca:80", "turn:global.relay.metered.ca:80?transport=tcp", "turn:global.relay.metered.ca:443", "turns:global.relay.metered.ca:443?transport=tcp"], username: c.u, credential: c.p }]);
+      } else if (c && c.app && c.chave) {
         const r = await fetch("https://" + encodeURIComponent(c.app) + ".metered.live/api/v1/turn/credentials?apiKey=" + encodeURIComponent(c.chave));
         const lista = r.ok ? await r.json() : null;
         if (Array.isArray(lista) && lista.length) v = STUN.concat(lista);

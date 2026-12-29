@@ -93,10 +93,34 @@ const Voz = (() => {
     return p;
   }
 
+  // Economia de dados: voz em qualidade de chamada (até 20 kbps) e sem enviar nada no silêncio (DTX).
+  // Cada lado pede isso ao outro no próprio SDP; assim gasta bem menos do servidor de repasse.
+  function economizar(sdp) {
+    const m = sdp.match(/a=rtpmap:(\d+) opus\/48000/i);
+    if (!m) return sdp;
+    const pt = m[1], extra = "maxaveragebitrate=20000;usedtx=1;stereo=0;useinbandfec=1";
+    const re = new RegExp("a=fmtp:" + pt + " ([^\\r\\n]*)");
+    if (re.test(sdp)) {
+      return sdp.replace(re, (lin, params) => {
+        const limpos = params.split(";").filter(x => x && !/^(maxaveragebitrate|usedtx|stereo|useinbandfec)=/.test(x.trim()));
+        return "a=fmtp:" + pt + " " + limpos.concat(extra.split(";")).join(";");
+      });
+    }
+    return sdp.replace(m[0], m[0] + "\r\na=fmtp:" + pt + " " + extra);
+  }
+  function limitarEnvio(pc) {
+    pc.getSenders().forEach(sn => {
+      if (!sn.track || sn.track.kind !== "audio") return;
+      try { const pr = sn.getParameters(); pr.encodings = pr.encodings && pr.encodings.length ? pr.encodings : [{}]; pr.encodings[0].maxBitrate = 24000; sn.setParameters(pr).catch(() => {}); } catch (e) {}
+    });
+  }
+
   async function chamar(id) {
     const p = criarPc(id);
     const of = await p.pc.createOffer();
+    of.sdp = economizar(of.sdp);
     await p.pc.setLocalDescription(of);
+    limitarEnvio(p.pc);
     enviar(id, { tipo: "offer", sdp: of.sdp });
   }
 
@@ -110,7 +134,9 @@ const Voz = (() => {
       p = criarPc(m.de);
       await p.pc.setRemoteDescription({ type: "offer", sdp: m.sdp });
       const an = await p.pc.createAnswer();
+      an.sdp = economizar(an.sdp);
       await p.pc.setLocalDescription(an);
+      limitarEnvio(p.pc);
       enviar(m.de, { tipo: "answer", sdp: an.sdp });
       soltarFila(p);
     } else if (m.tipo === "answer" && p) {

@@ -91,12 +91,13 @@
   async function carregarTurn() {
     const r = await ler("config/turn").catch(() => null);
     $("tUser").value = ""; $("tSenha").value = "";
-    $("turnNota").textContent = r && r.u && r.p ? "Configurado desde " + hora(r.t) + ". Para trocar, preencha de novo." : "Ainda não configurado: a voz só funciona quando os jogadores estão na mesma rede.";
+    $("tCf").value = r && r.cf ? r.cf : "";
+    $("turnNota").textContent = r && r.cf ? "Usando a Cloudflare desde " + hora(r.tcf) + (r.chave || r.u ? " (Metered de reserva)." : ".") : (r && (r.u || r.chave) ? "Usando a Metered desde " + hora(r.t) + "." : "Ainda não configurado: a voz só funciona quando os jogadores estão na mesma rede.");
   }
   // testa de verdade: tenta pegar um endereço de repasse no servidor TURN com esse usuário e senha
-  function testarTurn(u, p) {
+  function testarTurn(u, p, urls) {
     return new Promise(res => {
-      let pc; try { pc = new RTCPeerConnection({ iceServers: [{ urls: TURN_URLS, username: u, credential: p }], iceTransportPolicy: "relay" }); } catch (e) { return res(false); }
+      let pc; try { pc = new RTCPeerConnection({ iceServers: [{ urls: urls || TURN_URLS, username: u, credential: p }], iceTransportPolicy: "relay" }); } catch (e) { return res(false); }
       const fim = ok => { try { pc.close(); } catch (e) {} res(ok); };
       const tempo = setTimeout(() => fim(false), 9000);
       pc.onicecandidate = e => { if (e.candidate && / relay /.test(e.candidate.candidate)) { clearTimeout(tempo); fim(true); } };
@@ -104,6 +105,21 @@
       pc.createOffer().then(o => pc.setLocalDescription(o)).catch(() => fim(false));
     });
   }
+  $("bCf").addEventListener("click", async () => {
+    const cf = $("tCf").value.trim();
+    if (!/^https:\/\/[a-z0-9.-]+\.workers\.dev(\/.*)?$/i.test(cf)) return ($("turnNota").textContent = "Cole o endereço do Worker (termina em .workers.dev).");
+    $("turnNota").textContent = "Testando a Cloudflare…";
+    try {
+      const r = await fetch(cf, { cache: "no-store" });
+      const j = r.ok ? await r.json() : null;
+      const turn = j && Array.isArray(j.iceServers) ? j.iceServers.find(x => x.username) : null;
+      if (!turn) return ($("turnNota").textContent = "O Worker não devolveu credenciais (" + (j && j.erro ? j.erro : "erro " + r.status) + "). Confira as chaves no Worker.");
+      const ok = await testarTurn(turn.username, turn.credential, [].concat(turn.urls));
+      if (!ok) return ($("turnNota").textContent = "O Worker respondeu, mas o servidor não conectou. Tente de novo em 1 minuto.");
+      await db.ref("config/turn").update({ cf, tcf: Date.now() });
+      $("turnNota").textContent = "Pronto! Cloudflare testada e salva. A voz usa ela a partir de agora (a Metered fica de reserva).";
+    } catch (e) { $("turnNota").textContent = "Não deu para testar: confira o endereço do Worker."; }
+  });
   $("bTurn").addEventListener("click", async () => {
     const u = $("tUser").value.trim(), p = $("tSenha").value.trim();
     if (u.length < 4 || p.length < 4) return ($("turnNota").textContent = "Cole o Username e o Password da credencial.");

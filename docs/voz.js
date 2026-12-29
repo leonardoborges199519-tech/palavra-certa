@@ -11,6 +11,11 @@ const Voz = (() => {
     let v = STUN;
     try {
       const c = (await firebase.database().ref("config/turn").once("value")).val();
+      if (c && c.cf) { // Cloudflare (preferido): o Worker devolve credenciais temporárias
+        const r = await fetch(c.cf, { cache: "no-store" });
+        const j = r.ok ? await r.json() : null;
+        if (j && Array.isArray(j.iceServers) && j.iceServers.length) { iceCache = { t: Date.now(), v: j.iceServers }; return j.iceServers; }
+      }
       if (c && c.u && c.p) {
         v = STUN.concat([{ urls: c.urls || ["turn:global.relay.metered.ca:80", "turn:global.relay.metered.ca:80?transport=tcp", "turn:global.relay.metered.ca:443", "turns:global.relay.metered.ca:443?transport=tcp"], username: c.u, credential: c.p }]);
       } else if (c && c.app && c.chave) {

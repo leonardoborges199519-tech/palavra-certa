@@ -889,7 +889,7 @@ function abrirAjuda() {
   <p>Os acentos são preenchidos sozinhos e não contam nas dicas. Ç vale como C. Você pode clicar num quadrado para escrever nele, ou usar as setas.</p>
   <h3>Modos</h3>
   <p><b>Solo</b>: 6 tentativas. <b>Dueto</b>: 2 palavras, 7 tentativas. <b>Quarteto</b>: 4 palavras, 9 tentativas. No teclado, cada tecla se divide em partes, uma para cada palavra.</p>
-  <p><b>Online</b>: todos da sala buscam a mesma palavra. Salas de 2 a 4 pessoas. Quem acertar primeiro ganha o ponto; num duelo de 2, quem gastar as 6 tentativas dá o ponto ao oponente. Mande reações com os emojis e use o fone 🎧 e o microfone 🎙️ para conversar por voz com a sala. Quem criou a sala (⭐) pode remover jogadores, e o 🚪 sai da sala. Vence quem fizer 3 pontos primeiro, então a partida pode acabar antes da 5ª rodada. No fim dá para pedir revanche. A lupa revela uma letra por rodada.</p>
+  <p><b>Online</b>: todos da sala buscam a mesma palavra. Salas de 2 a 4 pessoas. Quem acertar primeiro ganha o ponto; num duelo de 2, quem gastar as 6 tentativas dá o ponto ao oponente. Com 3 ou 4, se todos errarem, o ponto é de quem chegou mais perto. Quem fizer 3 pontos vence a partida e ganha um 🏆 no placar da sala. Mande reações com os emojis e use o fone 🎧 e o microfone 🎙️ para conversar por voz com a sala. Quem criou a sala (⭐) pode remover jogadores, e o 🚪 sai da sala. Vence quem fizer 3 pontos primeiro, então a partida pode acabar antes da 5ª rodada. No fim dá para pedir revanche. A lupa revela uma letra por rodada.</p>
   <p><b>Contra o relógio</b>: 2 minutos para acertar o máximo de palavras. Acertou ou errou, vem outra na hora.</p>
   <p><b>Ranking</b>: as palavras do dia e o Contra o relógio entram no ranking do dia (no troféu). Ganha quem acerta em menos tentativas; no empate, quem foi mais rápido. Os 3 primeiros de cada dia ganham medalha 🥇🥈🥉, que chega no dia seguinte.</p>
   <p><b>Semana</b>: as palavras do dia também somam pontos no ranking da semana (de segunda a domingo). Quanto menos tentativas, mais pontos. Jogar todo dia faz diferença.</p>
@@ -956,7 +956,7 @@ function abrirConfig() {
   <h3>Conta</h3><div id="contaArea"></div>
   <h3>Sincronizar por código (sem conta)</h3><div id="syncArea"></div>
   <div class="col"><button class="bt s" id="bZerar">Zerar estatísticas</button></div>
-  <p class="cd" style="margin-top:14px">Palavra Certa · versão 2.9.1 · <a href="#" id="cfgPix">💚 Apoiar com Pix</a><br>© 2026 Leonardo Borges · Todos os direitos reservados<br><small>Lista de palavras derivada de <a href="https://github.com/pythonprobr/palavras" target="_blank" rel="noopener">pythonprobr/palavras</a> (MPL-2.0), do corretor do LibreOffice. <a href="https://github.com/leonardoborges199519-tech/palavra-certa#cr%C3%A9ditos" target="_blank" rel="noopener">Créditos</a> · <a href="${SITE}sobre.html" target="_blank" rel="noopener">Sobre</a> · <a href="${SITE}privacidade.html" target="_blank" rel="noopener">Privacidade</a></small></p>`);
+  <p class="cd" style="margin-top:14px">Palavra Certa · versão 2.9.2 · <a href="#" id="cfgPix">💚 Apoiar com Pix</a><br>© 2026 Leonardo Borges · Todos os direitos reservados<br><small>Lista de palavras derivada de <a href="https://github.com/pythonprobr/palavras" target="_blank" rel="noopener">pythonprobr/palavras</a> (MPL-2.0), do corretor do LibreOffice. <a href="https://github.com/leonardoborges199519-tech/palavra-certa#cr%C3%A9ditos" target="_blank" rel="noopener">Créditos</a> · <a href="${SITE}sobre.html" target="_blank" rel="noopener">Sobre</a> · <a href="${SITE}privacidade.html" target="_blank" rel="noopener">Privacidade</a></small></p>`);
   Conta.painel($("contaArea"));
   Sync.painel($("syncArea"));
   $("cfgPix").addEventListener("click", e => { e.preventDefault(); Pix.abrir(); });
@@ -2198,32 +2198,65 @@ const Duelo = (() => {
 
   // Quem ganhou a rodada r?
   // Duelo (2 pessoas): o primeiro acontecimento decide. Acertou → ponto dele; esgotou → ponto do outro.
-  // 3 ou 4 pessoas: ganha quem acertar primeiro; quem esgota fica de fora; se todos esgotarem, ninguém pontua.
+  // 3 ou 4 pessoas: ganha quem acertar primeiro; quem esgota espera os outros. Se todos esgotarem,
+  // o ponto vai para quem chegou mais perto (empate total: ninguém pontua).
   function decidir(r) {
     const ev = [];
     for (const j of jogadores) { const x = j.res && j.res["r" + r]; if (x) ev.push({ id: j.id, r: x.r, t: x.t }); }
     if (!ev.length) return null;
     const g = ev.filter(e => e.r === "g").sort((a, b) => a.t - b.t)[0];
     const p = ev.filter(e => e.r === "p").sort((a, b) => a.t - b.t)[0];
-    const naRodada = jogadores.filter(j => j.rodada === r || (j.res && j.res["r" + r]));
+    const naRodada = jogadores.filter(j => j.rodada >= r || (j.res && j.res["r" + r]));
     if (naRodada.length <= 2) {
       if (g && (!p || g.t <= p.t)) return { ganhadores: [g.id], motivo: "acertou", quem: g.id };
       if (naRodada.length < 2) return { ganhadores: [], motivo: "esgotou", quem: p.id };
       return { ganhadores: naRodada.filter(j => j.id !== p.id).map(j => j.id), motivo: "esgotou", quem: p.id };
     }
     if (g) return { ganhadores: [g.id], motivo: "acertou", quem: g.id };
-    if (naRodada.every(j => j.res && j.res["r" + r])) return { ganhadores: [], motivo: "todos", quem: null };
+    if (naRodada.every(j => j.res && j.res["r" + r])) {
+      const perto = maisPerto(naRodada, r);
+      return perto ? { ganhadores: [perto], motivo: "perto", quem: perto } : { ganhadores: [], motivo: "todos", quem: null };
+    }
     return null;
+  }
+  // melhor palpite de cada um: mais letras certas (verdes), depois mais amarelas, depois quem conseguiu em menos tentativas
+  function maisPerto(lista, r) {
+    const notas = lista.filter(j => j.rodada === r).map(j => {
+      const linhas = (j.cores || "").split(",").filter(Boolean);
+      const n = linhas.map((l, i) => l.split("c").length * 1000 + l.split("p").length * 10 - i);
+      return { id: j.id, n: Math.max(0, ...n) };
+    }).sort((a, b) => b.n - a.n);
+    if (!notas.length || !notas[0].n || (notas[1] && notas[1].n === notas[0].n)) return null;
+    return notas[0].id;
   }
 
   function pontos() {
     const pts = {}; jogadores.forEach(j => pts[j.id] = 0);
-    for (let r = (sala && sala.inicio) || 1; r <= (sala ? sala.rodada : 0); r++) { const d = decidir(r); if (d) d.ganhadores.forEach(id => { if (id in pts) pts[id]++; }); }
+    for (let r = (sala && sala.inicio) || 1; r <= (sala ? sala.rodada : 0); r++) {
+      // rodada que já passou: vale o resultado gravado na sala (não muda se alguém sair)
+      const g = r < sala.rodada && sala.hist && sala.hist["r" + r];
+      if (g) { if (g in pts) pts[g]++; continue; }
+      const d = decidir(r); if (d) d.ganhadores.forEach(id => { if (id in pts) pts[id]++; });
+    }
     return pts;
   }
   function campeao() {
     const pts = pontos(), meta = (sala && sala.meta) || 3;
     return Object.keys(pts).find(id => pts[id] >= meta) || null;
+  }
+
+  // partidas vencidas nesta sala (continuam valendo na revanche)
+  function vitorias() {
+    const v = Object.assign({}, sala && sala.vit), c = sala && campeao();
+    if (c) v[c] = (v[c] || 0) + 1;
+    return v;
+  }
+  // grava quem ganhou a rodada atual e começa a próxima (nova = revanche)
+  function avancar(nova) {
+    const r = sala.rodada, d = decidir(r);
+    const m = { rodada: r + 1, seed: Math.floor(Math.random() * 1e9), ["hist/r" + r]: (d && d.ganhadores[0]) || "-" };
+    if (nova) { m.inicio = r + 1; m.vit = vitorias(); }
+    return con.sala(m);
   }
 
   // modo live: o código aparece como •••• (o botão de copiar continua copiando o código de verdade)
@@ -2305,10 +2338,10 @@ const Duelo = (() => {
       return `<span class="opo" aria-label="Progresso de ${esc(j.nome)}">${h}</span>`;
     };
     // cartão: avatar + nome (só o nome é cortado se for comprido), selos numa linha pequena, pontos e o progresso
-    const dono = donoAtual(), souDono = dono === meuId;
+    const dono = donoAtual(), souDono = dono === meuId, vit = vitorias();
     const cards = ord.map(j => {
       const selos = [j.id === dono ? "⭐" : "", j.criador ? "👑" : "", j.med && j.med[0] ? "🥇" + j.med[0] : ""].filter(Boolean).join(" ");
-      return `<div class="pl jg ${j.id === meuId ? "eu" : ""}${typeof Voz !== "undefined" && Voz.naVoz(j.id) ? (Voz.mudoDe(j.id) ? " voz mudo" : " voz") : ""}" data-id="${esc(j.id)}" title="${esc(j.nome || "Jogador")}"><span class="n">${j.av ? esc(String(j.av).slice(0, 4)) + " " : ""}${esc(j.id === meuId ? "Você" : (j.nome || "Jogador"))}</span>${selos ? `<span class="bdg">${selos}</span>` : ""}<span class="p">${pts[j.id] || 0}</span>${mini(j)}${souDono && j.id !== meuId ? `<button class="kick" data-kick="${esc(j.id)}" title="Remover da sala" aria-label="Remover ${esc(j.nome || "Jogador")} da sala">✕</button>` : ""}</div>`;
+      return `<div class="pl jg ${j.id === meuId ? "eu" : ""}${typeof Voz !== "undefined" && Voz.naVoz(j.id) ? (Voz.mudoDe(j.id) ? " voz mudo" : " voz") : ""}" data-id="${esc(j.id)}" title="${esc(j.nome || "Jogador")}"><span class="n">${j.av ? esc(String(j.av).slice(0, 4)) + " " : ""}${esc(j.id === meuId ? "Você" : (j.nome || "Jogador"))}</span>${selos ? `<span class="bdg">${selos}</span>` : ""}${vit[j.id] ? `<span class="vit" title="Partidas vencidas nesta sala">🏆${vit[j.id]}</span>` : ""}<span class="p">${pts[j.id] || 0}</span>${mini(j)}${souDono && j.id !== meuId ? `<button class="kick" data-kick="${esc(j.id)}" title="Remover da sala" aria-label="Remover ${esc(j.nome || "Jogador")} da sala">✕</button>` : ""}</div>`;
     }).join("");
     const usada = !!G.dica;
     // tudo compacto para sobrar altura para o tabuleiro no celular
@@ -2382,7 +2415,8 @@ const Duelo = (() => {
     const ganhei = d.ganhadores.includes(meuId);
     let titulo, msg;
     if (d.motivo === "acertou") { titulo = ganhei ? "Vitória! 🏆" : "Derrota"; msg = ganhei ? "Você acertou primeiro." : nomeDe(d.quem) + " acertou primeiro."; }
-    else if (d.motivo === "todos") { titulo = "Ninguém acertou"; msg = "Todo mundo gastou as 6 tentativas."; }
+    else if (d.motivo === "perto") { titulo = ganhei ? "Ponto seu!" : "Ponto de " + esc(nomeDe(d.quem)); msg = "Ninguém acertou, mas " + (ganhei ? "você" : nomeDe(d.quem)) + " chegou mais perto."; }
+    else if (d.motivo === "todos") { titulo = "Ninguém acertou"; msg = "Todo mundo gastou as 6 tentativas e empatou."; }
     else { titulo = ganhei ? "Ponto seu!" : (d.ganhadores.length ? "Ponto do oponente" : "Ninguém acertou"); msg = d.quem === meuId ? "Você gastou as 6 tentativas." : nomeDe(d.quem) + " gastou as 6 tentativas."; }
     G.fim = true; desenharAtual(); desenharPlacar();
     const camp = campeao();
@@ -2395,10 +2429,11 @@ const Duelo = (() => {
         const placarTxt = jogadores.map(j => `${esc(j.id === meuId ? "Você" : (j.nome || "Jogador"))} ${pts[j.id] || 0}`).join(" × ");
         abrirDlg(`<h2 id="dlgT">${souEu ? "Você é o campeão! 🏆" : esc(nomeDe(camp)) + " venceu a partida"}</h2><p class="cd">${esc(msg)} A palavra era</p><div class="palavras"><span class="${ganhei ? "ok" : "no"}">${esc(comAcento(G.alvos[0]))}</span></div>
         <p class="cd" style="font-size:18px;font-weight:700;color:var(--ink)">${placarTxt}</p>
+        <p class="cd">🏆 Partidas vencidas: <b>${jogadores.map(j => `${esc(j.id === meuId ? "Você" : (j.nome || "Jogador"))} ${vitorias()[j.id] || 0}`).join(" × ")}</b></p>
         <div class="col"><button class="bt" id="bProx">Revanche</button><button class="bt s" id="bSair">Sair da sala</button></div>`);
         $("bProx").addEventListener("click", () => {
           if (sala.rodada !== G.rodada) return;
-          con.sala({ rodada: sala.rodada + 1, inicio: sala.rodada + 1, seed: Math.floor(Math.random() * 1e9) }).catch(() => aviso("Falha ao começar a revanche"));
+          avancar(true).catch(() => aviso("Falha ao começar a revanche"));
         });
         $("bSair").addEventListener("click", () => { fecharDlg(); voltarMenu(); });
         return;
@@ -2408,7 +2443,7 @@ const Duelo = (() => {
       <div class="col"><button class="bt" id="bProx">Próxima rodada</button><button class="bt s" id="bSair">Sair da sala</button></div>`);
       $("bProx").addEventListener("click", () => {
         if (sala.rodada !== G.rodada) return;
-        con.sala({ rodada: sala.rodada + 1, seed: Math.floor(Math.random() * 1e9) }).catch(() => aviso("Falha ao iniciar a rodada"));
+        avancar(false).catch(() => aviso("Falha ao iniciar a rodada"));
       });
       $("bSair").addEventListener("click", () => { fecharDlg(); voltarMenu(); });
     }, animando ? 1700 : 300);

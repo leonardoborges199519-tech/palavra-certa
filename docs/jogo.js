@@ -364,6 +364,7 @@ function tela(nome) {
   $("bVoltar").hidden = nome === "menu";
   $("bAjuda").hidden = nome !== "menu" && nome !== "jogo";
   if (nome === "menu") { $("sub").textContent = "criado por Leonardo Borges"; atualizarMenu(); }
+  if (typeof atualizarFimBar === "function" && $("fimBar")) atualizarFimBar();
 }
 
 function atualizarMenu() {
@@ -420,6 +421,7 @@ function novoJogo(modo, tipo, alvos, salvo) {
   montarTabuleiro();
   montarTeclado();
   tela("jogo");
+  atualizarFimBar();
   $("placar").hidden = !(tipo === "online" || tipo === "relogio");
   if (tipo === "relogio") Relogio.desenhar();
   for (let r = 0; r < G.chutes.length; r++) pintarLinha(r, false);
@@ -689,6 +691,7 @@ document.addEventListener("keydown", e => {
     return;
   }
   if ($("jogo").hidden || document.activeElement && document.activeElement.tagName === "INPUT") return;
+  if (e.key === "Enter" && !$("fimBar").hidden && !$("fbProx").hidden) { e.preventDefault(); $("fbProx").click(); return; }
   if (e.key === "Enter") { e.preventDefault(); tecla("ENTER"); }
   else if (e.key === "Backspace") { e.preventDefault(); tecla("⌫"); }
   else if (e.key === "ArrowLeft") tecla("←");
@@ -844,8 +847,35 @@ function htmlStats(modo, destaque) {
 
 // ================== Diálogos ==================
 let timerCd = null;
-function abrirDlg(html) { $("dlgC").innerHTML = html; $("ov").hidden = false; const f = $("dlgC").querySelector("input"); if (f) f.focus(); }
-function fecharDlg() { $("ov").hidden = true; clearInterval(timerCd); }
+// Janelas: o botão "voltar" do celular (e do navegador) fecha a janela aberta em vez de sair do jogo
+let dlgHist = false, ignorarPop = 0;
+function abrirDlg(html) {
+  $("dlgC").innerHTML = html; $("ov").hidden = false; $("dlgC").parentElement.scrollTop = 0;
+  const f = $("dlgC").querySelector("input"); if (f) f.focus();
+  if (!dlgHist) { try { history.pushState({ pcDlg: 1 }, ""); dlgHist = true; } catch (e) {} }
+  atualizarFimBar();
+}
+function fecharDlg() {
+  $("ov").hidden = true; clearInterval(timerCd);
+  if (dlgHist) { dlgHist = false; ignorarPop++; try { history.back(); } catch (e) { ignorarPop--; } }
+  atualizarFimBar();
+}
+window.addEventListener("popstate", () => {
+  if (ignorarPop > 0) { ignorarPop--; return; }
+  if (dlgHist) { dlgHist = false; if (!$("ov").hidden) { $("ov").hidden = true; clearInterval(timerCd); atualizarFimBar(); } }
+});
+// Barra de fim de partida: se a pessoa fechar a janela do resultado, ainda consegue ir para a próxima
+function atualizarFimBar() {
+  const b = $("fimBar"); if (!b) return;
+  const mostrar = !!(G && G.fim && $("ov").hidden && !$("jogo").hidden && ["livre", "dia", "camp"].includes(G.tipo));
+  b.hidden = !mostrar;
+  if (mostrar) { $("fbProx").hidden = G.tipo === "camp"; $("fbProx").textContent = G.tipo === "dia" ? "Continuar jogando ▶" : "Próxima palavra ▶"; }
+}
+$("fbVer").addEventListener("click", () => { if (G && G.fim) fimDeJogo(false); });
+$("fbProx").addEventListener("click", async () => {
+  if (!G || !G.fim || animando) return;
+  const m = G.modo; $("fimBar").hidden = true; animando = true; await sumirTabuleiro(); animando = false; jogar(m, "livre");
+});
 $("bFechar").addEventListener("click", fecharDlg);
 $("ov").addEventListener("click", e => { if (e.target === $("ov")) fecharDlg(); });
 
@@ -859,7 +889,7 @@ function abrirAjuda() {
   <p>Os acentos são preenchidos sozinhos e não contam nas dicas. Ç vale como C. Você pode clicar num quadrado para escrever nele, ou usar as setas.</p>
   <h3>Modos</h3>
   <p><b>Solo</b>: 6 tentativas. <b>Dueto</b>: 2 palavras, 7 tentativas. <b>Quarteto</b>: 4 palavras, 9 tentativas. No teclado, cada tecla se divide em partes, uma para cada palavra.</p>
-  <p><b>Online</b>: todos da sala buscam a mesma palavra. Salas de 2 a 4 pessoas. Quem acertar primeiro ganha o ponto; num duelo de 2, quem gastar as 6 tentativas dá o ponto ao oponente. Mande reações com os emojis e use o fone 🎧 e o microfone 🎙️ para conversar por voz com a sala. Vence quem fizer 3 pontos primeiro, então a partida pode acabar antes da 5ª rodada. No fim dá para pedir revanche. A lupa revela uma letra por rodada.</p>
+  <p><b>Online</b>: todos da sala buscam a mesma palavra. Salas de 2 a 4 pessoas. Quem acertar primeiro ganha o ponto; num duelo de 2, quem gastar as 6 tentativas dá o ponto ao oponente. Mande reações com os emojis e use o fone 🎧 e o microfone 🎙️ para conversar por voz com a sala. Quem criou a sala (⭐) pode remover jogadores, e o 🚪 sai da sala. Vence quem fizer 3 pontos primeiro, então a partida pode acabar antes da 5ª rodada. No fim dá para pedir revanche. A lupa revela uma letra por rodada.</p>
   <p><b>Contra o relógio</b>: 2 minutos para acertar o máximo de palavras. Acertou ou errou, vem outra na hora.</p>
   <p><b>Ranking</b>: as palavras do dia e o Contra o relógio entram no ranking do dia (no troféu). Ganha quem acerta em menos tentativas; no empate, quem foi mais rápido. Os 3 primeiros de cada dia ganham medalha 🥇🥈🥉, que chega no dia seguinte.</p>
   <p><b>Semana</b>: as palavras do dia também somam pontos no ranking da semana (de segunda a domingo). Quanto menos tentativas, mais pontos. Jogar todo dia faz diferença.</p>
@@ -926,7 +956,7 @@ function abrirConfig() {
   <h3>Conta</h3><div id="contaArea"></div>
   <h3>Sincronizar por código (sem conta)</h3><div id="syncArea"></div>
   <div class="col"><button class="bt s" id="bZerar">Zerar estatísticas</button></div>
-  <p class="cd" style="margin-top:14px">Palavra Certa · versão 2.9.0 · <a href="#" id="cfgPix">💚 Apoiar com Pix</a><br>© 2026 Leonardo Borges · Todos os direitos reservados<br><small>Lista de palavras derivada de <a href="https://github.com/pythonprobr/palavras" target="_blank" rel="noopener">pythonprobr/palavras</a> (MPL-2.0), do corretor do LibreOffice. <a href="https://github.com/leonardoborges199519-tech/palavra-certa#cr%C3%A9ditos" target="_blank" rel="noopener">Créditos</a> · <a href="${SITE}sobre.html" target="_blank" rel="noopener">Sobre</a> · <a href="${SITE}privacidade.html" target="_blank" rel="noopener">Privacidade</a></small></p>`);
+  <p class="cd" style="margin-top:14px">Palavra Certa · versão 2.9.1 · <a href="#" id="cfgPix">💚 Apoiar com Pix</a><br>© 2026 Leonardo Borges · Todos os direitos reservados<br><small>Lista de palavras derivada de <a href="https://github.com/pythonprobr/palavras" target="_blank" rel="noopener">pythonprobr/palavras</a> (MPL-2.0), do corretor do LibreOffice. <a href="https://github.com/leonardoborges199519-tech/palavra-certa#cr%C3%A9ditos" target="_blank" rel="noopener">Créditos</a> · <a href="${SITE}sobre.html" target="_blank" rel="noopener">Sobre</a> · <a href="${SITE}privacidade.html" target="_blank" rel="noopener">Privacidade</a></small></p>`);
   Conta.painel($("contaArea"));
   Sync.painel($("syncArea"));
   $("cfgPix").addEventListener("click", e => { e.preventDefault(); Pix.abrir(); });
@@ -2075,7 +2105,16 @@ async function avisarPalavra(p, modo) {
 
 // ================== Duelo online ==================
 const Duelo = (() => {
-  let srv = null, con = null, cod = "", sala = null, jogadores = [], rodadaVista = 0, fimMostrado = 0, meusRes = {};
+  let srv = null, con = null, cod = "", sala = null, jogadores = [], todos = [], rodadaVista = 0, fimMostrado = 0, meusRes = {}, minhaEntrada = 0;
+  // só conta quem deu sinal de vida nos últimos 2,5 minutos (o jogo avisa a cada 1 minuto)
+  const VIVO = 150e3;
+  const filtrarVivos = () => { jogadores = todos.filter(j => j.id === meuId || Date.now() - (j.visto || 0) < VIVO); };
+  // dono da sala: quem criou; se ele saiu, passa para quem entrou primeiro entre os que estão lá
+  function donoAtual() {
+    if (sala && sala.dono && jogadores.some(j => j.id === sala.dono)) return sala.dono;
+    const ord = jogadores.slice().sort((a, b) => ((a.entrou || 9e15) - (b.entrou || 9e15)) || (a.id < b.id ? -1 : 1));
+    return ord.length ? ord[0].id : null;
+  }
   const meuId = MEU_ID;
   const nota = t => { $("lobbyNota").textContent = t; };
   const codigoNovo = () => Array.from({ length: 4 }, () => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[Math.floor(Math.random() * 32)]).join("");
@@ -2092,7 +2131,7 @@ const Duelo = (() => {
     if (!await pegarServidor()) return;
     guardar.salvar("nome", meuNome());
     const c = codigoNovo();
-    try { await srv.criar(c, { seed: Math.floor(Math.random() * 1e9), rodada: 1, inicio: 1, meta: 3, criado: Date.now() }); }
+    try { await srv.criar(c, { seed: Math.floor(Math.random() * 1e9), rodada: 1, inicio: 1, meta: 3, criado: Date.now(), dono: meuId }); }
     catch (e) { return nota(srv.nome === "claude" ? "Sem permissão para criar sala. Peça ao dono da página acesso para interagir." : "Não foi possível criar a sala."); }
     entrarNa(c);
   }
@@ -2113,12 +2152,12 @@ const Duelo = (() => {
   }
 
   async function entrarNa(c) {
-    cod = c; sala = null; jogadores = []; rodadaVista = 0; fimMostrado = 0; meusRes = {};
-    try { con = await srv.conectar(cod, meuId, s => { sala = s; aoMudar(); }, j => { jogadores = j; aoMudar(); }); }
+    cod = c; sala = null; jogadores = []; todos = []; rodadaVista = 0; fimMostrado = 0; meusRes = {}; minhaEntrada = Date.now();
+    try { con = await srv.conectar(cod, meuId, s => { sala = s; aoMudar(); }, j => { todos = j; filtrarVivos(); aoMudar(); }); }
     catch (e) { return nota("Não foi possível entrar na sala."); }
     nota("");
     publicar(); // a primeira atualização pode chegar antes da conexão terminar
-    clearInterval(batida); batida = setInterval(publicar, 60e3); // avisa que continua na sala
+    clearInterval(batida); batida = setInterval(() => { publicar(); filtrarVivos(); aoMudar(); }, 60e3); // avisa que continua na sala e tira quem sumiu
   }
   let batida = null, minhaReacao = null, ultimaReacao = 0;
   const reacoesVistas = {};
@@ -2127,6 +2166,11 @@ const Duelo = (() => {
 
   function aoMudar() {
     if (!sala) return;
+    if (sala.expulsos && sala.expulsos[meuId]) {
+      sair(); fecharDlg(); G = null; tela("lobby");
+      nota("Você foi removido da sala pelo dono.");
+      return;
+    }
     if (sala.rodada !== rodadaVista) {
       rodadaVista = sala.rodada;
       const eu = jogadores.find(j => j.id === meuId);
@@ -2144,7 +2188,7 @@ const Duelo = (() => {
 
   function publicar() {
     if (!con || !G || G.tipo !== "online") return;
-    const eu = { nome: guardar.ler("nome", "Jogador"), rodada: G.rodada, cores: G.cores.join(","), res: meusRes, visto: Date.now(), reacao: minhaReacao };
+    const eu = { nome: guardar.ler("nome", "Jogador"), rodada: G.rodada, cores: G.cores.join(","), res: meusRes, visto: Date.now(), reacao: minhaReacao, entrou: minhaEntrada };
     if (Conta.ehAdmin()) eu.criador = true;
     const med = contarMedalhas(); if (med.some(Boolean)) eu.med = med;
     if (Visual.avatar()) eu.av = Visual.avatar();
@@ -2229,6 +2273,26 @@ const Duelo = (() => {
     vozOcupada = false; desenharPlacar();
   }
 
+  function confirmarSaida() {
+    abrirDlg(`<h2 id="dlgT">Sair da sala?</h2><p class="cd">Você sai da sala ${esc(codTela())} e volta para o menu. Dá para entrar de novo com o código.</p>
+      <div class="col"><button class="bt" id="bSimSair">Sair da sala</button><button class="bt s" id="bNaoSair">Continuar jogando</button></div>`);
+    $("bSimSair").addEventListener("click", () => { fecharDlg(); voltarMenu(); aviso("Você saiu da sala", 1500); });
+    $("bNaoSair").addEventListener("click", fecharDlg);
+  }
+  function confirmarExpulsao(id) {
+    const j = jogadores.find(x => x.id === id); if (!j) return;
+    const nome = esc(j.nome || "Jogador");
+    abrirDlg(`<h2 id="dlgT">Remover ${nome}?</h2><p class="cd">${nome} sai da sala e não consegue mais entrar nela.</p>
+      <div class="col"><button class="bt" id="bSimKick">Remover da sala</button><button class="bt s" id="bNaoKick">Cancelar</button></div>`);
+    $("bSimKick").addEventListener("click", async () => {
+      fecharDlg();
+      if (donoAtual() !== meuId || !con) return;
+      try { await con.sala({ ["expulsos/" + id]: true }); if (con.remover) await con.remover(id); aviso(nome.replace(/&[^;]+;/g, "") + " foi removido da sala", 1800); }
+      catch (e) { aviso("Não deu para remover agora", 1800); }
+    });
+    $("bNaoKick").addEventListener("click", fecharDlg);
+  }
+
   function desenharPlacar() {
     if (!G || G.tipo !== "online") return;
     const pts = pontos();
@@ -2241,17 +2305,20 @@ const Duelo = (() => {
       return `<span class="opo" aria-label="Progresso de ${esc(j.nome)}">${h}</span>`;
     };
     // cartão: avatar + nome (só o nome é cortado se for comprido), selos numa linha pequena, pontos e o progresso
+    const dono = donoAtual(), souDono = dono === meuId;
     const cards = ord.map(j => {
-      const selos = [j.criador ? "👑" : "", j.med && j.med[0] ? "🥇" + j.med[0] : ""].filter(Boolean).join(" ");
-      return `<div class="pl jg ${j.id === meuId ? "eu" : ""}${typeof Voz !== "undefined" && Voz.naVoz(j.id) ? (Voz.mudoDe(j.id) ? " voz mudo" : " voz") : ""}" data-id="${esc(j.id)}" title="${esc(j.nome || "Jogador")}"><span class="n">${j.av ? esc(String(j.av).slice(0, 4)) + " " : ""}${esc(j.id === meuId ? "Você" : (j.nome || "Jogador"))}</span>${selos ? `<span class="bdg">${selos}</span>` : ""}<span class="p">${pts[j.id] || 0}</span>${mini(j)}</div>`;
+      const selos = [j.id === dono ? "⭐" : "", j.criador ? "👑" : "", j.med && j.med[0] ? "🥇" + j.med[0] : ""].filter(Boolean).join(" ");
+      return `<div class="pl jg ${j.id === meuId ? "eu" : ""}${typeof Voz !== "undefined" && Voz.naVoz(j.id) ? (Voz.mudoDe(j.id) ? " voz mudo" : " voz") : ""}" data-id="${esc(j.id)}" title="${esc(j.nome || "Jogador")}"><span class="n">${j.av ? esc(String(j.av).slice(0, 4)) + " " : ""}${esc(j.id === meuId ? "Você" : (j.nome || "Jogador"))}</span>${selos ? `<span class="bdg">${selos}</span>` : ""}<span class="p">${pts[j.id] || 0}</span>${mini(j)}${souDono && j.id !== meuId ? `<button class="kick" data-kick="${esc(j.id)}" title="Remover da sala" aria-label="Remover ${esc(j.nome || "Jogador")} da sala">✕</button>` : ""}</div>`;
     }).join("");
     const usada = !!G.dica;
     // tudo compacto para sobrar altura para o tabuleiro no celular
-    $("placar").innerHTML = `<div class="onl"><div class="onlTopo"><span class="codBox"><button class="sala" id="bCod" title="Copiar código · vence quem fizer 3">⧉ ${esc(codTela())}</button><button class="olho" id="bOlho" title="${codEscondido() ? "Mostrar o código" : "Esconder o código (para live)"}" aria-label="${codEscondido() ? "Mostrar o código" : "Esconder o código"}">${codEscondido() ? "🙈" : "👁️"}</button></span><span class="onlDir">${vozBotao()}<span class="reacWrap"><button class="olho reacB ${reacAberto ? "on" : ""}" id="bReac" title="Reações" aria-label="Mandar reação" aria-expanded="${reacAberto}">😀</button><span class="reacoes pop" id="reacPop" ${reacAberto ? "" : "hidden"}>${REACOES.map(e => `<button data-r="${e}" aria-label="Reagir ${e}">${e}</button>`).join("")}</span></span><button id="lupa" ${usada || G.fim ? "disabled" : ""}>🔍 Dica</button></span></div>
+    $("placar").innerHTML = `<div class="onl"><div class="onlTopo"><span class="codBox"><button class="sala" id="bCod" title="Copiar código · vence quem fizer 3">⧉ ${esc(codTela())}</button><button class="olho" id="bOlho" title="${codEscondido() ? "Mostrar o código" : "Esconder o código (para live)"}" aria-label="${codEscondido() ? "Mostrar o código" : "Esconder o código"}">${codEscondido() ? "🙈" : "👁️"}</button><button class="olho sairB" id="bSairSala" title="Sair da sala" aria-label="Sair da sala">🚪</button></span><span class="onlDir">${vozBotao()}<span class="reacWrap"><button class="olho reacB ${reacAberto ? "on" : ""}" id="bReac" title="Reações" aria-label="Mandar reação" aria-expanded="${reacAberto}">😀</button><span class="reacoes pop" id="reacPop" ${reacAberto ? "" : "hidden"}>${REACOES.map(e => `<button data-r="${e}" aria-label="Reagir ${e}">${e}</button>`).join("")}</span></span><button id="lupa" ${usada || G.fim ? "disabled" : ""}>🔍 Dica</button></span></div>
       <div class="jogs">${cards || '<div class="pl">Esperando…</div>'}</div>
       ${jogadores.length < 2 ? '<span class="nota">Mande o código <b>' + esc(codTela()) + '</b> para até 3 amigos' + (codEscondido() ? " (toque em ⧉ para copiar)" : "") + ' · vence quem fizer 3</span>' : ""}</div>`;
     $("placar").querySelectorAll("[data-r]").forEach(b => b.addEventListener("click", () => { reacAberto = false; reagir(b.dataset.r); desenharPlacar(); }));
     $("bReac").addEventListener("click", ev => { ev.stopPropagation(); reacAberto = !reacAberto; desenharPlacar(); });
+    $("bSairSala").addEventListener("click", confirmarSaida);
+    $("placar").querySelectorAll("[data-kick]").forEach(b => b.addEventListener("click", ev => { ev.stopPropagation(); confirmarExpulsao(b.dataset.kick); }));
     // reações novas dos outros (e as minhas) sobem em cima do nome de quem mandou
     for (const j of jogadores) {
       const x = j.reacao;

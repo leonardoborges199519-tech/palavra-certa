@@ -69,10 +69,16 @@
       };
       ref.child("sala").on("value", fSala);
       ref.child("jogadores").on("value", fJog);
+      // se a pessoa fechar o jogo ou cair a internet, ela sai da sala sozinha
+      ref.child("jogadores/" + meuId).onDisconnect().remove();
       return {
         sala: patch => ref.child("sala").update(patch),
         eu: dados => ref.child("jogadores/" + meuId).set(dados),
-        sair: () => { ref.child("sala").off("value", fSala); ref.child("jogadores").off("value", fJog); }
+        remover: id => ref.child("jogadores/" + id).remove(),
+        sair: () => {
+          ref.child("sala").off("value", fSala); ref.child("jogadores").off("value", fJog);
+          try { ref.child("jogadores/" + meuId).onDisconnect().cancel(); ref.child("jogadores/" + meuId).remove(); } catch (e) {}
+        }
       };
     }
   };
@@ -109,6 +115,7 @@
       return {
         sala: patch => db.doc("salas/" + cod).update(patch),
         eu: dados => db.doc("salas/" + cod + "/jogadores/" + meuId).set(Object.assign({ id: meuId }, dados)),
+        remover: id => { try { return db.doc("salas/" + cod + "/jogadores/" + id).delete(); } catch (e) { return Promise.resolve(); } },
         sair: () => { try { typeof u1 === "function" && u1(); typeof u2 === "function" && u2(); } catch (e) {} }
       };
     }

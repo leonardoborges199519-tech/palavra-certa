@@ -217,6 +217,11 @@ header h1 small{display:block;font-size:12px;font-weight:500;color:var(--muted);
 #lupa{min-height:40px;border-radius:10px;border:2px solid var(--line);background:var(--tile);padding:4px 12px;font-weight:700}
 #lupa:disabled{opacity:.45;cursor:default}
 #area{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:10px}
+#fimBar{display:flex;gap:10px;justify-content:center;padding:4px 12px 2px;flex-wrap:wrap}
+#fimBar[hidden]{display:none}
+#fimBar .bt{width:auto;margin:0;padding:12px 16px;font-size:15px;white-space:nowrap}
+.pl{position:relative}
+.pl .kick{position:absolute;top:-8px;right:-8px;width:22px;height:22px;border-radius:50%;border:2px solid var(--line);background:var(--card);color:#b3261e;font-size:12px;font-weight:800;line-height:1;padding:0;display:grid;place-items:center;cursor:pointer}
 #boards{display:grid;gap:calc(var(--t)*.45)}
 .board{display:grid;gap:calc(var(--t)*.09)}
 .board.ok{opacity:.78}
@@ -239,6 +244,7 @@ header h1 small{display:block;font-size:12px;font-weight:500;color:var(--muted);
 <main id="jogo" hidden>
   <div id="placar" hidden></div>
   <div id="area"><div id="boards"></div></div>
+  <div id="fimBar" hidden><button class="bt" id="fbProx">Próxima palavra ▶</button><button class="bt s" id="fbVer">Ver resultado</button></div>
 </main>
 
 <style>
@@ -265,7 +271,7 @@ header h1 small{display:block;font-size:12px;font-weight:500;color:var(--muted);
 .dlg h2{margin:0 0 12px;font-size:24px;font-weight:800;text-align:center}
 .dlg h3{margin:18px 0 8px;font-size:15px;color:var(--muted)}
 .dlg p{margin:8px 0}
-.x{position:absolute;top:8px;right:8px}
+.x{position:sticky;top:-16px;float:right;margin:-16px -12px 0 0;z-index:5;background:var(--card);border-radius:50%}
 .sg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;text-align:center}
 .sg b{display:block;font-size:28px;font-weight:800;line-height:1.1}
 .sg span{font-size:13px;color:var(--muted);line-height:1.2;display:block}

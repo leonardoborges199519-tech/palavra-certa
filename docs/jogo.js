@@ -26,10 +26,17 @@ for (const w of window.VALIDAS) VALIDA.set(tirarAcento(w), w.toUpperCase());
 const RESP = window.RESPOSTAS.map(tirarAcento);
 for (const w of window.RESPOSTAS) VALIDA.set(tirarAcento(w), w.toUpperCase());
 const comAcento = k => VALIDA.get(k) || k;
+const NAO = new Set((window.NAO_SORTEAR || []).map(tirarAcento));
+const BOAS = RESP.filter(w => !NAO.has(w));
+// palavra do fim da rodada: tocar nela abre o significado no dicionário (nos portais não pode ter link para fora)
+const quadroPalavra = (p, cls) => window.PALAVRA_PORTAL ? `<span class="${cls}">${esc(p)}</span>`
+  : `<a class="${cls}" href="https://www.dicio.com.br/pesquisa.php?q=${encodeURIComponent(p.toLowerCase())}" target="_blank" rel="noopener" title="Ver o significado de ${esc(p)}">${esc(p)}</a>`;
+const dicaSignificado = () => window.PALAVRA_PORTAL ? "" : `<p class="cd signif">📖 Toque na palavra para ver o significado</p>`;
 
-function sortear(n, rnd) {
+// boas = true: pula as palavras que saíram do sorteio
+function sortear(n, rnd, boas) {
   const out = [];
-  while (out.length < n) { const w = RESP[Math.floor(rnd() * RESP.length)]; if (!out.includes(w)) out.push(w); }
+  while (out.length < n) { const w = RESP[Math.floor(rnd() * RESP.length)]; if (!out.includes(w) && !(boas && NAO.has(w))) out.push(w); }
   return out;
 }
 
@@ -38,9 +45,14 @@ function hojeStr(d = new Date()) { return d.getFullYear() + "-" + String(d.getMo
 function numeroDoDia(d = new Date()) { return Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(2026, 0, 1)) / 864e5); }
 function palavrasDoDia(modo) {
   const n = numeroDoDia();
-  if (modo === "solo") return [RESP[((n % RESP.length) + RESP.length) % RESP.length]];
+  const boas = n >= 364; // lista limpa a partir de 31/12/2026 (não muda a palavra de um dia que já começou)
+  if (modo === "solo") {
+    let i = ((n % RESP.length) + RESP.length) % RESP.length;
+    while (boas && NAO.has(RESP[i])) i = (i + 701) % RESP.length;
+    return [RESP[i]];
+  }
   const cfg = MODOS[modo];
-  return sortear(cfg.n, aleatorio(n * 7919 + (modo === "dueto" ? 101 : 202)));
+  return sortear(cfg.n, aleatorio(n * 7919 + (modo === "dueto" ? 101 : 202)), boas);
 }
 
 const MODOS = {
@@ -98,8 +110,19 @@ const Som = (() => {
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur + .03);
   }
+  // sons das teclas (loja)
+  const ESCALA = [523, 587, 659, 784, 880, 1047]; let passo = 0;
+  const TECLAS = {
+    padrao: () => nota(520 + Math.random() * 80, 0, .05, "triangle", .05),
+    maquina: () => { nota(1900 + Math.random() * 500, 0, .025, "square", .025); nota(180, .012, .04, "triangle", .06); },
+    bolha: () => nota(320 + Math.random() * 120, 0, .1, "sine", .08, 900),
+    retro: () => nota([330, 392, 494, 587][Math.floor(Math.random() * 4)], 0, .07, "square", .028),
+    piano: () => { const f = ESCALA[passo++ % ESCALA.length]; nota(f, 0, .32, "triangle", .07); nota(f * 2, 0, .16, "sine", .02); },
+    madeira: () => nota(240 + Math.random() * 50, 0, .06, "sine", .12, 150),
+    laser: () => nota(1300, 0, .09, "sawtooth", .022, 260)
+  };
   const sons = {
-    tecla: () => nota(520 + Math.random() * 80, 0, .05, "triangle", .05),
+    tecla: () => (TECLAS[String(guardar.ler("visual", {}).som || "").split(":")[1]] || TECLAS.padrao)(),
     apagar: () => nota(300, 0, .06, "triangle", .05),
     c: () => nota(784, 0, .13, "sine", .07),
     p: () => nota(587, 0, .13, "sine", .07),
@@ -111,7 +134,7 @@ const Som = (() => {
     abrir: () => nota(220, 0, .38, "sine", .05, 880),
     campeao: () => [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => nota(f, i * .12, .28, "triangle", .08))
   };
-  return { tocar(n) { if (!somOn()) return; try { sons[n] && sons[n](); } catch (e) {} } };
+  return { teste(t) { try { for (let i = 0; i < 5; i++) setTimeout(() => (TECLAS[t] || TECLAS.padrao)(), i * 130); } catch (e) {} }, tocar(n) { if (!somOn()) return; try { sons[n] && sons[n](); } catch (e) {} } };
 })();
 function desenharBotaoSom() {
   $("bSom").innerHTML = somOn()
@@ -125,7 +148,7 @@ function desenharBotaoSom() {
 function confete(qtd = 140, tipo) {
   if (!animOn()) return;
   tipo = tipo || (typeof Visual !== "undefined" ? Visual.conf() : "padrao");
-  const GLIFOS = { estrelas: ["★", "✦", "★"], coracoes: ["♥", "❤", "♥"], letras: "ABCDEFGHIJLMNOPQRSTUVXZ".split(""), festa: ["🎉", "✨", "⭐", "🎊", "🏆"], neve: ["❄", "❅", "❆"], dinheiro: ["🪙", "💰", "💸"] }[tipo];
+  const GLIFOS = { estrelas: ["★", "✦", "★"], coracoes: ["♥", "❤", "♥"], letras: "ABCDEFGHIJLMNOPQRSTUVXZ".split(""), festa: ["🎉", "✨", "⭐", "🎊", "🏆"], neve: ["❄", "❅", "❆"], dinheiro: ["🪙", "🪙", "💰"], flores: ["🌸", "🌺", "🌼", "🌷"], frutas: ["🍓", "🍌", "🍍", "🍉", "🥭"], bichos: ["🐶", "🐱", "🐸", "🐵", "🦜"], baloes: ["🎈", "🎈", "🎀"], fogos: ["🎆", "🎇", "✨", "🥂"], bola: ["⚽", "🏆", "⚽"], doces: ["🍭", "🍬", "🍩", "🧁"] }[tipo];
   const CORES = { neve: ["#ffffff", "#cfe9ff", "#9fd2f5"], estrelas: ["#f5c542", "#ffe08a", "#ffffff", "#e8a317"], coracoes: ["#e0405a", "#ff7a93", "#c4302b", "#ffb3c1"], letras: [getComputedStyle(document.documentElement).getPropertyValue("--certa").trim() || "#538d4e", getComputedStyle(document.documentElement).getPropertyValue("--quase").trim() || "#b59f3b", "#6b5a2e"] }[tipo];
   const cv = document.createElement("canvas"); cv.className = "confete"; document.body.appendChild(cv);
   const W = innerWidth, H = innerHeight, dpr = devicePixelRatio || 1;
@@ -146,7 +169,8 @@ function confete(qtd = 140, tipo) {
     for (const p of ps) {
       p.vy += .38; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.a += p.va;
       x.save(); x.translate(p.x, p.y); x.rotate(p.a); x.fillStyle = p.c;
-      if (p.g) { x.font = `800 ${Math.round(p.r * 2.6)}px Rubik, system-ui, sans-serif`; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(p.g, 0, 0); }
+      if (p.g === "🪙" && window.Moeda && Moeda.img.complete) x.drawImage(Moeda.img, -p.r * 1.4, -p.r * 1.4, p.r * 2.8, p.r * 2.8);
+      else if (p.g) { x.font = `800 ${Math.round(p.r * 2.6)}px Rubik, system-ui, sans-serif`; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(p.g, 0, 0); }
       else x.fillRect(-p.r / 2, -p.r / 4, p.r, p.r / 2);
       x.restore();
     }
@@ -206,6 +230,11 @@ const Moedas = (() => {
 
 // ================== Itens da loja e visual ==================
 const ITENS = [
+  { id: "app:padrao", cat: "app", nome: "Clássico", preco: 0 },
+  { id: "app:meu", cat: "app", nome: "Do seu jeito 🎨", desc: "Escolha a cor que quiser e troque quando quiser.", preco: 400, novo: 1 },
+  ...[["ceu", "Céu", 150, "#3f8fe0"], ["menta", "Menta", 150, "#2fb58a"], ["rosa", "Rosa", 150, "#e85a94"], ["lavanda", "Lavanda", 150, "#8f63dd"], ["pessego", "Pêssego", 150, "#f08548"], ["limonada", "Limonada", 150, "#d9bd1f"],
+    ["cinza", "Cinza", 100, "#808080"], ["morango", "Morango", 200, "#e04545"], ["mata", "Mata", 200, "#4c9a3f"], ["lagoa", "Lagoa", 200, "#1fa3b5"], ["noturno", "Azul-noite", 200, "#3b4fc4"], ["uva", "Uva", 200, "#b344c9"]]
+    .map(([k, nome, preco, tom]) => ({ id: "app:" + k, cat: "app", nome, preco, tom, novo: 1 })),
   { id: "cor:padrao", cat: "cores", nome: "Clássico", preco: 0, v: ["", ""] },
   { id: "cor:contraste", cat: "cores", nome: "Alto contraste", desc: "Laranja e azul, ótimo para daltônicos. Grátis.", preco: 0, v: ["#f5793a", "#4a9fe0"] },
   { id: "cor:oceano", cat: "cores", nome: "Oceano", preco: 150, v: ["#1f8a9e", "#e0a64b"] },
@@ -222,17 +251,22 @@ const ITENS = [
   { id: "cor:noite", cat: "cores", nome: "Noite", preco: 250, v: ["#4b5bd6", "#a66ad9"] },
   { id: "cor:lava", cat: "cores", nome: "Lava", preco: 300, v: ["#d9480f", "#e69500"] },
   { id: "cor:gelo", cat: "cores", nome: "Gelo", preco: 200, v: ["#1f8fc4", "#7fb7cc"] },
+  ...[["melancia", "Melancia 🍉", 200, "#2e8b57", "#e2506a"], ["flamingo", "Flamingo 🦩", 250, "#d9487d", "#e58a3c"], ["safira", "Safira", 250, "#1f5fbf", "#5f8fa8"], ["esmeralda", "Esmeralda", 300, "#0b7a5b", "#b08d2a"],
+    ["vinho", "Vinho", 200, "#8c2342", "#b5803a"], ["galaxia", "Galáxia 🌌", 400, "#5b2fa8", "#c2459b"], ["limao", "Limão 🍋", 150, "#5c8a14", "#c79a00"], ["chocolate", "Chocolate 🍫", 200, "#5a3420", "#c2703d"],
+    ["anonovo", "Ano Novo 🎆", 250, "#b8860b", "#5b6f8f"], ["robo", "Robô 🤖", 300, "#37708a", "#8a7a9a"]].map(([k, nome, preco, a, b]) => ({ id: "cor:" + k, cat: "cores", nome, preco, v: [a, b], novo: 1 })),
   { id: "est:padrao", cat: "estilo", nome: "Clássico", preco: 0 },
   { id: "est:redondo", cat: "estilo", nome: "Arredondado", preco: 100 },
   { id: "est:pixel", cat: "estilo", nome: "Pixel", preco: 150 },
   { id: "est:bolinha", cat: "estilo", nome: "Bolinhas", preco: 200 },
   { id: "est:vidro", cat: "estilo", nome: "Vidro", preco: 300 },
+  ...[["tecla", "Botão 3D", 250], ["contorno", "Contorno", 200], ["folha", "Folha", 150], ["gota", "Balão de fala", 200], ["costura", "Costurado", 250], ["brilho", "Brilhante", 400]].map(([k, nome, preco]) => ({ id: "est:" + k, cat: "estilo", nome, preco, novo: 1 })),
   { id: "anim:padrao", cat: "anim", nome: "Virar", preco: 0 },
   { id: "anim:giro", cat: "anim", nome: "Giro de lado", preco: 150 },
   { id: "anim:pulo", cat: "anim", nome: "Pulinho", preco: 200 },
   { id: "anim:estouro", cat: "anim", nome: "Estouro", preco: 250 },
   { id: "anim:treme", cat: "anim", nome: "Tremidinha", preco: 200 },
   { id: "anim:mola", cat: "anim", nome: "Mola", preco: 250 },
+  ...[["queda", "Queda", 200], ["rodopio", "Rodopio", 250], ["zoom", "Zoom", 200], ["gelatina", "Gelatina", 300]].map(([k, nome, preco]) => ({ id: "anim:" + k, cat: "anim", nome, preco, novo: 1 })),
   { id: "conf:padrao", cat: "conf", nome: "Confete", preco: 0 },
   { id: "conf:estrelas", cat: "conf", nome: "Estrelas", preco: 150 },
   { id: "conf:coracoes", cat: "conf", nome: "Corações", preco: 150 },
@@ -240,12 +274,16 @@ const ITENS = [
   { id: "conf:festa", cat: "conf", nome: "Festa", preco: 300 },
   { id: "conf:neve", cat: "conf", nome: "Neve", preco: 200 },
   { id: "conf:dinheiro", cat: "conf", nome: "Chuva de moedas", preco: 350 },
+  ...[["fogos", "Fogos de Ano Novo", 300], ["flores", "Flores", 200], ["frutas", "Salada de frutas", 200], ["bichos", "Bichinhos", 250], ["baloes", "Balões", 150], ["bola", "Gol!", 250], ["doces", "Doces", 200]].map(([k, nome, preco]) => ({ id: "conf:" + k, cat: "conf", nome, preco, novo: 1 })),
   { id: "av:nenhum", cat: "av", nome: "Sem avatar", preco: 0, e: "" },
   ...["🙂", "😎"].map(e => ({ id: "av:" + e, cat: "av", nome: e, preco: 0, e })),
   ...["🐱", "🐶", "🦊", "🐸", "🐼", "🦁", "🐙", "🐧", "⚽", "🎮", "🌵", "🍕"].map(e => ({ id: "av:" + e, cat: "av", nome: e, preco: 60, e })),
   ...["🦄", "🐉", "👽", "🤖", "👻", "🦖"].map(e => ({ id: "av:" + e, cat: "av", nome: e, preco: 120, e })),
   ...["🐵", "🐯", "🐢", "🦉", "🍩", "🌈", "🚀", "🎸"].map(e => ({ id: "av:" + e, cat: "av", nome: e, preco: 80, e })),
   ...["🎅", "🧙", "🦸", "🦈", "🐲", "💎"].map(e => ({ id: "av:" + e, cat: "av", nome: e, preco: 150, e })),
+  ...["🐰", "🐨", "🐮", "🐷", "🐔", "🦆", "🐝", "🦋", "🌻", "🍔", "🍉", "🍫"].map(e => ({ id: "av:" + e, cat: "av", nome: e, preco: 80, e, novo: 1 })),
+  ...["🦜", "🐊", "🦩", "🐬", "🦅", "🐺", "🏀", "🎧", "🎯", "🧩"].map(e => ({ id: "av:" + e, cat: "av", nome: e, preco: 120, e, novo: 1 })),
+  ...["🥷", "🧛", "🧜", "🤠", "🎃", "🔥", "👑", "🛸"].map(e => ({ id: "av:" + e, cat: "av", nome: e, preco: 200, e, novo: 1 })),
   { id: "fundo:padrao", cat: "fundo", nome: "Liso", preco: 0 },
   { id: "fundo:quadriculado", cat: "fundo", nome: "Caderno", preco: 120 },
   { id: "fundo:bolinhas", cat: "fundo", nome: "Bolinhas", preco: 120 },
@@ -254,24 +292,63 @@ const ITENS = [
   { id: "fundo:mar", cat: "fundo", nome: "Mar", preco: 200 },
   { id: "fundo:mata", cat: "fundo", nome: "Mata", preco: 200 },
   { id: "fundo:neve", cat: "fundo", nome: "Neve de Natal", preco: 250 },
+  ...[["listras", "Listras", 120], ["xadrez", "Xadrez", 120], ["coracoes", "Corações", 200], ["letras", "Letrinhas", 200], ["festa", "Festa", 250], ["galaxia", "Galáxia", 300]].map(([k, nome, preco]) => ({ id: "fundo:" + k, cat: "fundo", nome, preco, novo: 1 })),
   { id: "tec:padrao", cat: "tec", nome: "Clássico", preco: 0 },
   { id: "tec:escuro", cat: "tec", nome: "Escuro", preco: 120 },
   { id: "tec:madeira", cat: "tec", nome: "Madeira", preco: 150 },
   { id: "tec:arco", cat: "tec", nome: "Arco-íris", preco: 250 },
   { id: "tec:neon", cat: "tec", nome: "Neon", preco: 250 },
+  ...[["oceano", "Oceano", 150], ["chiclete", "Chiclete", 150], ["maquina", "Máquina de escrever", 200], ["gelo", "Gelo", 200], ["ouro", "Ouro", 500], ["galaxia", "Galáxia", 300]].map(([k, nome, preco]) => ({ id: "tec:" + k, cat: "tec", nome, preco, novo: 1 })),
+  { id: "som:padrao", cat: "som", nome: "Clássico", preco: 0, e: "🔉" },
+  ...[["maquina", "Máquina de escrever", 150, "⌨️"], ["bolha", "Bolhas", 150, "🫧"], ["madeira", "Madeira", 120, "🪵"], ["retro", "Videogame antigo", 200, "👾"], ["piano", "Piano", 300, "🎹"], ["laser", "Laser", 250, "⚡"]].map(([k, nome, preco, e]) => ({ id: "som:" + k, cat: "som", nome, preco, e, novo: 1 })),
+  ...[["zoeira", "Zoeira", 150, "🤣 😜 🤡 🙄"], ["amor", "Carinho", 120, "❤️ 😍 🥰 🤝"], ["drama", "Drama", 150, "😤 😡 🥶 💀"], ["festa", "Festa", 200, "🎉 🥳 🕺 🏆"], ["bichos", "Bichos", 200, "🐢 🐔 🦁 🐍"], ["comida", "Lanche", 120, "🍿 🍕 ☕ 🍫"]].map(([k, nome, preco, e]) => ({ id: "reac:" + k, cat: "reac", nome, preco, r: e.split(" "), novo: 1 })),
   { id: "tit:nenhum", cat: "tit", nome: "Sem título", preco: 0, t: "" },
   ...[["Novato", 50], ["Curioso", 100], ["Caçador de letras", 200], ["Rei do Dueto", 250], ["Mestre do Quarteto", 300], ["Relâmpago ⚡", 300], ["Viciado em palavras", 350], ["Mestre das Palavras", 500], ["Lenda", 1000]]
     .map(([t, preco]) => ({ id: "tit:" + t, cat: "tit", nome: t, preco, t })),
+  ...[["Sortudo 🍀", 100], ["Dorminhoco 😴", 100], ["Pé quente 🔥", 200], ["Rei da revanche", 250], ["Coruja 🦉", 200], ["Dicionário vivo", 400], ["Cabeça de gênio", 400], ["Imbatível", 700]]
+    .map(([t, preco]) => ({ id: "tit:" + t, cat: "tit", nome: t, preco, t, novo: 1 })),
   { id: "prot", cat: "esp", nome: "Protetor de sequência", desc: "Segura sua sequência 🔥 da palavra do dia se você esquecer um dia. Usa sozinho. Dá para guardar até 2.", preco: 120 }
 ];
+// Cores do app: a partir de uma cor (tom e força) monta a paleta inteira, clara e escura, sempre legível
+const Paleta = (() => {
+  const VARS = ["bg", "bar", "tile", "line", "ink", "muted", "key", "keyink", "brown", "errada", "card"];
+  function rgb(h, s, l) { const a = s * Math.min(l, 1 - l), f = n => { const k = (n + h / 30) % 12; return l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)); }; return [f(0), f(8), f(4)]; }
+  const hex = c => "#" + c.map(x => Math.round(x * 255).toString(16).padStart(2, "0")).join("");
+  const luz = c => { const [r, g, b] = c.map(v => v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b; };
+  const contraste = (a, b) => { const x = luz(a), y = luz(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
+  // começa na claridade pedida e vai escurecendo (ou clareando) até dar para ler sobre o fundo
+  function texto(h, s, l, fundo, min, passo) { let c = rgb(h, s, l); while (contraste(c, fundo) < min && l > .02 && l < .98) { l += passo; c = rgb(h, s, l); } return c; }
+  function deHex(x) {
+    const [r, g, b] = [1, 3, 5].map(i => parseInt(x.slice(i, i + 2), 16) / 255), M = Math.max(r, g, b), m = Math.min(r, g, b), d = M - m, l = (M + m) / 2;
+    const h = !d ? 0 : M === r ? ((g - b) / d + 6) % 6 : M === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    return [h * 60, d ? d / (1 - Math.abs(2 * l - 1)) : 0];
+  }
+  function montar(cor) {
+    const [h, s] = deHex(cor), c = {}, e = {};
+    c.bg = rgb(h, s * .55, .87); c.bar = rgb(h, s * .5, .8); c.tile = rgb(h, s * .8, .985); c.card = rgb(h, s * .65, .94);
+    c.line = rgb(h, s * .38, .66); c.key = rgb(h, s * .42, .77); c.ink = rgb(h, s * .35, .18); c.keyink = c.ink;
+    c.muted = texto(h, s * .25, .44, c.bg, 4.5, -.02); c.brown = texto(h, s * .75, .38, c.bg, 5, -.02); c.errada = texto(h, s * .14, .52, [1, 1, 1], 3.6, -.02);
+    e.bg = rgb(h, s * .35, .09); e.bar = rgb(h, s * .35, .13); e.card = e.bar; e.tile = rgb(h, s * .32, .15);
+    e.line = rgb(h, s * .3, .28); e.key = rgb(h, s * .3, .22); e.ink = rgb(h, s * .4, .92); e.keyink = e.ink;
+    e.muted = texto(h, s * .25, .6, e.card, 5, .02); e.brown = texto(h, s * .7, .7, e.card, 6, .02); e.errada = rgb(h, s * .16, .3);
+    return VARS.map(k => ["--" + k, `light-dark(${hex(c[k])},${hex(e[k])})`]);
+  }
+  return { VARS, montar, css: cor => montar(cor).map(([k, v]) => k + ":" + v).join(";") };
+})();
 const Visual = (() => {
   // categoria do item -> campo salvo
   const campo = cat => ({ cores: "cor", estilo: "est" })[cat] || cat;
-  const atual = () => Object.assign({ cor: "cor:padrao", est: "est:padrao", anim: "anim:padrao", conf: "conf:padrao", av: "av:nenhum", fundo: "fundo:padrao", tec: "tec:padrao", tit: "tit:nenhum" }, guardar.ler("visual", {}));
+  const atual = () => Object.assign({ cor: "cor:padrao", est: "est:padrao", anim: "anim:padrao", conf: "conf:padrao", av: "av:nenhum", fundo: "fundo:padrao", tec: "tec:padrao", tit: "tit:nenhum", som: "som:padrao", app: "app:padrao", appCor: "#5b7fd6" }, guardar.ler("visual", {}));
   function aplicar() {
     const v = atual(), cor = ITENS.find(i => i.id === v.cor), raiz = document.documentElement;
     if (cor && cor.v[0]) { raiz.style.setProperty("--certa", cor.v[0]); raiz.style.setProperty("--quase", cor.v[1]); }
     else { raiz.style.removeProperty("--certa"); raiz.style.removeProperty("--quase"); }
+    const app = ITENS.find(i => i.id === v.app), tom = app && (app.id === "app:meu" ? v.appCor : app.tom);
+    if (tom && /^#[0-9a-f]{6}$/i.test(tom)) Paleta.montar(tom).forEach(([k, x]) => raiz.style.setProperty(k, x));
+    else Paleta.VARS.forEach(k => raiz.style.removeProperty("--" + k));
+    // a barra do navegador e do celular acompanha a cor do topo
+    const topo = document.querySelector("header"), meta = document.querySelector('meta[name="theme-color"]');
+    if (topo && meta) meta.content = tom ? getComputedStyle(topo).backgroundColor : "#dfd1b8";
     raiz.dataset.estilo = v.est.split(":")[1];
     raiz.dataset.fundo = v.fundo.split(":")[1];
     raiz.dataset.teclado = v.tec.split(":")[1];
@@ -279,6 +356,11 @@ const Visual = (() => {
   function usar(id) {
     const it = ITENS.find(i => i.id === id); if (!it) return;
     const v = atual(); v[campo(it.cat)] = id; guardar.salvar("visual", v); aplicar();
+    if (typeof Sync !== "undefined") Sync.agendar();
+  }
+  // cor escolhida pela pessoa no "Do seu jeito"
+  function corApp(x) {
+    const v = atual(); v.appCor = x; guardar.salvar("visual", v); aplicar();
     if (typeof Sync !== "undefined") Sync.agendar();
   }
   const avatar = () => { const it = ITENS.find(i => i.id === atual().av); return it && it.e || ""; };
@@ -294,10 +376,14 @@ const Visual = (() => {
       case "estouro": return [[{ transform: "scale(1)", opacity: 1 }, { transform: "scale(.15)", opacity: .2 }], [{ transform: "scale(.15)", opacity: .2 }, { transform: "scale(1.22)", opacity: 1, offset: .65 }, { transform: "scale(1)", opacity: 1 }]];
       case "treme": return [[{ transform: "rotate(0) scale(1)" }, { transform: "rotate(-14deg) scale(.88)", offset: .5 }, { transform: "rotate(10deg) scale(.85)" }], [{ transform: "rotate(10deg) scale(.85)" }, { transform: "rotate(-6deg) scale(1.08)", offset: .5 }, { transform: "rotate(0) scale(1)" }]];
       case "mola": return [[{ transform: "scaleY(1)" }, { transform: "scaleY(.08) scaleX(1.15)" }], [{ transform: "scaleY(.08) scaleX(1.15)" }, { transform: "scaleY(1.3) scaleX(.9)", offset: .55 }, { transform: "scaleY(.92)", offset: .8 }, { transform: "scaleY(1)" }]];
+      case "queda": return [[{ transform: "translateY(0)", opacity: 1 }, { transform: "translateY(70%)", opacity: 0 }], [{ transform: "translateY(-90%)", opacity: 0 }, { transform: "translateY(8%)", opacity: 1, offset: .7 }, { transform: "translateY(0)", opacity: 1 }]];
+      case "rodopio": return [[{ transform: "rotate(0) scale(1)" }, { transform: "rotate(180deg) scale(.2)" }], [{ transform: "rotate(180deg) scale(.2)" }, { transform: "rotate(360deg) scale(1)" }]];
+      case "zoom": return [[{ transform: "scale(1)", opacity: 1 }, { transform: "scale(1.5)", opacity: 0 }], [{ transform: "scale(.5)", opacity: 0 }, { transform: "scale(1)", opacity: 1 }]];
+      case "gelatina": return [[{ transform: "scale(1)" }, { transform: "scale(1.2,.7)" }], [{ transform: "scale(1.2,.7)" }, { transform: "scale(.82,1.18)", offset: .35 }, { transform: "scale(1.1,.92)", offset: .65 }, { transform: "scale(1)" }]];
       default: return [[{ transform: P + "rotateX(0deg)" }, { transform: P + "rotateX(-90deg)" }], [{ transform: P + "rotateX(-90deg)" }, { transform: P + "rotateX(0deg)" }]];
     }
   }
-  return { atual, aplicar, usar, avatar, titulo, anim, conf, virada, campo };
+  return { atual, aplicar, usar, corApp, avatar, titulo, anim, conf, virada, campo };
 })();
 
 // ================== Conquistas ==================
@@ -857,7 +943,11 @@ function abrirDlg(html) {
 }
 function fecharDlg() {
   $("ov").hidden = true; clearInterval(timerCd);
-  if (dlgHist) { dlgHist = false; ignorarPop++; try { history.back(); } catch (e) { ignorarPop--; } }
+  // espera um instante: se outra janela abrir logo em seguida, ela aproveita o mesmo passo do histórico
+  setTimeout(() => {
+    if (!dlgHist || !$("ov").hidden) return;
+    dlgHist = false; ignorarPop++; try { history.back(); } catch (e) { ignorarPop--; }
+  }, 0);
   atualizarFimBar();
 }
 window.addEventListener("popstate", () => {
@@ -956,7 +1046,7 @@ function abrirConfig() {
   <h3>Conta</h3><div id="contaArea"></div>
   <h3>Sincronizar por código (sem conta)</h3><div id="syncArea"></div>
   <div class="col"><button class="bt s" id="bZerar">Zerar estatísticas</button></div>
-  <p class="cd" style="margin-top:14px">Palavra Certa · versão 2.9.2 · <a href="#" id="cfgPix">💚 Apoiar com Pix</a><br>© 2026 Leonardo Borges · Todos os direitos reservados<br><small>Lista de palavras derivada de <a href="https://github.com/pythonprobr/palavras" target="_blank" rel="noopener">pythonprobr/palavras</a> (MPL-2.0), do corretor do LibreOffice. <a href="https://github.com/leonardoborges199519-tech/palavra-certa#cr%C3%A9ditos" target="_blank" rel="noopener">Créditos</a> · <a href="${SITE}sobre.html" target="_blank" rel="noopener">Sobre</a> · <a href="${SITE}privacidade.html" target="_blank" rel="noopener">Privacidade</a></small></p>`);
+  <p class="cd" style="margin-top:14px">Palavra Certa · versão 2.10.0 · <a href="#" id="cfgPix">💚 Apoiar com Pix</a><br>© 2026 Leonardo Borges · Todos os direitos reservados<br><small>Lista de palavras derivada de <a href="https://github.com/pythonprobr/palavras" target="_blank" rel="noopener">pythonprobr/palavras</a> (MPL-2.0), do corretor do LibreOffice. <a href="https://github.com/leonardoborges199519-tech/palavra-certa#cr%C3%A9ditos" target="_blank" rel="noopener">Créditos</a> · <a href="${SITE}sobre.html" target="_blank" rel="noopener">Sobre</a> · <a href="${SITE}privacidade.html" target="_blank" rel="noopener">Privacidade</a></small></p>`);
   Conta.painel($("contaArea"));
   Sync.painel($("syncArea"));
   $("cfgPix").addEventListener("click", e => { e.preventDefault(); Pix.abrir(); });
@@ -984,12 +1074,12 @@ function textoCompartilhar() {
 function fimDeJogo() {
   if (!G) return;
   if (G.tipo === "camp") return Camp.fimPalavra();
-  const pal = G.alvos.map((a, b) => `<span class="${G.resolvido[b] !== null ? "ok" : "no"}">${esc(comAcento(a))}</span>`).join("");
+  const pal = G.alvos.map((a, b) => quadroPalavra(comAcento(a), G.resolvido[b] !== null ? "ok" : "no")).join("");
   const titulo = G.venceu ? "Você acertou!" : "Não foi dessa vez";
   const extra = G.tipo === "dia"
     ? `${htmlStats(G.modo, G.venceu ? G.chutes.length : 0)}<h3>Ranking de hoje</h3><div id="rankFim"></div><div class="col"><div class="cd">Nova palavra do dia em<b id="cd">--:--:--</b></div><button class="bt" id="bDeNovo">Continuar jogando</button>`
     : `${htmlStats(G.modo, G.venceu ? G.chutes.length : 0)}<div class="col"><button class="bt" id="bDeNovo">Próxima palavra ⏎</button>`;
-  abrirDlg(`<h2 id="dlgT">${titulo}</h2><p class="cd">${G.alvos.length > 1 ? "As palavras eram" : "A palavra era"}</p><div class="palavras">${pal}</div>
+  abrirDlg(`<h2 id="dlgT">${titulo}</h2><p class="cd">${G.alvos.length > 1 ? "As palavras eram" : "A palavra era"}</p><div class="palavras">${pal}</div>${dicaSignificado()}
   ${G.moedas ? `<p class="moedasFim">🪙 +${G.moedas} moeda${G.moedas === 1 ? "" : "s"} · saldo ${Moedas.saldo()}</p>` : ""}
   ${G.recorde ? `<p class="recordeFim">🏆 ${G.recorde.festa ? "Novo recorde" : "Recorde"}: ${G.recorde.valor} vitórias seguidas no ${MODOS[G.modo].nome}</p>` : ""}
   ${G.tipo === "dia" && seqDia().atual ? `<p class="cd fogoFim">🔥 ${seqDia().atual} dia${seqDia().atual === 1 ? "" : "s"} seguido${seqDia().atual === 1 ? "" : "s"} jogando a palavra do dia</p>` : ""}
@@ -1023,11 +1113,13 @@ function fimDeJogo() {
 
 // ================== Começar ==================
 // Palavras novas para o modo livre, sem repetir as que já saíram (até acabar a lista)
+// campeonatos que começam depois da limpeza da lista já usam só as palavras boas
+const campLimpo = c => !!c && c.inicio >= Date.UTC(2026, 11, 31, 3);
 function sortearNovas(modo) {
   let vistas = guardar.ler("vistas:" + modo, []);
   const n = MODOS[modo].n;
-  let livres = RESP.filter(w => !vistas.includes(w));
-  if (livres.length < n) { vistas = []; livres = RESP.slice(); }
+  let livres = BOAS.filter(w => !vistas.includes(w));
+  if (livres.length < n) { vistas = []; livres = BOAS.slice(); }
   const out = [];
   while (out.length < n) { const w = livres[Math.floor(Math.random() * livres.length)]; if (!out.includes(w)) out.push(w); }
   guardar.salvar("vistas:" + modo, vistas.concat(out));
@@ -1264,7 +1356,7 @@ const Relogio = (() => {
   // no campeonato relâmpago, todos recebem as mesmas palavras na mesma ordem
   function proxima() {
     if (!rndCamp) return sortearNovas("relogio");
-    let w; do { w = RESP[Math.floor(rndCamp() * RESP.length)]; } while (usadas.includes(w));
+    let w; do { w = RESP[Math.floor(rndCamp() * RESP.length)]; } while (usadas.includes(w) || (campLimpo(camp) && NAO.has(w)));
     usadas.push(w); return [w];
   }
   function comecar(op) {
@@ -1311,7 +1403,7 @@ const Relogio = (() => {
     Contador.jogo();
     Sync.agendar();
     if (novo && pontos > 0) { Som.tocar("campeao"); confete(220); } else Som.tocar("derrota");
-    const lista = palavras.map(x => `<span class="${x.ok ? "ok" : "no"}">${esc(x.p)}</span>`).join("");
+    const lista = palavras.map(x => quadroPalavra(x.p, x.ok ? "ok" : "no")).join("");
     setTimeout(() => {
       abrirDlg(`<h2 id="dlgT">${novo && pontos > 0 ? "Novo recorde! 🏆" : "Tempo esgotado!"}</h2>
       <p class="cd grande">Você acertou <b>${pontos}</b> palavra${pontos === 1 ? "" : "s"} em 2 minutos.</p>
@@ -1787,7 +1879,7 @@ const Camp = (() => {
   const MED = ["🥇", "🥈", "🥉"];
   const agora = () => Date.now();
   const estado = c => agora() < c.inicio ? "breve" : agora() <= c.fim ? "ativo" : "fim";
-  const palavras = c => sortear((c.qtd || 1) * MODOS[c.modo].n, aleatorio(c.seed || 1));
+  const palavras = c => sortear((c.qtd || 1) * MODOS[c.modo].n, aleatorio(c.seed || 1), campLimpo(c));
   const pontosPalavra = (c, x) => !x || !x.fim ? 0 : c.tipo === "relampago" ? (x.pts || 0) : x.ok ? Math.max(2, MODOS[c.modo].linhas - (x.tent || MODOS[c.modo].linhas) + 2) : 0;
   function resumo(c, reg) {
     const r = (reg && reg.r) || {}; let pts = 0, feitas = 0, tempo = 0, ult = 0;
@@ -1918,9 +2010,9 @@ const Camp = (() => {
     let cl = [], meu = { pts: 0, feitas: 0 };
     try { cl = await classificacao(c); meu = cl.find(x => x.id === Conta.id()) || meu; } catch (e) {}
     const tem = i + 1 < c.qtd && estado(c) === "ativo";
-    const pal = G.alvos.map((a, b) => `<span class="${G.resolvido[b] !== null ? "ok" : "no"}">${esc(comAcento(a))}</span>`).join("");
+    const pal = G.alvos.map((a, b) => quadroPalavra(comAcento(a), G.resolvido[b] !== null ? "ok" : "no")).join("");
     abrirDlg(`<h2 id="dlgT">${ok ? "Acertou! +" + pts + " pts" : "Não foi dessa vez"}</h2>
-      <p class="cd">${G.alvos.length > 1 ? "As palavras eram" : "A palavra era"}</p><div class="palavras">${pal}</div>
+      <p class="cd">${G.alvos.length > 1 ? "As palavras eram" : "A palavra era"}</p><div class="palavras">${pal}</div>${dicaSignificado()}
       <p class="campRes">🏆 ${esc(c.nome)} · palavra ${i + 1} de ${c.qtd} · seu total: <b>${meu.pts} pts</b></p>
       ${salvou ? "" : `<p class="cd">⚠️ O resultado não foi salvo. Confira a internet.</p>`}
       <h3>Classificação</h3>${htmlTop(cl, c, 5)}
@@ -1976,19 +2068,25 @@ const Camp = (() => {
 
 // ================== Loja ==================
 const Loja = (() => {
-  const ABAS = [["cores", "Cores"], ["estilo", "Quadradinhos"], ["fundo", "Fundo"], ["tec", "Teclado"], ["anim", "Animação"], ["conf", "Comemoração"], ["av", "Avatar"], ["tit", "Título"], ["esp", "Especiais"], ["ganhar", "Ganhar 🪙"]];
-  let aba = "cores";
+  const ABAS = [["app", "Cores do app"], ["cores", "Cores das letras"], ["estilo", "Quadradinhos"], ["fundo", "Fundo"], ["tec", "Teclado"], ["anim", "Animação"], ["conf", "Comemoração"], ["som", "Som"], ["reac", "Reações"], ["av", "Avatar"], ["tit", "Título"], ["esp", "Especiais"], ["ganhar", "Ganhar 🪙"]];
+  let aba = "app";
   const usando = it => Visual.atual()[Visual.campo(it.cat)] === it.id;
   const tem = it => it.preco === 0 || Moedas.temItem(it.id);
   function previa(it) {
     const tl = (l, c) => `<span class="tl ${c}">${l}</span>`;
+    if (it.cat === "app") {
+      const cor = it.id === "app:meu" ? Visual.atual().appCor : it.tom;
+      return `<div class="prev appPrev" style="${cor ? Paleta.css(cor) : "--bg:light-dark(#e9dcc9,#1b1712);--bar:light-dark(#dfd1b8,#241f18);--tile:light-dark(#fffaf0,#2a241c);--line:light-dark(#c2b280,#4d4233);--key:light-dark(#d3c5ab,#3a3226);--card:light-dark(#f5ebd7,#241f18)"}"><i class="apB"></i><i class="apT"></i><i class="apT c"></i><i class="apT"></i><i class="apK"></i></div>${it.id === "app:meu" ? `<label class="apCor">Cor <input type="color" id="apCor" value="${esc(cor)}" aria-label="Escolher a cor do app"></label>` : ""}`;
+    }
     if (it.cat === "cores") { const st = it.v[0] ? `style="--certa:${it.v[0]};--quase:${it.v[1]}"` : ""; return `<div class="prev" ${st}>${tl("C", "c")}${tl("E", "p")}${tl("R", "a")}${tl("T", "c")}${tl("A", "p")}</div>`; }
     if (it.cat === "estilo") return `<div class="prev" data-estilo="${it.id.split(":")[1]}">${tl("L", "c")}${tl("O", "p")}${tl("J", "a")}${tl("A", "c")}</div>`;
     if (it.cat === "anim") return `<div class="prev" data-anim="${it.id.split(":")[1]}">${tl("V", "c")}${tl("I", "p")}${tl("R", "c")}${tl("A", "a")}</div>`;
-    if (it.cat === "conf") return `<div class="prev grande">${{ padrao: "🎊", estrelas: "⭐", coracoes: "💖", letras: "🔤", festa: "🎉", neve: "❄️", dinheiro: "💸" }[it.id.split(":")[1]]}</div>`;
+    if (it.cat === "conf") return `<div class="prev grande">${{ padrao: "🎊", estrelas: "⭐", coracoes: "💖", letras: "🔤", festa: "🎉", neve: "❄️", dinheiro: "💸", fogos: "🎆", flores: "🌸", frutas: "🍓", bichos: "🐶", baloes: "🎈", bola: "⚽", doces: "🍭" }[it.id.split(":")[1]]}</div>`;
     if (it.cat === "fundo") return `<div class="prev fundoPrev" data-fundo="${it.id.split(":")[1]}"></div>`;
     if (it.cat === "tec") return `<div class="prev tecPrev" data-teclado="${it.id.split(":")[1]}">${["P", "A", "L", "A", "V"].map(l => `<span class="k">${l}</span>`).join("")}</div>`;
     if (it.cat === "tit") return `<div class="prev titPrev"><b>${esc(nomeJogador() || "Você")}</b>${it.t ? `<small class="tit">${esc(it.t)}</small>` : `<small class="tit">—</small>`}</div>`;
+    if (it.cat === "som") return `<div class="prev grande" data-som="${it.id.split(":")[1]}">${it.e}</div>`;
+    if (it.cat === "reac") return `<div class="prev reacPrev">${it.r.join(" ")}</div>`;
     if (it.cat === "av") return `<div class="prev grande">${it.e || "—"}</div>`;
     return `<div class="prev grande">🧊</div>`;
   }
@@ -1997,6 +2095,7 @@ const Loja = (() => {
       const n = Moedas.protetores();
       return n >= 2 ? `<button class="bt s" disabled>Você tem 2 (máximo)</button>` : `<button class="bt" data-comprar="${it.id}">🪙 ${it.preco}${n ? ` · você tem ${n}` : ""}</button>`;
     }
+    if (it.cat === "reac" && tem(it)) return `<button class="bt s" disabled>Liberado ✓</button>`;
     if (usando(it)) return `<button class="bt s" disabled>Usando ✓</button>`;
     if (tem(it)) return `<button class="bt s" data-usar="${it.id}">Usar</button>`;
     const falta = it.preco - Moedas.saldo();
@@ -2019,10 +2118,13 @@ const Loja = (() => {
     if (aba === "ganhar") corpo = htmlGanhar();
     else {
       const its = ITENS.filter(i => i.cat === aba);
-      corpo = `<div class="itens ${aba === "av" ? "avs" : ""}">${its.map(it => `<div class="item ${usando(it) ? "on" : ""}">${previa(it)}<b>${aba === "av" || aba === "tit" ? "" : esc(it.nome)}</b>${it.desc ? `<small>${esc(it.desc)}</small>` : ""}${botao(it)}</div>`).join("")}</div>`;
+      corpo = `<div class="itens ${aba === "av" ? "avs" : ""}">${its.map(it => `<div class="item ${usando(it) || (it.cat === "reac" && tem(it)) ? "on" : ""}">${it.novo && !tem(it) ? `<i class="nv">NOVO</i>` : ""}${previa(it)}<b>${aba === "av" || aba === "tit" ? "" : esc(it.nome)}</b>${it.desc ? `<small>${esc(it.desc)}</small>` : ""}${botao(it)}</div>`).join("")}</div>`;
       if (aba === "anim") corpo = `<p class="cd">Toque na prévia para ver a animação.</p>` + corpo;
       if (aba === "conf") corpo = `<p class="cd">Toque na prévia para ver a comemoração.</p>` + corpo;
       if (aba === "tit") corpo = `<p class="cd">O título aparece do lado do seu nome no ranking e no mural.</p>` + corpo;
+      if (aba === "app") corpo = `<p class="cd">Muda a cor do aplicativo inteiro, no tema claro e no escuro.</p>` + corpo;
+      if (aba === "som") corpo = `<p class="cd">O barulhinho das letras. Toque na figura para ouvir.</p>` + corpo;
+      if (aba === "reac") corpo = `<p class="cd">Mais reações para mandar na sala online, no botão 😀.</p>` + corpo;
       if (aba === "fundo") corpo = `<p class="cd">Muda o fundo da tela do jogo.</p>` + corpo;
     }
     el.innerHTML = tabs + corpo;
@@ -2032,6 +2134,11 @@ const Loja = (() => {
     el.querySelectorAll("[data-falta]").forEach(b => b.addEventListener("click", () => aviso(`Faltam ${b.dataset.falta} moedas. Veja como ganhar na aba "Ganhar 🪙"`, 2400)));
     el.querySelectorAll("[data-comprar]").forEach(b => b.addEventListener("click", () => comprar(b)));
     if (el.querySelector("#ljConta")) el.querySelector("#ljConta").addEventListener("click", () => Conta.abrir());
+    if ($("apCor")) $("apCor").addEventListener("input", e => {
+      Visual.corApp(e.target.value); // só muda o app se o item estiver em uso; senão, muda a prévia
+      e.target.closest(".item").querySelector(".appPrev").style.cssText = Paleta.css(e.target.value);
+    });
+    el.querySelectorAll('.prev[data-som]').forEach(p => p.addEventListener("click", () => Som.teste(p.dataset.som)));
     el.querySelectorAll('.prev[data-anim]').forEach(p => p.addEventListener("click", () => mostrarAnim(p)));
     el.querySelectorAll(".item .prev.grande").forEach((p, i) => {
       if (aba === "conf") p.addEventListener("click", () => confete(120, ITENS.filter(x => x.cat === "conf")[i].id.split(":")[1]));
@@ -2051,8 +2158,8 @@ const Loja = (() => {
     const chave = it.id === "prot" ? "prot|" + Date.now() : "item|" + it.id;
     if (!Moedas.gastar(chave, it.preco, it.id === "prot" ? "🧊 Protetor de sequência" : "Comprou: " + it.nome)) { aviso("Moedas insuficientes"); desenhar(); return; }
     Som.tocar("conquista"); confete(70);
-    if (it.id !== "prot") Visual.usar(it.id);
-    aviso(it.id === "prot" ? "🧊 Protetor guardado! Ele age sozinho se você esquecer um dia." : `Pronto! ${it.cat === "av" ? "Avatar " + it.e : it.cat === "tit" ? "Título “" + it.t + "”" : it.nome} já está em uso.`, 2600);
+    if (it.id !== "prot" && it.cat !== "reac") Visual.usar(it.id);
+    aviso(it.cat === "reac" ? "Reações liberadas! Elas aparecem no botão 😀 da sala online." : it.id === "prot" ? "🧊 Protetor guardado! Ele age sozinho se você esquecer um dia." : `Pronto! ${it.cat === "av" ? "Avatar " + it.e : it.cat === "tit" ? "Título “" + it.t + "”" : it.nome} já está em uso.`, 2600);
     desenhar(); atualizarMenu();
   }
   function abrir(qual) {
@@ -2105,7 +2212,7 @@ async function avisarPalavra(p, modo) {
 
 // ================== Duelo online ==================
 const Duelo = (() => {
-  let srv = null, con = null, cod = "", sala = null, jogadores = [], todos = [], rodadaVista = 0, fimMostrado = 0, meusRes = {}, minhaEntrada = 0;
+  let srv = null, con = null, cod = "", sala = null, jogadores = [], todos = [], rodadaVista = 0, seedVista = 0, fimMostrado = 0, meusRes = {}, minhaEntrada = 0;
   // só conta quem deu sinal de vida nos últimos 2,5 minutos (o jogo avisa a cada 1 minuto)
   const VIVO = 150e3;
   const filtrarVivos = () => { jogadores = todos.filter(j => j.id === meuId || Date.now() - (j.visto || 0) < VIVO); };
@@ -2131,7 +2238,7 @@ const Duelo = (() => {
     if (!await pegarServidor()) return;
     guardar.salvar("nome", meuNome());
     const c = codigoNovo();
-    try { await srv.criar(c, { seed: Math.floor(Math.random() * 1e9), rodada: 1, inicio: 1, meta: 3, criado: Date.now(), dono: meuId }); }
+    try { await srv.criar(c, { seed: sementeBoa(Math.floor(Math.random() * 1e9)), rodada: 1, inicio: 1, meta: 3, criado: Date.now(), dono: meuId }); }
     catch (e) { return nota(srv.nome === "claude" ? "Sem permissão para criar sala. Peça ao dono da página acesso para interagir." : "Não foi possível criar a sala."); }
     entrarNa(c);
   }
@@ -2162,7 +2269,13 @@ const Duelo = (() => {
   let batida = null, minhaReacao = null, ultimaReacao = 0;
   const reacoesVistas = {};
 
+  // a palavra sai da semente e da lista completa, para versões antigas e novas do jogo verem a mesma
   function palavraDa(seed) { return sortear(1, aleatorio(seed))[0]; }
+  // procura, a partir de um número, uma semente que dê uma palavra boa e diferente da atual
+  function sementeBoa(x, atual) {
+    let s = x; do { s = Math.floor(aleatorio(s + 7919)() * 1e9); } while (NAO.has(palavraDa(s)) || palavraDa(s) === atual);
+    return s;
+  }
 
   function aoMudar() {
     if (!sala) return;
@@ -2171,8 +2284,8 @@ const Duelo = (() => {
       nota("Você foi removido da sala pelo dono.");
       return;
     }
-    if (sala.rodada !== rodadaVista) {
-      rodadaVista = sala.rodada;
+    if (sala.rodada !== rodadaVista || (sala.seed !== seedVista && G && G.tipo === "online" && !G.chutes.length)) {
+      rodadaVista = sala.rodada; seedVista = sala.seed;
       const eu = jogadores.find(j => j.id === meuId);
       if (eu && eu.res) meusRes = Object.assign({}, eu.res);
       fecharDlg();
@@ -2254,7 +2367,8 @@ const Duelo = (() => {
   // grava quem ganhou a rodada atual e começa a próxima (nova = revanche)
   function avancar(nova) {
     const r = sala.rodada, d = decidir(r);
-    const m = { rodada: r + 1, seed: Math.floor(Math.random() * 1e9), ["hist/r" + r]: (d && d.ganhadores[0]) || "-" };
+    // a próxima semente sai da atual: se dois tocarem juntos em "Próxima rodada", os dois mandam a mesma palavra
+    const m = { rodada: r + 1, seed: sementeBoa(sala.seed, palavraDa(sala.seed)), ["hist/r" + r]: (d && d.ganhadores[0]) || "-" };
     if (nova) { m.inicio = r + 1; m.vit = vitorias(); }
     return con.sala(m);
   }
@@ -2345,10 +2459,10 @@ const Duelo = (() => {
     }).join("");
     const usada = !!G.dica;
     // tudo compacto para sobrar altura para o tabuleiro no celular
-    $("placar").innerHTML = `<div class="onl"><div class="onlTopo"><span class="codBox"><button class="sala" id="bCod" title="Copiar código · vence quem fizer 3">⧉ ${esc(codTela())}</button><button class="olho" id="bOlho" title="${codEscondido() ? "Mostrar o código" : "Esconder o código (para live)"}" aria-label="${codEscondido() ? "Mostrar o código" : "Esconder o código"}">${codEscondido() ? "🙈" : "👁️"}</button><button class="olho sairB" id="bSairSala" title="Sair da sala" aria-label="Sair da sala">🚪</button></span><span class="onlDir">${vozBotao()}<span class="reacWrap"><button class="olho reacB ${reacAberto ? "on" : ""}" id="bReac" title="Reações" aria-label="Mandar reação" aria-expanded="${reacAberto}">😀</button><span class="reacoes pop" id="reacPop" ${reacAberto ? "" : "hidden"}>${REACOES.map(e => `<button data-r="${e}" aria-label="Reagir ${e}">${e}</button>`).join("")}</span></span><button id="lupa" ${usada || G.fim ? "disabled" : ""}>🔍 Dica</button></span></div>
+    $("placar").innerHTML = `<div class="onl"><div class="onlTopo"><span class="codBox"><button class="sala" id="bCod" title="Copiar código · vence quem fizer 3">⧉ ${esc(codTela())}</button><button class="olho" id="bOlho" title="${codEscondido() ? "Mostrar o código" : "Esconder o código (para live)"}" aria-label="${codEscondido() ? "Mostrar o código" : "Esconder o código"}">${codEscondido() ? "🙈" : "👁️"}</button><button class="olho sairB" id="bSairSala" title="Sair da sala" aria-label="Sair da sala">🚪</button></span><span class="onlDir">${vozBotao()}<span class="reacWrap"><button class="olho reacB ${reacAberto ? "on" : ""}" id="bReac" title="Reações" aria-label="Mandar reação" aria-expanded="${reacAberto}">😀</button><span class="reacoes pop" id="reacPop" ${reacAberto ? "" : "hidden"}>${minhasReacoes().map(e => `<button data-r="${e}" aria-label="Reagir ${e}">${e}</button>`).join("")}</span></span><button id="lupa" ${usada || G.fim ? "disabled" : ""}>🔍 Dica</button></span></div>
       <div class="jogs">${cards || '<div class="pl">Esperando…</div>'}</div>
       ${jogadores.length < 2 ? '<span class="nota">Mande o código <b>' + esc(codTela()) + '</b> para até 3 amigos' + (codEscondido() ? " (toque em ⧉ para copiar)" : "") + ' · vence quem fizer 3</span>' : ""}</div>`;
-    $("placar").querySelectorAll("[data-r]").forEach(b => b.addEventListener("click", () => { reacAberto = false; reagir(b.dataset.r); desenharPlacar(); }));
+    $("placar").querySelectorAll("[data-r]").forEach(b => b.addEventListener("click", () => reagir(b.dataset.r)));
     $("bReac").addEventListener("click", ev => { ev.stopPropagation(); reacAberto = !reacAberto; desenharPlacar(); });
     $("bSairSala").addEventListener("click", confirmarSaida);
     $("placar").querySelectorAll("[data-kick]").forEach(b => b.addEventListener("click", ev => { ev.stopPropagation(); confirmarExpulsao(b.dataset.kick); }));
@@ -2373,19 +2487,22 @@ const Duelo = (() => {
   }
 
   const REACOES = ["😂", "🔥", "😱", "👏", "😭", "🤔"];
+  const PACOTES = ITENS.filter(i => i.cat === "reac");
+  const minhasReacoes = () => REACOES.concat(...PACOTES.filter(i => Moedas.temItem(i.id)).map(i => i.r));
+  const reacaoValida = e => REACOES.includes(e) || PACOTES.some(i => i.r.includes(e));
   function reagir(e) {
-    if (Date.now() - ultimaReacao < 1500) return;
+    if (Date.now() - ultimaReacao < 300) return;
     ultimaReacao = Date.now();
     minhaReacao = { e, t: Date.now() };
     publicar();
   }
   function mostrarReacao(id, e) {
-    if (!REACOES.includes(e)) return;
+    if (!reacaoValida(e)) return;
     const card = [...$("placar").querySelectorAll(".pl")].find(c => c.dataset.id === id);
     if (!card) return;
     const r = card.getBoundingClientRect();
     const f = document.createElement("div"); f.className = "flutua"; f.textContent = e;
-    f.style.left = (r.left + r.width / 2) + "px"; f.style.top = (r.top) + "px";
+    f.style.left = (r.left + r.width / 2 + (Math.random() - .5) * Math.min(90, r.width * .6)) + "px"; f.style.top = (r.top) + "px";
     document.body.appendChild(f);
     setTimeout(() => f.remove(), 2200);
     Som.tocar("tecla");
@@ -2419,30 +2536,38 @@ const Duelo = (() => {
     else if (d.motivo === "todos") { titulo = "Ninguém acertou"; msg = "Todo mundo gastou as 6 tentativas e empatou."; }
     else { titulo = ganhei ? "Ponto seu!" : (d.ganhadores.length ? "Ponto do oponente" : "Ninguém acertou"); msg = d.quem === meuId ? "Você gastou as 6 tentativas." : nomeDe(d.quem) + " gastou as 6 tentativas."; }
     G.fim = true; desenharAtual(); desenharPlacar();
-    const camp = campeao();
+    // guarda tudo desta rodada agora: a janela só abre depois da animação, e nesse tempo o outro já pode ter começado a próxima
+    const rodada = G.rodada, palavra = comAcento(G.alvos[0]), camp = campeao(), pts = pontos(), vit = vitorias();
+    const nomes = jogadores.map(j => [j.id, esc(j.id === meuId ? "Você" : (j.nome || "Jogador"))]);
+    const quadro = `<div class="palavras">${quadroPalavra(palavra, ganhei ? "ok" : "no")}</div>${dicaSignificado()}`;
+    if (camp === meuId) { desbloquear("duelo"); Moedas.ganhar(`on|${sala.criado || 0}|${sala.inicio || 1}`, 15, "Venceu no online"); }
     setTimeout(() => {
-      if (!G || G.tipo !== "online" || G.rodada !== sala.rodada) return;
+      if (!G || G.tipo !== "online" || !sala) return;
+      if (G.rodada !== rodada || sala.rodada !== rodada) { // a próxima já começou: só um aviso, sem tampar o jogo
+        Som.tocar(ganhei ? "vitoria" : "derrota");
+        aviso(`${camp ? (camp === meuId ? "🏆 Você venceu a partida!" : nomeDe(camp) + " venceu a partida.") : ganhei ? "Ponto seu! ✅" : d.ganhadores.length ? "Ponto de " + nomeDe(d.ganhadores[0]) + "." : "Ninguém pontuou."} A palavra era ${palavra}`, 4500);
+        return;
+      }
       if (camp) {
         const souEu = camp === meuId;
-        if (souEu) { Som.tocar("campeao"); confete(260); desbloquear("duelo"); Moedas.ganhar(`on|${sala.criado || 0}|${sala.inicio || 1}`, 15, "Venceu no online"); } else Som.tocar("derrota");
-        const pts = pontos();
-        const placarTxt = jogadores.map(j => `${esc(j.id === meuId ? "Você" : (j.nome || "Jogador"))} ${pts[j.id] || 0}`).join(" × ");
-        abrirDlg(`<h2 id="dlgT">${souEu ? "Você é o campeão! 🏆" : esc(nomeDe(camp)) + " venceu a partida"}</h2><p class="cd">${esc(msg)} A palavra era</p><div class="palavras"><span class="${ganhei ? "ok" : "no"}">${esc(comAcento(G.alvos[0]))}</span></div>
+        if (souEu) { Som.tocar("campeao"); confete(260); } else Som.tocar("derrota");
+        const placarTxt = nomes.map(([id, n]) => `${n} ${pts[id] || 0}`).join(" × ");
+        abrirDlg(`<h2 id="dlgT">${souEu ? "Você é o campeão! 🏆" : esc(nomeDe(camp)) + " venceu a partida"}</h2><p class="cd">${esc(msg)} A palavra era</p>${quadro}
         <p class="cd" style="font-size:18px;font-weight:700;color:var(--ink)">${placarTxt}</p>
-        <p class="cd">🏆 Partidas vencidas: <b>${jogadores.map(j => `${esc(j.id === meuId ? "Você" : (j.nome || "Jogador"))} ${vitorias()[j.id] || 0}`).join(" × ")}</b></p>
+        <p class="cd">🏆 Partidas vencidas: <b>${nomes.map(([id, n]) => `${n} ${vit[id] || 0}`).join(" × ")}</b></p>
         <div class="col"><button class="bt" id="bProx">Revanche</button><button class="bt s" id="bSair">Sair da sala</button></div>`);
         $("bProx").addEventListener("click", () => {
-          if (sala.rodada !== G.rodada) return;
+          if (sala.rodada !== rodada) return;
           avancar(true).catch(() => aviso("Falha ao começar a revanche"));
         });
         $("bSair").addEventListener("click", () => { fecharDlg(); voltarMenu(); });
         return;
       }
       if (ganhei) { Som.tocar("vitoria"); confete(90); } else Som.tocar("derrota");
-      abrirDlg(`<h2 id="dlgT">${titulo}</h2><p class="cd">${esc(msg)} A palavra era</p><div class="palavras"><span class="${ganhei ? "ok" : "no"}">${esc(comAcento(G.alvos[0]))}</span></div>
+      abrirDlg(`<h2 id="dlgT">${titulo}</h2><p class="cd">${esc(msg)} A palavra era</p>${quadro}
       <div class="col"><button class="bt" id="bProx">Próxima rodada</button><button class="bt s" id="bSair">Sair da sala</button></div>`);
       $("bProx").addEventListener("click", () => {
-        if (sala.rodada !== G.rodada) return;
+        if (sala.rodada !== rodada) return;
         avancar(false).catch(() => aviso("Falha ao iniciar a rodada"));
       });
       $("bSair").addEventListener("click", () => { fecharDlg(); voltarMenu(); });

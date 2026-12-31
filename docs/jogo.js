@@ -217,7 +217,7 @@ const Moedas = (() => {
     const r = vazio();
     // cada chave: se existe nos dois aparelhos vale o maior; se só num, vale o dele (inclusive ajuste negativo)
     for (const k of ["g", "s", "u"]) { r[k] = Object.assign({}, b[k], a[k]); for (const x in b[k]) if (x in a[k]) r[k][x] = Math.max(+a[k][x] || 0, +b[k][x] || 0); }
-    const vistos = new Set(); r.log = [...(a.log || []), ...(b.log || [])].sort((x, y) => y.t - x.t).filter(x => { const k = x.t + x.m; if (vistos.has(k)) return false; vistos.add(k); return true; }).slice(0, 30);
+    const vistos = new Set(); r.log = [...(a.log || []), ...(b.log || [])].sort((x, y) => y.t - x.t || (x.m < y.m ? -1 : 1)).filter(x => { const k = x.t + x.m; if (vistos.has(k)) return false; vistos.add(k); return true; }).slice(0, 30);
     return r;
   }
   // bônus de boas-vindas: 100 + 25 por conquista que a pessoa já tinha
@@ -843,7 +843,7 @@ function violacao(chute) {
 }
 
 function salvarJogo() {
-  if (G.tipo === "dia") guardar.salvar("dia:" + G.modo, { dia: G.dia, chutes: G.chutes, fim: G.fim, venceu: G.venceu, inicio: G.inicio });
+  if (G.tipo === "dia") guardar.salvar("dia:" + G.modo, { dia: G.dia, chutes: G.chutes, fim: G.fim, venceu: G.venceu, inicio: G.inicio }), Sync.agendar();
   if (G.tipo === "livre") guardar.salvar("livre:" + G.modo, { alvos: G.alvos, chutes: G.chutes, fim: G.fim, venceu: G.venceu, inicio: G.inicio });
   if (G.tipo === "camp" && G.camp) guardar.salvar("camp:" + G.camp.id, { i: G.camp.i, chutes: G.chutes, fim: G.fim, venceu: G.venceu, inicio: G.inicio });
 }
@@ -987,9 +987,9 @@ function abrirAjuda() {
   const ex = (pal, i, cls) => `<div class="ex">${pal.split("").map((l, j) => `<div class="tl ${j === i ? cls : ""}" style="--t:40px">${l}</div>`).join("")}</div>`;
   abrirDlg(`<h2 id="dlgT">Como jogar</h2>
   <p>Descubra a palavra certa. Cada palpite precisa ser uma palavra de 5 letras que existe. Depois de cada palpite, as letras mudam de cor:</p>
-  ${ex("TURMA", 0, "c")}<p><b>T</b> está na palavra e na posição certa.</p>
-  ${ex("VIOLA", 2, "p")}<p><b>O</b> está na palavra, mas em outra posição.</p>
-  ${ex("PULGA", 3, "a")}<p><b>G</b> não está na palavra.</p>
+  ${ex("CARTA", 0, "c")}<p><b>C</b> está na palavra e na posição certa.</p>
+  ${ex("NOITE", 2, "p")}<p><b>I</b> está na palavra, mas em outra posição.</p>
+  ${ex("MUNDO", 3, "a")}<p><b>D</b> não está na palavra.</p>
   <p>Os acentos são preenchidos sozinhos e não contam nas dicas. Ç vale como C. Você pode clicar num quadrado para escrever nele, ou usar as setas.</p>
   <h3>Modos</h3>
   <p><b>Solo</b>: 6 tentativas. <b>Dueto</b>: 2 palavras, 7 tentativas. <b>Quarteto</b>: 4 palavras, 9 tentativas. No teclado, cada tecla se divide em partes, uma para cada palavra.</p>
@@ -1060,14 +1060,14 @@ function abrirConfig() {
   <h3>Conta</h3><div id="contaArea"></div>
   <h3>Sincronizar por código (sem conta)</h3><div id="syncArea"></div>
   <div class="col"><button class="bt s" id="bZerar">Zerar estatísticas</button></div>
-  <p class="cd" style="margin-top:14px">Palavra Certa · versão 2.10.2 · <a href="#" id="cfgPix">💚 Apoiar com Pix</a><br>© 2026 Leonardo Borges · Todos os direitos reservados<br><small>Lista de palavras derivada de <a href="https://github.com/pythonprobr/palavras" target="_blank" rel="noopener">pythonprobr/palavras</a> (MPL-2.0), do corretor do LibreOffice. <a href="https://github.com/leonardoborges199519-tech/palavra-certa#cr%C3%A9ditos" target="_blank" rel="noopener">Créditos</a> · <a href="${SITE}sobre.html" target="_blank" rel="noopener">Sobre</a> · <a href="${SITE}privacidade.html" target="_blank" rel="noopener">Privacidade</a></small></p>`);
+  <p class="cd" style="margin-top:14px">Palavra Certa · versão 2.11.0 · <a href="#" id="cfgPix">💚 Apoiar com Pix</a><br>© 2026 Leonardo Borges · Todos os direitos reservados<br><small>Lista de palavras derivada de <a href="https://github.com/pythonprobr/palavras" target="_blank" rel="noopener">pythonprobr/palavras</a> (MPL-2.0), do corretor do LibreOffice. <a href="https://github.com/leonardoborges199519-tech/palavra-certa#cr%C3%A9ditos" target="_blank" rel="noopener">Créditos</a> · <a href="${SITE}sobre.html" target="_blank" rel="noopener">Sobre</a> · <a href="${SITE}privacidade.html" target="_blank" rel="noopener">Privacidade</a></small></p>`);
   Conta.painel($("contaArea"));
   Sync.painel($("syncArea"));
   $("cfgPix").addEventListener("click", e => { e.preventDefault(); Pix.abrir(); });
-  $("dlgC").querySelectorAll(".seg button[data-t]").forEach(b => b.addEventListener("click", () => { guardar.salvar("tema", b.dataset.t); aplicarTema(); abrirConfig(); }));
+  $("dlgC").querySelectorAll(".seg button[data-t]").forEach(b => b.addEventListener("click", () => { guardar.salvar("tema", b.dataset.t); Sync.agendar(); aplicarTema(); abrirConfig(); }));
   $("dlgC").querySelectorAll(".seg button[data-a]").forEach(b => b.addEventListener("click", () => { guardar.salvar("anim", b.dataset.a); aplicarAnim(); abrirConfig(); }));
   $("dlgC").querySelectorAll(".seg button[data-s]").forEach(b => b.addEventListener("click", () => { guardar.salvar("som", b.dataset.s); desenharBotaoSom(); Som.tocar("tecla"); abrirConfig(); }));
-  $("dlgC").querySelectorAll(".seg button[data-d]").forEach(b => b.addEventListener("click", () => { guardar.salvar("dificil", b.dataset.d); abrirConfig(); }));
+  $("dlgC").querySelectorAll(".seg button[data-d]").forEach(b => b.addEventListener("click", () => { guardar.salvar("dificil", b.dataset.d); Sync.agendar(); abrirConfig(); }));
   $("bZerar").addEventListener("click", e => {
     if (e.currentTarget.dataset.ok) { ["solo", "dueto", "quarteto"].forEach(m => guardar.salvar("stats:" + m, null)); guardar.salvar("historico", []); aviso("Estatísticas zeradas"); fecharDlg(); }
     else { e.currentTarget.dataset.ok = 1; e.currentTarget.textContent = "Clique de novo para confirmar"; }
@@ -1157,7 +1157,32 @@ function jogar(modo, tipo) {
 function voltarMenu() {
   if (G && G.tipo === "online") Duelo.sair();
   Relogio.parar();
+  const terminou = G && G.fim;
   G = null; tela("menu");
+  if (terminou && guardar.ler("visita", 0)) Conta.convidar(); // quem começou pela explicação vê o convite só depois da primeira partida
+}
+
+// ================== Primeira visita: explicação rápida e já cai numa partida ==================
+const primeiraVisita = () => !guardar.ler("visita", 0) && !guardar.ler("conta:convite", 0) && !guardar.ler("livre:solo", null) && !guardar.ler("dia:solo", null) && !/#./.test(location.hash);
+function boasVindas() {
+  guardar.salvar("visita", Date.now());
+  const faceis = ["AMIGO", "PRAIA", "FESTA", "LIVRO", "PORTA", "CAMPO", "BARCO", "TEMPO", "VERDE", "SONHO", "CARRO", "PLACA"].filter(w => BOAS.includes(w));
+  novoJogo("solo", "livre", [faceis[Math.floor(Math.random() * faceis.length)]]); salvarJogo();
+  const linha = (pal, i, cls, txt) => `<div class="bvL"><span class="bvP">${[...pal].map((l, j) => `<span class="tl" ${j === i ? `data-cor="${cls}"` : ""}>${l}</span>`).join("")}</span><span>${txt}</span></div>`;
+  abrirDlg(`<h2 id="dlgT">Descubra a palavra!</h2>
+    <p class="cd">São 5 letras e 6 tentativas. A cada palpite, as cores dão a dica:</p>
+    ${linha("CARTA", 0, "c", "<b>Verde:</b> letra certa, no lugar certo.")}
+    ${linha("NOITE", 2, "p", "<b>Amarelo:</b> tem na palavra, em outro lugar.")}
+    ${linha("MUNDO", 3, "a", "<b>Cinza:</b> não tem na palavra.")}
+    <div class="col"><button class="bt" id="bvJogar">Jogar agora</button><button class="bt s" id="bvMenu">Já sei jogar, ver o menu</button></div>`);
+  $("dlgC").querySelectorAll("[data-cor]").forEach((t, i) => setTimeout(() => {
+    if (!animOn() || !t.animate) return t.classList.add(t.dataset.cor);
+    t.animate([{ transform: "perspective(300px) rotateX(0)" }, { transform: "perspective(300px) rotateX(-90deg)" }], { duration: 170, easing: "ease-in" }).onfinish = () => {
+      t.classList.add(t.dataset.cor); t.animate([{ transform: "perspective(300px) rotateX(90deg)" }, { transform: "perspective(300px) rotateX(0)" }], { duration: 200, easing: "ease-out" });
+    };
+  }, animOn() ? 500 + i * 450 : 0));
+  $("bvJogar").addEventListener("click", () => { fecharDlg(); aviso("Digite uma palavra de 5 letras e toque em ENTER", 3500); });
+  $("bvMenu").addEventListener("click", () => { fecharDlg(); voltarMenu(); });
 }
 
 document.querySelectorAll("[data-jogar]").forEach(b => b.addEventListener("click", e => { e.currentTarget.blur(); entrarModo(b.dataset.jogar, b.dataset.tipo, e); }));
@@ -1451,7 +1476,33 @@ const Sync = (() => {
   const ALF = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   const MODOS_ST = ["solo", "dueto", "quarteto"];
   const conf = () => guardar.ler("sync", null);
-  const semDup = lista => { const v = new Set(); return lista.filter(h => { const k = h.t + "|" + h.m; if (v.has(k)) return false; v.add(k); return true; }).sort((a, b) => b.t - a.t); };
+  // texto padrão de um valor, para comparar: ignora vazios e a ordem das chaves (o Firebase apaga vazios e pode trocar lista por objeto)
+  function txt(v) {
+    if (v === null || v === undefined) return "";
+    if (typeof v !== "object") return JSON.stringify(v);
+    const ks = Object.keys(v).sort().map(k => [k, txt(v[k])]).filter(x => x[1]);
+    return ks.length ? "{" + ks.map(([k, x]) => JSON.stringify(k) + ":" + x).join(",") + "}" : "";
+  }
+  const lista = v => Array.isArray(v) ? v : Object.assign([], v || {});
+  // escolhe um dos dois pela nota; no empate a escolha é sempre a mesma em qualquer aparelho (senão um ficaria trocando o do outro)
+  function maior(x, y, nota) { if (!x || !y) return x || y || null; const a = nota(x), b = nota(y); return a !== b ? (a > b ? x : y) : txt(x) >= txt(y) ? x : y; }
+  const semDup = l => { const v = new Map(); l.forEach(h => { if (!h) return; const k = h.t + "|" + h.m; v.set(k, maior(v.get(k), h, () => 0)); }); return [...v.values()].sort((a, b) => b.t - a.t || (a.m < b.m ? -1 : 1)); };
+  // preferências que acompanham a pessoa: vale a mudança mais recente
+  const PREFS = ["visual", "nome", "tema", "dificil"];
+  function prefsLocais() {
+    const reg = guardar.ler("prefs", {}), r = {}; let mudou = false;
+    for (const k of PREFS) {
+      const v = k === "nome" ? nomeJogador() : guardar.ler(k, null); if (v === null || v === "") continue;
+      if (!reg[k]) { reg[k] = { x: txt(v), t: 1 }; mudou = true; } else if (reg[k].x !== txt(v)) { reg[k] = { x: txt(v), t: Date.now() }; mudou = true; }
+      r[k] = { v, t: reg[k].t };
+    }
+    if (mudou) guardar.salvar("prefs", reg);
+    return r;
+  }
+  const prefsDe = p => p.prefs || Object.fromEntries(["visual", "nome"].filter(k => p[k]).map(k => [k, { v: p[k], t: 1 }])); // versões antigas só tinham estes dois
+  const notaPref = p => p.t * 100 + (p.v && typeof p.v === "object" ? Object.values(p.v).filter(x => typeof x === "string" && !/:(padrao|nenhum)$/.test(x)).length : 0);
+  // palavra do dia: a mais nova; no mesmo dia, a terminada; senão, a que tem mais palpites
+  const notaDia = d => [d.dia || "", d.fim ? 1 : 0, String(lista(d.chutes).length).padStart(2, "0")].join("|");
   function pacoteLocal() {
     const stats = {}; MODOS_ST.forEach(m => stats[m] = statsDe(m));
     return {
@@ -1463,18 +1514,20 @@ const Sync = (() => {
       carteira: guardar.ler("carteira", null),
       visual: guardar.ler("visual", null),
       medalhas: guardar.ler("medalhas", {}),
-      nome: nomeJogador()
+      nome: nomeJogador(),
+      prefs: prefsLocais(),
+      dias: Object.fromEntries(MODOS_ST.map(m => [m, guardar.ler("dia:" + m, null)]).filter(x => x[1]))
     };
   }
   function mesclar(a, b) {
-    if (!b) return a;
-    const r = { v: 1, t: Date.now(), stats: {}, relogio: {}, conquistas: {}, nome: a.nome || b.nome || "" };
-    for (const m of MODOS_ST) { const x = (a.stats || {})[m] || { jogos: 0 }, y = (b.stats || {})[m] || { jogos: 0 }; r.stats[m] = (y.jogos || 0) > (x.jogos || 0) ? y : x; }
+    a = a || {}; b = b || {};
+    const r = { v: 1, t: Date.now(), stats: {}, relogio: {}, conquistas: {}, prefs: {}, dias: {} }, jogos = x => x.jogos || 0;
+    for (const m of MODOS_ST) r.stats[m] = maior((a.stats || {})[m], (b.stats || {})[m], jogos) || { jogos: 0 };
     r.relogio.recorde = Math.max((a.relogio || {}).recorde || 0, (b.relogio || {}).recorde || 0);
     const ra = (a.relogio || {}).stats || { jogos: 0, total: 0 }, rb = (b.relogio || {}).stats || { jogos: 0, total: 0 };
-    r.relogio.stats = (rb.jogos || 0) > (ra.jogos || 0) ? rb : ra;
+    r.relogio.stats = maior(ra, rb, jogos);
     for (const src of [b.conquistas || {}, a.conquistas || {}]) for (const k in src) r.conquistas[k] = r.conquistas[k] ? Math.min(r.conquistas[k], src[k]) : src[k];
-    r.historico = semDup([...(a.historico || []), ...(b.historico || [])]).slice(0, 150);
+    r.historico = semDup([...lista(a.historico), ...lista(b.historico)]).slice(0, 150);
     // sequência do dia: vale a mais recente (e a maior, se for do mesmo dia); recorde é o maior dos dois
     const da = a.diaSeq || null, db = b.diaSeq || null;
     if (da || db) {
@@ -1482,37 +1535,93 @@ const Sync = (() => {
       const melhor = (x.ultimo || "") > (y.ultimo || "") ? x : (y.ultimo || "") > (x.ultimo || "") ? y : ((x.atual || 0) >= (y.atual || 0) ? x : y);
       r.diaSeq = { atual: melhor.atual || 0, ultimo: melhor.ultimo || null, melhor: Math.max(x.melhor || 0, y.melhor || 0) };
     }
-    r.medalhas = Object.assign({}, b.medalhas || {}, a.medalhas || {});
+    r.medalhas = Object.assign({}, a.medalhas || {}); for (const k in b.medalhas || {}) r.medalhas[k] = maior(r.medalhas[k], b.medalhas[k], () => 0);
     if (a.carteira || b.carteira) r.carteira = Moedas.juntar(a.carteira, b.carteira);
-    r.visual = a.visual || b.visual || null;
+    const pa = prefsDe(a), pb = prefsDe(b);
+    for (const k of PREFS) { const x = maior(pa[k], pb[k], notaPref); if (x) r.prefs[k] = x; }
+    for (const m of MODOS_ST) { const x = maior((a.dias || {})[m], (b.dias || {})[m], notaDia); if (x) r.dias[m] = x; }
+    r.nome = (r.prefs.nome || {}).v || ""; r.visual = (r.prefs.visual || {}).v || null; // para as versões antigas
     return r;
   }
   function aplicar(p) {
-    for (const m of MODOS_ST) if (p.stats && p.stats[m]) guardar.salvar("stats:" + m, Object.assign({ dist: [] }, p.stats[m], { dist: (p.stats[m].dist || []) }));
+    for (const m of MODOS_ST) if (p.stats && p.stats[m]) guardar.salvar("stats:" + m, Object.assign({ dist: [] }, p.stats[m], { dist: lista(p.stats[m].dist) }));
     if (p.relogio) { guardar.salvar("recorde:relogio", p.relogio.recorde || 0); if (p.relogio.stats) guardar.salvar("stats:relogio", p.relogio.stats); }
     guardar.salvar("conquistas", p.conquistas || {});
     guardar.salvar("historico", semDup([...guardar.ler("historico", []), ...(p.historico || [])]).slice(0, 300));
-    if (p.nome && !nomeJogador()) guardar.salvar("nome", p.nome);
     if (p.diaSeq) guardar.salvar("diaSeq", p.diaSeq);
     if (p.medalhas) guardar.salvar("medalhas", p.medalhas);
     if (p.carteira) { guardar.salvar("carteira", p.carteira); if ($("saldo")) $("saldo").textContent = Moedas.saldo(); }
-    if (p.visual) { guardar.salvar("visual", p.visual); Visual.aplicar(); }
+    const reg = guardar.ler("prefs", {}), mudou = [];
+    for (const k of PREFS) {
+      const x = (p.prefs || {})[k]; if (!x) continue;
+      if (txt(guardar.ler(k, null)) !== txt(x.v)) { guardar.salvar(k, x.v); mudou.push(k); }
+      reg[k] = { x: txt(x.v), t: x.t };
+    }
+    guardar.salvar("prefs", reg);
+    if (mudou.includes("tema")) aplicarTema();
+    if (mudou.includes("visual")) Visual.aplicar();
+    for (const m of MODOS_ST) {
+      const d = (p.dias || {})[m]; if (!d || d.dia !== hojeStr()) continue;
+      const novo = { dia: d.dia, chutes: lista(d.chutes), fim: !!d.fim, venceu: !!d.venceu, inicio: d.inicio || null };
+      if (txt(novo) !== txt(guardar.ler("dia:" + m, null))) guardar.salvar("dia:" + m, novo);
+      // a mesma palavra do dia está aberta aqui e andou no outro aparelho: continua de lá
+      if (G && G.tipo === "dia" && G.modo === m && G.dia === d.dia && !G.fim && !animando && notaDia(novo) > notaDia({ dia: G.dia, chutes: G.chutes })) {
+        jogar(m, "dia"); aviso(novo.fim ? "Você terminou esta no outro aparelho" : "Continuando do outro aparelho", 2600);
+      }
+    }
   }
-  let pendente = null, ocupado = false;
-  async function sincronizar() {
-    const c = conf(); if (!c || ocupado) return false;
-    ocupado = true;
-    try {
-      if (!await Nuvem.pronto()) return false;
-      const m = mesclar(pacoteLocal(), await Nuvem.ler("sync/" + c.codigo));
-      aplicar(m);
-      await Nuvem.gravar("sync/" + c.codigo, m);
-      guardar.salvar("sync", { codigo: c.codigo, t: Date.now() });
-      if (!G) atualizarMenu();
+  // Sincronização ao vivo: escuta o caminho na nuvem, junta com o que tem aqui e grava só as partes que mudaram
+  function motor(aoGravar) {
+    let caminho = null, parar = null, remoto, tinha = false, timer = null, grava = 0, minuto = 0;
+    const partes = (m, r) => Object.fromEntries(Object.keys(m).filter(k => k !== "t" && k !== "v" && txt(m[k]) !== txt((r || {})[k])).map(k => [k, txt(m[k]) ? m[k] : null]));
+    function juntar() {
+      const aqui = mesclar(pacoteLocal(), null), m = mesclar(aqui, remoto);
+      if (Object.keys(partes(m, aqui)).length) { aplicar(m); if (!G) atualizarMenu(); if (typeof Loja !== "undefined") Loja.atualizar(); }
+      return partes(m, remoto);
+    }
+    async function enviar() {
+      clearTimeout(timer); timer = null;
+      if (!caminho || remoto === undefined) return false;
+      const c = caminho, p = juntar();
+      if (Object.keys(p).length) { await Nuvem.atualizar(c, Object.assign({ v: 1, t: Date.now() }, limpo(p))); if (aoGravar && c === caminho) aoGravar(true); }
+      else if (aoGravar) aoGravar(false);
       return true;
-    } catch (e) { return false; } finally { ocupado = false; }
+    }
+    const depois = ms => { clearTimeout(timer); timer = setTimeout(() => enviar().catch(() => {}), ms); };
+    function chegou(v) {
+      if (v === null && tinha) return; // apagaram os dados da conta: não escreve de novo por conta própria
+      tinha = tinha || v !== null; remoto = v;
+      if (!Object.keys(juntar()).length) { if (aoGravar) aoGravar(false); return; }
+      // trava de segurança: no máximo 20 gravações automáticas por minuto
+      const min = Math.floor(Date.now() / 6e4); if (min !== minuto) { minuto = min; grava = 0; }
+      if (++grava <= 20) depois(1500);
+    }
+    return {
+      async ligar(c) {
+        if (caminho === c && parar) return;
+        this.desligar(); caminho = c;
+        const p = await Nuvem.ouvir(c, v => { if (caminho === c) chegou(v); });
+        if (caminho === c) parar = p; else p();
+      },
+      desligar() { clearTimeout(timer); timer = null; if (parar) parar(); parar = null; caminho = null; remoto = undefined; tinha = false; },
+      agendar() { if (caminho) depois(1200); },
+      descarregar() { if (timer) enviar().catch(() => {}); },
+      async agora() { for (let i = 0; i < 40 && caminho && remoto === undefined; i++) await new Promise(r => setTimeout(r, 200)); return enviar(); }
+    };
   }
-  function agendar() { if (typeof Conta !== "undefined") Conta.agendar(); if (!conf()) return; clearTimeout(pendente); pendente = setTimeout(sincronizar, 1500); }
+  // o Firebase não aceita "undefined": passa pelo JSON
+  const limpo = v => JSON.parse(JSON.stringify(v));
+  const cod = motor(() => { const c = conf(); if (c) guardar.salvar("sync", { codigo: c.codigo, t: Date.now() }); });
+  async function sincronizar() {
+    const c = conf(); if (!c) { cod.desligar(); return false; }
+    try { if (!await Nuvem.pronto()) return false; await cod.ligar("sync/" + c.codigo); return await cod.agora(); } catch (e) { return false; }
+  }
+  function agendar() { if (typeof Conta !== "undefined") Conta.agendar(); if (conf()) cod.agendar(); }
+  // saindo do jogo: manda na hora o que estava esperando; voltando: confere
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") { cod.descarregar(); if (typeof Conta !== "undefined") Conta.descarregar(); }
+    else agendar();
+  });
   const fmt = c => c.match(/.{1,4}/g).join("-");
   function novoCodigo() {
     const a = new Uint32Array(12);
@@ -1532,7 +1641,7 @@ const Sync = (() => {
       <div class="col"><button class="bt s" id="syCopiar">Copiar código</button><button class="bt s" id="syAgora">Sincronizar agora</button><button class="bt s" id="sySair">Desligar neste aparelho</button></div>`;
       el.querySelector("#syCopiar").addEventListener("click", async () => { try { await navigator.clipboard.writeText(fmt(c.codigo)); aviso("Código copiado"); } catch (e) { aviso(fmt(c.codigo), 4000); } });
       el.querySelector("#syAgora").addEventListener("click", async () => { aviso(await sincronizar() ? "Sincronizado!" : "Não deu para sincronizar agora"); painel(el); });
-      el.querySelector("#sySair").addEventListener("click", () => { guardar.salvar("sync", null); aviso("Sincronização desligada neste aparelho"); painel(el); });
+      el.querySelector("#sySair").addEventListener("click", () => { guardar.salvar("sync", null); cod.desligar(); aviso("Sincronização desligada neste aparelho"); painel(el); });
     } else {
       el.innerHTML = `<p class="cd esq">Jogue no celular e no PC com as mesmas estatísticas, conquistas e histórico.</p>
       <div class="bts"><button class="bt s" id="syCriar">Criar código</button></div>
@@ -1558,7 +1667,7 @@ const Sync = (() => {
       });
     }
   }
-  return { agendar, sincronizar, painel, pacoteLocal, mesclar, aplicar };
+  return { agendar, sincronizar, painel, pacoteLocal, mesclar, aplicar, motor };
 })();
 
 // ================== Conta (opcional) ==================
@@ -1566,7 +1675,7 @@ const Sync = (() => {
 // No app de Windows o Google não deixa entrar dentro do app: abrimos o site no navegador,
 // a pessoa entra lá e o site devolve o login para o app por um código de uso único (vinculos/<código>).
 const Conta = (() => {
-  let usuario = null, admin = false, iniciou = false, pendente = null, ocupado = false, pararVinculo = null, pararPresentes = null;
+  let usuario = null, admin = false, iniciou = false, pararVinculo = null, pararPresentes = null;
   const noApp = /Electron/i.test(navigator.userAgent);
   const ERROS = {
     "auth/invalid-email": "E-mail inválido.",
@@ -1596,22 +1705,18 @@ const Conta = (() => {
   }
   function googleProv() { const p = new firebase.auth.GoogleAuthProvider(); p.setCustomParameters({ prompt: "select_account" }); return p; }
 
+  const vivo = Sync.motor(gravou => {
+    guardar.salvar("conta:sinc", Date.now());
+    const e = $("cQuando"); if (e) e.textContent = "✓ Tudo em dia · " + quando(Date.now());
+    if (!gravou || !usuario) return;
+    Nuvem.atualizar("usuarios/" + usuario.uid + "/perfil", { nome: nomeJogador() || nomeConta().slice(0, 14), visto: Date.now() }).catch(() => {});
+    Mural.publicar();
+  });
   async function sincronizar() {
-    if (!usuario || ocupado) return false;
-    ocupado = true;
-    try {
-      const base = "usuarios/" + usuario.uid;
-      const m = Sync.mesclar(Sync.pacoteLocal(), await Nuvem.ler(base + "/dados"));
-      Sync.aplicar(m);
-      await Nuvem.gravar(base + "/dados", m);
-      await Nuvem.atualizar(base + "/perfil", { nome: nomeJogador() || nomeConta().slice(0, 14), visto: Date.now() });
-      guardar.salvar("conta:sinc", Date.now());
-      Mural.publicar();
-      if (!G) atualizarMenu();
-      return true;
-    } catch (e) { return false; } finally { ocupado = false; }
+    if (!usuario) return false;
+    try { await vivo.ligar("usuarios/" + usuario.uid + "/dados"); return await vivo.agora(); } catch (e) { return false; }
   }
-  function agendar() { if (!usuario) return; clearTimeout(pendente); pendente = setTimeout(sincronizar, 1500); }
+  const agendar = () => vivo.agendar(), descarregar = () => vivo.descarregar();
 
   async function iniciar() {
     if (iniciou) return; iniciou = true;
@@ -1621,6 +1726,7 @@ const Conta = (() => {
     auth.onAuthStateChanged(async u => {
       const era = usuario;
       usuario = u; admin = false;
+      if (!u) vivo.desligar();
       if (primeiraVez) { primeiraVez = false; if (!u) convidar(); }
       if (u && !era && $("cDepois")) { fecharDlg(); } // entrou pelo convite: fecha e segue o jogo
       if (u) {
@@ -1631,8 +1737,10 @@ const Conta = (() => {
           Moedas.ganhar("adm|presente|2026-12-17", 1000, "Presente do criador 🎁");
           setTimeout(() => Moedas.ganhar("adm|presente|2026-12-17b", 2000, "Presente do criador 🎁"), 2200);
         }, 2500);
-        if (!nomeJogador() && nomeConta()) guardar.salvar("nome", nomeConta().split(" ")[0].slice(0, 14));
         await sincronizar();
+        // só usa o nome do Google se a pessoa ainda não escolheu nenhum, em nenhum aparelho
+        if (!nomeJogador() && nomeConta()) { guardar.salvar("nome", nomeConta().split(" ")[0].slice(0, 14)); agendar(); }
+        if (usuario) Nuvem.atualizar("usuarios/" + u.uid + "/perfil", { nome: nomeJogador() || nomeConta().slice(0, 14), visto: Date.now() }).catch(() => {});
       }
       Medalhas.verificar();
       Camp.desenharMenu(); Camp.premios();
@@ -1746,7 +1854,8 @@ const Conta = (() => {
     if (usuario) {
       const t = guardar.ler("conta:sinc", 0);
       el.innerHTML = `<p class="cd esq">Você está na conta <strong>${esc(nomeConta())}</strong>${usuario.email ? ` (${esc(usuario.email)})` : ""}${ehAdmin() ? " 👑" : ""}. Suas estatísticas, conquistas e histórico ficam guardados nela e aparecem em qualquer aparelho em que você entrar.</p>
-      ${t ? `<p class="cd">Última sincronização: ${quando(t)}</p>` : ""}
+      <p class="cd esq">🔄 <b>Sincronização automática ligada.</b> O que você faz aqui aparece na hora no celular, no PC e no navegador que estiverem nesta mesma conta.</p>
+      <p class="cd" id="cQuando">${t ? "✓ Última: " + quando(t) : ""}</p>
       <div class="col"><button class="bt s" id="cSinc">Sincronizar agora</button>${ehAdmin() ? `<a class="bt s lkbt" href="${SITE}admin.html" target="_blank" rel="noopener">Abrir painel de admin</a>` : ""}<button class="bt s" id="cSair">Sair da conta</button><button class="bt s perigo" id="cExcluir">Excluir minha conta</button></div><p class="cd" id="cNota"></p>`;
       const nota = x => { if (el.querySelector("#cNota")) el.querySelector("#cNota").textContent = x; };
       el.querySelector("#cSinc").addEventListener("click", async () => { aviso(await sincronizar() ? "Sincronizado!" : "Não deu para sincronizar agora"); painel(el); });
@@ -1756,7 +1865,7 @@ const Conta = (() => {
         if (!b.dataset.ok) { b.dataset.ok = 1; b.textContent = "Tem certeza? Clique de novo para excluir"; return; }
         const ult = Date.parse((usuario.metadata || {}).lastSignInTime || 0) || 0;
         if (Date.now() - ult > 5 * 60 * 1000) return nota("Por segurança, saia da conta, entre de novo e depois exclua.");
-        nota("Excluindo…");
+        nota("Excluindo…"); vivo.desligar();
         const uid = usuario.uid;
         try {
           for (const m of ["solo", "dueto", "quarteto", "relogio"]) { try { await Nuvem.apagar(`ranking/${hojeStr()}/${m}/u_${uid}`); } catch (e2) {} }
@@ -1792,7 +1901,7 @@ const Conta = (() => {
       el.querySelector("#cSenha").addEventListener("keydown", e => { if (e.key === "Enter") el.querySelector("#cEntrar").click(); });
     }
   }
-  return { iniciar, agendar, sincronizar, painel, abrir, id, ehAdmin };
+  return { iniciar, convidar, descarregar, agendar, sincronizar, painel, abrir, id, ehAdmin };
 })();
 
 // ================== Mural dos recordes e medalhas ==================
@@ -2171,7 +2280,7 @@ const Loja = (() => {
       corpo = `<p class="ljExp">${cat[3]}</p><div class="itens f-${FORMATO[aba]} c-${aba}">${its.map(x => cartao(x.it)).join("")}</div>`;
     }
     el.innerHTML = topo + corpo;
-    const ir = a => { aba = a; desenhar(); $("dlgC").parentElement.scrollTop = 0; };
+    const ir = a => { aba = a; desenhar(); $("dlgC").parentElement.scrollTop = 0; entrada(false); };
     $("ljX").addEventListener("click", fecharDlg);
     if ($("ljVolta")) $("ljVolta").addEventListener("click", () => ir(null));
     el.querySelectorAll("[data-aba]").forEach(b => b.addEventListener("click", () => ir(b.dataset.aba)));
@@ -2206,18 +2315,45 @@ const Loja = (() => {
     aviso(it.cat === "reac" ? "Reações liberadas! Elas aparecem no botão 😀 da sala online." : it.id === "prot" ? "🧊 Protetor guardado! Ele age sozinho se você esquecer um dia." : `Pronto! ${it.cat === "av" ? "Avatar " + it.e : it.cat === "tit" ? "Título “" + it.t + "”" : it.nome} já está em uso.`, 2600);
     desenhar(); atualizarMenu();
   }
+  // entrada da loja: a janela sobe, as letras caem e os cartões chegam um por um (só com as animações ligadas)
+  function entrada(abrindo) {
+    const el = $("lojaArea"); if (!el || !animOn() || !el.animate) return;
+    const MOLA = "cubic-bezier(.2,1.45,.4,1)";
+    const vai = (e, quadros, duration, delay, easing) => { if (e) e.animate(quadros, { duration, delay, easing: easing || MOLA, fill: "backwards" }); };
+    let t0 = 0;
+    if (abrindo) {
+      t0 = 200;
+      vai($("ov"), [{ opacity: 0 }, { opacity: 1 }], 200, 0, "ease-out");
+      vai(el.closest(".dlg"), [{ transform: "translateY(70vh) scale(.9)" }, { transform: "translateY(-10px) scale(1.01)", offset: .72 }, { transform: "none" }], 480, 0, "cubic-bezier(.2,.8,.3,1)");
+      vai(el.querySelector(".ljTopo .sld"), [{ transform: "scale(.4)", opacity: 0 }, { transform: "none", opacity: 1 }], 420, 380);
+    }
+    const mv = el.querySelector(".meuVisual");
+    if (mv) {
+      vai(mv, [{ transform: "scale(.94)", opacity: 0 }, { transform: "none", opacity: 1 }], 340, t0, "ease-out");
+      vai(mv.querySelector(".mvAv"), [{ transform: "scale(0) rotate(-40deg)" }, { transform: "none" }], 480, t0 + 160);
+      mv.querySelectorAll(".tpL:not(.tpL ~ .tpL) .tl").forEach((e, i) => vai(e, [{ transform: "translateY(-46px) rotate(-25deg)", opacity: 0 }, { transform: "none", opacity: 1 }], 420, t0 + 180 + i * 75));
+    }
+    // só os primeiros cartões esperam a vez; os que ficam fora da tela já aparecem prontos
+    el.querySelectorAll(".cat,.item,h3").forEach((e, i) => {
+      if (i > 17) return;
+      const d = t0 + (mv ? 90 : 0) + i * 42;
+      if (e.tagName === "H3") return vai(e, [{ transform: "translateX(-18px)", opacity: 0 }, { transform: "none", opacity: 1 }], 300, d, "ease-out");
+      vai(e, [{ transform: "translateY(34px) scale(.8)", opacity: 0 }, { transform: "none", opacity: 1 }], 400, d);
+      vai(e.querySelector(".cf"), [{ transform: "scale(.3) rotate(-25deg)" }, { transform: "none" }], 460, d + 120);
+    });
+  }
   function abrir(qual) {
     aba = qual || null;
     guardar.salvar("lojaVista", ITENS.length); if ($("lojaNovo")) $("lojaNovo").hidden = true;
     abrirDlg(`<div id="lojaArea"></div>`);
-    desenhar();
+    desenhar(); entrada(true);
   }
   // botão "voltar" do celular: dentro de uma categoria, volta para o começo da loja
   function voltar() {
     if (!$("lojaArea") || !aba) return false;
-    aba = null; desenhar(); $("dlgC").parentElement.scrollTop = 0; return true;
+    aba = null; desenhar(); $("dlgC").parentElement.scrollTop = 0; entrada(false); return true;
   }
-  return { abrir, voltar };
+  return { abrir, voltar, atualizar: () => { if ($("lojaArea")) desenhar(); } };
 })();
 
 // ================== Recado do criador, contador e avisos ==================
@@ -2645,6 +2781,7 @@ Camp.iniciar();
 (async function abertura() {
   const ov = $("abertura");
   if (!ov) return;
+  if (primeiraVisita()) { ov.remove(); boasVindas(); return; }
   if (!animOn() || !ov.animate) { ov.remove(); return; }
   let acabou = false;
   const esperar = ms => new Promise(r => setTimeout(r, ms));

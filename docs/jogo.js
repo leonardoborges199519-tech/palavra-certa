@@ -63,7 +63,7 @@ const MODOS = {
   relogio: { n: 1, linhas: 6, nome: "Relógio" },
   rel10: { n: 1, linhas: 6, nome: "Relógio" }
 };
-// Contra o relógio: desde 31/12/2026 são 10 minutos e 4 dicas, com ranking e recorde próprios ("rel10").
+// Contra o relógio: desde 31/12/2026 são 10 minutos e 4 dicas por palavra, com ranking e recorde próprios ("rel10").
 // "relogio" é o antigo, de 2 minutos: guarda os recordes antigos e continua valendo no campeonato relâmpago.
 const ehRel = m => m === "relogio" || m === "rel10";
 const REL_MIN = 10, REL_DICAS = 4;
@@ -571,7 +571,7 @@ async function animarEntrada(modo, tipo, ev, ov) {
   $("etT").style.transform = "";
   const partida = modo === "relogio" ? 0 : (statsDe(modo).jogos || 0) + 1;
   $("etS").innerHTML = modo === "relogio"
-    ? `${REL_MIN} minutos · ${REL_DICAS} dicas<small>Seu recorde: ${guardar.ler("recorde:rel10", 0)}</small>`
+    ? `${REL_MIN} minutos · ${REL_DICAS} dicas por palavra<small>Seu recorde: ${guardar.ler("recorde:rel10", 0)}</small>`
     : `${cfg.n} palavra${cfg.n > 1 ? "s" : ""} · ${cfg.linhas} tentativas<small>${tipo === "dia" ? "Palavra do dia #" + (numeroDoDia() + 1) : "Partida " + partida}</small>`;
   ov.style.background = cor; ov.hidden = false;
   Som.tocar("abrir");
@@ -1001,7 +1001,7 @@ function abrirAjuda() {
   <h3>Modos</h3>
   <p><b>Solo</b>: 6 tentativas. <b>Dueto</b>: 2 palavras, 7 tentativas. <b>Quarteto</b>: 4 palavras, 9 tentativas. No teclado, cada tecla se divide em partes, uma para cada palavra.</p>
   <p><b>Online</b>: todos da sala buscam a mesma palavra. Salas de 2 a 4 pessoas. Quem acertar primeiro ganha o ponto; num duelo de 2, quem gastar as 6 tentativas dá o ponto ao oponente. Com 3 ou 4, se todos errarem, o ponto é de quem chegou mais perto. Quem fizer 3 pontos vence a partida e ganha um 🏆 no placar da sala. Mande reações com os emojis e use o fone 🎧 e o microfone 🎙️ para conversar por voz com a sala. Quem criou a sala (⭐) pode remover jogadores, e o 🚪 sai da sala. Vence quem fizer 3 pontos primeiro, então a partida pode acabar antes da 5ª rodada. No fim dá para pedir revanche. A lupa revela uma letra por rodada.</p>
-  <p><b>Contra o relógio</b>: ${REL_MIN} minutos para acertar o máximo de palavras. Acertou ou errou, vem outra na hora. Você tem ${REL_DICAS} dicas 💡 por partida: cada uma mostra uma letra no lugar certo.</p>
+  <p><b>Contra o relógio</b>: ${REL_MIN} minutos para acertar o máximo de palavras. Acertou ou errou, vem outra na hora. Você tem ${REL_DICAS} dicas 💡 em cada palavra: cada uma mostra uma letra no lugar certo.</p>
   <p><b>Ranking</b>: as palavras do dia e o Contra o relógio entram no ranking do dia (no troféu). Ganha quem acerta em menos tentativas; no empate, quem foi mais rápido. Os 3 primeiros de cada dia ganham medalha 🥇🥈🥉, que chega no dia seguinte.</p>
   <p><b>Semana</b>: as palavras do dia também somam pontos no ranking da semana (de segunda a domingo). Quanto menos tentativas, mais pontos. Jogar todo dia faz diferença.</p>
   <p><b>Sequência 🔥</b>: jogue pelo menos uma palavra do dia por dia para manter sua sequência. Se pular um dia, ela volta a zero.</p>
@@ -1067,7 +1067,7 @@ function abrirConfig() {
   <h3>Conta</h3><div id="contaArea"></div>
   <h3>Sincronizar por código (sem conta)</h3><div id="syncArea"></div>
   <div class="col"><button class="bt s" id="bZerar">Zerar estatísticas</button></div>
-  <p class="cd" style="margin-top:14px">Palavra Certa · versão 2.12.0 · <a href="#" id="cfgPix">💚 Apoiar com Pix</a><br>© 2026 Leonardo Borges · Todos os direitos reservados<br><small>Lista de palavras derivada de <a href="https://github.com/pythonprobr/palavras" target="_blank" rel="noopener">pythonprobr/palavras</a> (MPL-2.0), do corretor do LibreOffice. <a href="https://github.com/leonardoborges199519-tech/palavra-certa#cr%C3%A9ditos" target="_blank" rel="noopener">Créditos</a> · <a href="${SITE}sobre.html" target="_blank" rel="noopener">Sobre</a> · <a href="${SITE}privacidade.html" target="_blank" rel="noopener">Privacidade</a></small></p>`);
+  <p class="cd" style="margin-top:14px">Palavra Certa · versão 2.12.1 · <a href="#" id="cfgPix">💚 Apoiar com Pix</a><br>© 2026 Leonardo Borges · Todos os direitos reservados<br><small>Lista de palavras derivada de <a href="https://github.com/pythonprobr/palavras" target="_blank" rel="noopener">pythonprobr/palavras</a> (MPL-2.0), do corretor do LibreOffice. <a href="https://github.com/leonardoborges199519-tech/palavra-certa#cr%C3%A9ditos" target="_blank" rel="noopener">Créditos</a> · <a href="${SITE}sobre.html" target="_blank" rel="noopener">Sobre</a> · <a href="${SITE}privacidade.html" target="_blank" rel="noopener">Privacidade</a></small></p>`);
   Conta.painel($("contaArea"));
   Sync.painel($("syncArea"));
   $("cfgPix").addEventListener("click", e => { e.preventDefault(); Pix.abrir(); });
@@ -1456,7 +1456,7 @@ const Relogio = (() => {
     if (ganhou) { pontos++; Som.tocar("vitoria"); aviso("+1 · " + alvo, 1000); }
     else { Som.tocar("derrota"); aviso("Era " + alvo, 1500); }
     desenhar();
-    setTimeout(() => { if (ativo && restante() > 0 && G && G.tipo === "relogio") { novoJogo("relogio", "relogio", proxima()); if (camp) $("sub").textContent = "⚡ Campeonato · " + camp.nome; } }, ganhou ? 650 : 1200);
+    setTimeout(() => { if (ativo && restante() > 0 && G && G.tipo === "relogio") { dicas = camp ? 0 : REL_DICAS; novoJogo("relogio", "relogio", proxima()); if (camp) $("sub").textContent = "⚡ Campeonato · " + camp.nome; } }, ganhou ? 650 : 1200);
   }
   function acabar() {
     ativo = false; clearInterval(timer);

@@ -1060,7 +1060,7 @@ function abrirConfig() {
   <h3>Conta</h3><div id="contaArea"></div>
   <h3>Sincronizar por código (sem conta)</h3><div id="syncArea"></div>
   <div class="col"><button class="bt s" id="bZerar">Zerar estatísticas</button></div>
-  <p class="cd" style="margin-top:14px">Palavra Certa · versão 2.11.0 · <a href="#" id="cfgPix">💚 Apoiar com Pix</a><br>© 2026 Leonardo Borges · Todos os direitos reservados<br><small>Lista de palavras derivada de <a href="https://github.com/pythonprobr/palavras" target="_blank" rel="noopener">pythonprobr/palavras</a> (MPL-2.0), do corretor do LibreOffice. <a href="https://github.com/leonardoborges199519-tech/palavra-certa#cr%C3%A9ditos" target="_blank" rel="noopener">Créditos</a> · <a href="${SITE}sobre.html" target="_blank" rel="noopener">Sobre</a> · <a href="${SITE}privacidade.html" target="_blank" rel="noopener">Privacidade</a></small></p>`);
+  <p class="cd" style="margin-top:14px">Palavra Certa · versão 2.11.1 · <a href="#" id="cfgPix">💚 Apoiar com Pix</a><br>© 2026 Leonardo Borges · Todos os direitos reservados<br><small>Lista de palavras derivada de <a href="https://github.com/pythonprobr/palavras" target="_blank" rel="noopener">pythonprobr/palavras</a> (MPL-2.0), do corretor do LibreOffice. <a href="https://github.com/leonardoborges199519-tech/palavra-certa#cr%C3%A9ditos" target="_blank" rel="noopener">Créditos</a> · <a href="${SITE}sobre.html" target="_blank" rel="noopener">Sobre</a> · <a href="${SITE}privacidade.html" target="_blank" rel="noopener">Privacidade</a></small></p>`);
   Conta.painel($("contaArea"));
   Sync.painel($("syncArea"));
   $("cfgPix").addEventListener("click", e => { e.preventDefault(); Pix.abrir(); });
@@ -2318,28 +2318,30 @@ const Loja = (() => {
   // entrada da loja: a janela sobe, as letras caem e os cartões chegam um por um (só com as animações ligadas)
   function entrada(abrindo) {
     const el = $("lojaArea"); if (!el || !animOn() || !el.animate) return;
-    const MOLA = "cubic-bezier(.2,1.45,.4,1)";
-    const vai = (e, quadros, duration, delay, easing) => { if (e) e.animate(quadros, { duration, delay, easing: easing || MOLA, fill: "backwards" }); };
+    const SUAVE = "cubic-bezier(.22,.8,.26,1)";
+    const vai = (e, quadros, duration, delay, easing) => { if (e) e.animate(quadros, { duration, delay, easing: easing || SUAVE, fill: "backwards" }); };
     let t0 = 0;
     if (abrindo) {
-      t0 = 200;
-      vai($("ov"), [{ opacity: 0 }, { opacity: 1 }], 200, 0, "ease-out");
-      vai(el.closest(".dlg"), [{ transform: "translateY(70vh) scale(.9)" }, { transform: "translateY(-10px) scale(1.01)", offset: .72 }, { transform: "none" }], 480, 0, "cubic-bezier(.2,.8,.3,1)");
-      vai(el.querySelector(".ljTopo .sld"), [{ transform: "scale(.4)", opacity: 0 }, { transform: "none", opacity: 1 }], 420, 380);
+      t0 = 620;
+      vai($("ov"), [{ opacity: 0 }, { opacity: 1 }], 600, 0);
+      vai(el.closest(".dlg"), [{ transform: "translateY(100vh)" }, { transform: "none" }], 1150, 0, "cubic-bezier(.45,.05,.2,1)");
+      vai(el.querySelector(".ljTopo .sld"), [{ transform: "scale(.7)", opacity: 0 }, { transform: "none", opacity: 1 }], 700, 800);
     }
     const mv = el.querySelector(".meuVisual");
     if (mv) {
-      vai(mv, [{ transform: "scale(.94)", opacity: 0 }, { transform: "none", opacity: 1 }], 340, t0, "ease-out");
-      vai(mv.querySelector(".mvAv"), [{ transform: "scale(0) rotate(-40deg)" }, { transform: "none" }], 480, t0 + 160);
-      mv.querySelectorAll(".tpL:not(.tpL ~ .tpL) .tl").forEach((e, i) => vai(e, [{ transform: "translateY(-46px) rotate(-25deg)", opacity: 0 }, { transform: "none", opacity: 1 }], 420, t0 + 180 + i * 75));
+      vai(mv, [{ transform: "translateY(18px)", opacity: 0 }, { transform: "none", opacity: 1 }], 700, t0);
+      vai(mv.querySelector(".mvAv"), [{ transform: "scale(.3) rotate(-20deg)", opacity: 0 }, { transform: "none", opacity: 1 }], 800, t0 + 250);
+      mv.querySelectorAll(".tpL:not(.tpL ~ .tpL) .tl").forEach((e, i) => vai(e, [{ transform: "translateY(-40px) rotate(-14deg)", opacity: 0 }, { transform: "none", opacity: 1 }], 750, t0 + 300 + i * 130));
     }
     // só os primeiros cartões esperam a vez; os que ficam fora da tela já aparecem prontos
+    // dentro das categorias é um pouco mais curto, para não cansar quem está passeando
+    const passo = abrindo ? 95 : 55, dura = abrindo ? 750 : 550;
     el.querySelectorAll(".cat,.item,h3").forEach((e, i) => {
-      if (i > 17) return;
-      const d = t0 + (mv ? 90 : 0) + i * 42;
-      if (e.tagName === "H3") return vai(e, [{ transform: "translateX(-18px)", opacity: 0 }, { transform: "none", opacity: 1 }], 300, d, "ease-out");
-      vai(e, [{ transform: "translateY(34px) scale(.8)", opacity: 0 }, { transform: "none", opacity: 1 }], 400, d);
-      vai(e.querySelector(".cf"), [{ transform: "scale(.3) rotate(-25deg)" }, { transform: "none" }], 460, d + 120);
+      if (i > 15) return;
+      const d = t0 + (mv ? 200 : 0) + i * passo;
+      if (e.tagName === "H3") return vai(e, [{ opacity: 0 }, { opacity: 1 }], dura, d);
+      vai(e, [{ transform: "translateY(30px) scale(.94)", opacity: 0 }, { transform: "none", opacity: 1 }], dura, d);
+      vai(e.querySelector(".cf"), [{ transform: "scale(.6) rotate(-12deg)" }, { transform: "none" }], dura, d + 120);
     });
   }
   function abrir(qual) {

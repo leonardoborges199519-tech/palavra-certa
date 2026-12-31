@@ -61,12 +61,13 @@ const MODOS = {
   quarteto: { n: 4, linhas: 9, nome: "Quarteto" },
   online: { n: 1, linhas: 6, nome: "Online" },
   relogio: { n: 1, linhas: 6, nome: "Relógio" },
-  rel10: { n: 1, linhas: 6, nome: "Relógio" }
+  rel10s: { n: 1, linhas: 6, nome: "Relógio" }
 };
-// Contra o relógio: desde 31/12/2026 são 10 minutos e 4 dicas por palavra, com ranking e recorde próprios ("rel10").
+// Contra o relógio: desde 31/12/2026 são 10 minutos, com ranking e recorde próprios ("rel10s").
+// ("rel10" foi a versão com dicas, que durou uma hora e saiu; não usar esse nome de novo.)
 // "relogio" é o antigo, de 2 minutos: guarda os recordes antigos e continua valendo no campeonato relâmpago.
-const ehRel = m => m === "relogio" || m === "rel10";
-const REL_MIN = 10, REL_DICAS = 4;
+const ehRel = m => m === "relogio" || m === "rel10s";
+const REL_MIN = 10;
 
 function avaliar(chute, alvo) { // "c" certa, "p" presente, "a" ausente
   const res = Array(5).fill("a"), resto = alvo.split("");
@@ -467,7 +468,7 @@ function atualizarMenu() {
     const b = statsDe(m).melhor || 0;
     if ($(id)) $(id).textContent = b ? `🏆 Recorde: ${b} seguida${b === 1 ? "" : "s"}` : "";
   }
-  const rr = guardar.ler("recorde:rel10", 0);
+  const rr = guardar.ler("recorde:rel10s", 0);
   if ($("rRelogio")) $("rRelogio").textContent = rr ? `🏆 Recorde: ${rr} palavra${rr === 1 ? "" : "s"}` : "";
   // sequência do dia, medalhas e bolinha nos "Do dia" que faltam
   const falta = ["solo", "dueto", "quarteto"].filter(m => { const d = guardar.ler("dia:" + m, null); return !(d && d.dia === hoje && d.fim); });
@@ -571,7 +572,7 @@ async function animarEntrada(modo, tipo, ev, ov) {
   $("etT").style.transform = "";
   const partida = modo === "relogio" ? 0 : (statsDe(modo).jogos || 0) + 1;
   $("etS").innerHTML = modo === "relogio"
-    ? `${REL_MIN} minutos · ${REL_DICAS} dicas por palavra<small>Seu recorde: ${guardar.ler("recorde:rel10", 0)}</small>`
+    ? `${REL_MIN} minutos · quantas palavras você acerta?<small>Seu recorde: ${guardar.ler("recorde:rel10s", 0)}</small>`
     : `${cfg.n} palavra${cfg.n > 1 ? "s" : ""} · ${cfg.linhas} tentativas<small>${tipo === "dia" ? "Palavra do dia #" + (numeroDoDia() + 1) : "Partida " + partida}</small>`;
   ov.style.background = cor; ov.hidden = false;
   Som.tocar("abrir");
@@ -653,9 +654,8 @@ function desenharAtual() {
     for (let c = 0; c < 5; c++) {
       const t = $(`t${b}-${r}-${c}`);
       if (G.resolvido[b] !== null || G.fim) { t.className = "tl vazio"; t.textContent = ""; continue; }
-      const dl = G.dicaPos && !G.atual[c] ? G.dicaPos[c] : ""; // letra da dica aparece clarinha no lugar certo
-      t.textContent = G.atual[c] || dl || "";
-      t.className = "tl at" + (c === G.cur ? " cur" : "") + (dl ? " dkL" : "");
+      t.textContent = G.atual[c];
+      t.className = "tl at" + (c === G.cur ? " cur" : "");
     }
   }
 }
@@ -737,7 +737,6 @@ function pintarTeclado() {
     }
   }
   if (G.dica) for (const l of G.dica) if (!est[0][l]) est[0][l] = "p";
-  if (G.dicaPos) for (const c in G.dicaPos) est[0][G.dicaPos[c]] = "c";
   document.querySelectorAll("#teclado .k[data-k]").forEach(bt => {
     const l = bt.dataset.k; if (!/^[A-Z]$/.test(l)) return;
     const cel = bt.querySelectorAll(".g i"); let algum = false, todasA = true;
@@ -1001,7 +1000,7 @@ function abrirAjuda() {
   <h3>Modos</h3>
   <p><b>Solo</b>: 6 tentativas. <b>Dueto</b>: 2 palavras, 7 tentativas. <b>Quarteto</b>: 4 palavras, 9 tentativas. No teclado, cada tecla se divide em partes, uma para cada palavra.</p>
   <p><b>Online</b>: todos da sala buscam a mesma palavra. Salas de 2 a 4 pessoas. Quem acertar primeiro ganha o ponto; num duelo de 2, quem gastar as 6 tentativas dá o ponto ao oponente. Com 3 ou 4, se todos errarem, o ponto é de quem chegou mais perto. Quem fizer 3 pontos vence a partida e ganha um 🏆 no placar da sala. Mande reações com os emojis e use o fone 🎧 e o microfone 🎙️ para conversar por voz com a sala. Quem criou a sala (⭐) pode remover jogadores, e o 🚪 sai da sala. Vence quem fizer 3 pontos primeiro, então a partida pode acabar antes da 5ª rodada. No fim dá para pedir revanche. A lupa revela uma letra por rodada.</p>
-  <p><b>Contra o relógio</b>: ${REL_MIN} minutos para acertar o máximo de palavras. Acertou ou errou, vem outra na hora. Você tem ${REL_DICAS} dicas 💡 em cada palavra: cada uma mostra uma letra no lugar certo.</p>
+  <p><b>Contra o relógio</b>: ${REL_MIN} minutos para acertar o máximo de palavras. Acertou ou errou, vem outra na hora.</p>
   <p><b>Ranking</b>: as palavras do dia e o Contra o relógio entram no ranking do dia (no troféu). Ganha quem acerta em menos tentativas; no empate, quem foi mais rápido. Os 3 primeiros de cada dia ganham medalha 🥇🥈🥉, que chega no dia seguinte.</p>
   <p><b>Semana</b>: as palavras do dia também somam pontos no ranking da semana (de segunda a domingo). Quanto menos tentativas, mais pontos. Jogar todo dia faz diferença.</p>
   <p><b>Sequência 🔥</b>: jogue pelo menos uma palavra do dia por dia para manter sua sequência. Se pular um dia, ela volta a zero.</p>
@@ -1022,7 +1021,7 @@ function abrirTrofeus(aba = "rec") {
   const tabs = `<div class="tabs"><button data-a="rec" aria-pressed="${aba === "rec"}">Recordes</button><button data-a="rank" aria-pressed="${aba === "rank"}">Ranking</button><button data-a="conq" aria-pressed="${aba === "conq"}">Conquistas</button><button data-a="hist" aria-pressed="${aba === "hist"}">Histórico</button></div>`;
   let corpo;
   if (aba === "rec") {
-    const sd = seqDia(), c = contarMedalhas(), rr = guardar.ler("recorde:rel10", 0), r2 = guardar.ler("recorde:relogio", 0);
+    const sd = seqDia(), c = contarMedalhas(), rr = guardar.ler("recorde:rel10s", 0), r2 = guardar.ler("recorde:relogio", 0);
     const card = (em, nome, valor, unidade, extra) => `<div class="rc"><span class="em">${em}</span><b>${nome}</b><strong>${valor}</strong><span>${unidade}</span>${extra ? `<small>${extra}</small>` : ""}</div>`;
     const modo = m => { const s = statsDe(m); return card("🏆", MODOS[m].nome, s.melhor || 0, "vitórias seguidas", `agora: ${s.seq || 0}`); };
     corpo = `<div class="recs">${modo("solo")}${modo("dueto")}${modo("quarteto")}${card("⏱️", "Contra o relógio", rr, `palavras em ${REL_MIN} min`, r2 ? `em 2 min: ${r2}` : "")}${card("🔥", "Palavra do dia", sd.melhor, "dias seguidos", `agora: ${sd.atual}`)}</div>
@@ -1067,7 +1066,7 @@ function abrirConfig() {
   <h3>Conta</h3><div id="contaArea"></div>
   <h3>Sincronizar por código (sem conta)</h3><div id="syncArea"></div>
   <div class="col"><button class="bt s" id="bZerar">Zerar estatísticas</button></div>
-  <p class="cd" style="margin-top:14px">Palavra Certa · versão 2.12.1 · <a href="#" id="cfgPix">💚 Apoiar com Pix</a><br>© 2026 Leonardo Borges · Todos os direitos reservados<br><small>Lista de palavras derivada de <a href="https://github.com/pythonprobr/palavras" target="_blank" rel="noopener">pythonprobr/palavras</a> (MPL-2.0), do corretor do LibreOffice. <a href="https://github.com/leonardoborges199519-tech/palavra-certa#cr%C3%A9ditos" target="_blank" rel="noopener">Créditos</a> · <a href="${SITE}sobre.html" target="_blank" rel="noopener">Sobre</a> · <a href="${SITE}privacidade.html" target="_blank" rel="noopener">Privacidade</a></small></p>`);
+  <p class="cd" style="margin-top:14px">Palavra Certa · versão 2.12.2 · <a href="#" id="cfgPix">💚 Apoiar com Pix</a><br>© 2026 Leonardo Borges · Todos os direitos reservados<br><small>Lista de palavras derivada de <a href="https://github.com/pythonprobr/palavras" target="_blank" rel="noopener">pythonprobr/palavras</a> (MPL-2.0), do corretor do LibreOffice. <a href="https://github.com/leonardoborges199519-tech/palavra-certa#cr%C3%A9ditos" target="_blank" rel="noopener">Créditos</a> · <a href="${SITE}sobre.html" target="_blank" rel="noopener">Sobre</a> · <a href="${SITE}privacidade.html" target="_blank" rel="noopener">Privacidade</a></small></p>`);
   Conta.painel($("contaArea"));
   Sync.painel($("syncArea"));
   $("cfgPix").addEventListener("click", e => { e.preventDefault(); Pix.abrir(); });
@@ -1299,8 +1298,8 @@ const Ranking = (() => {
   }
   const fmtTempo = ms => { const s = Math.round(ms / 1000); return s < 60 ? s + "s" : Math.floor(s / 60) + "min " + String(s % 60).padStart(2, "0") + "s"; };
   // o de 2 minutos fica à vista até acabar a semana em que mudou
-  const MODOS_RK = ["solo", "dueto", "quarteto", "rel10", ...(hojeStr() < "2027-01-04" ? ["relogio"] : [])], MURAL = ["solo", "dueto", "quarteto", "rel10", "relogio", "dia"];
-  const nomeMural = { solo: "Solo", dueto: "Dueto", quarteto: "Quarteto", rel10: "Relógio", relogio: "Relógio 2 min", dia: "🔥 Do dia" };
+  const MODOS_RK = ["solo", "dueto", "quarteto", "rel10s", ...(hojeStr() < "2027-01-04" ? ["relogio"] : [])], MURAL = ["solo", "dueto", "quarteto", "rel10s", "relogio", "dia"];
+  const nomeMural = { solo: "Solo", dueto: "Dueto", quarteto: "Quarteto", rel10s: "Relógio", relogio: "Relógio 2 min", dia: "🔥 Do dia" };
   let vista = "hoje";
   const nomeLinha = x => `${x.av ? esc(String(x.av).slice(0, 4)) + " " : ""}${esc(x.nome || "Jogador")}${x.criador ? " 👑" : ""}${textoMedalhas(x.med) ? ` <small class="md">${textoMedalhas(x.med)}</small>` : ""}${x.id === idRank() ? " (você)" : ""}${x.tit ? `<small class="tit">${esc(String(x.tit).slice(0, 24))}</small>` : ""}`;
   const pos3 = i => i < 3 ? ["🥇", "🥈", "🥉"][i] : (i + 1) + "º";
@@ -1352,7 +1351,7 @@ const Ranking = (() => {
     const lista = Object.keys(v).map(id => Object.assign({ id }, v[id])).filter(x => (x.valor || 0) > 0).sort((a, b) => b.valor - a.valor || (a.t || 0) - (b.t || 0));
     const un = ehRel(m) ? ["palavra", "palavras"] : m === "dia" ? ["dia", "dias"] : ["seguida", "seguidas"];
     const linha = (x, i) => `<div class="rk ${x.id === idRank() ? "eu" : ""}"><b class="ps">${pos3(i)}</b><span class="nm">${nomeLinha(x)}</span><span class="vl">${x.valor} ${un[x.valor === 1 ? 0 : 1]}</span><small></small></div>`;
-    const tit = ehRel(m) ? `Mais palavras em ${m === "rel10" ? REL_MIN : 2} minutos` : m === "dia" ? "Mais dias seguidos jogando a palavra do dia" : `Maiores sequências de vitórias no ${MODOS[m].nome}`;
+    const tit = ehRel(m) ? `Mais palavras em ${m === "rel10s" ? REL_MIN : 2} minutos` : m === "dia" ? "Mais dias seguidos jogando a palavra do dia" : `Maiores sequências de vitórias no ${MODOS[m].nome}`;
     return `<p class="cd"><strong>${tit}</strong> · todos os tempos</p>`
       + (lista.length ? listaHtml(lista.slice(0, 20), linha) : `<p class="cd">O mural ainda está vazio. Seja o primeiro!</p>`)
       + (Conta.id() ? "" : `<p class="cd esq"><small>Só entra no mural quem tem conta. <button class="lk" id="rkConta">Entrar ou criar conta</button></small></p>`);
@@ -1383,7 +1382,7 @@ const Ranking = (() => {
         if (!nome) return aviso("Digite um nome");
         guardar.salvar("nome", nome);
         // atualiza o nome nas entradas de hoje
-        for (const mm of ["solo", "dueto", "quarteto", "relogio", "rel10"]) {
+        for (const mm of ["solo", "dueto", "quarteto", "relogio", "rel10s"]) {
           try { const a = await Nuvem.ler(`${caminho(mm)}/${idRank()}`); if (a) await Nuvem.gravar(`${caminho(mm)}/${idRank()}/nome`, nome); } catch (e) {}
         }
         Sync.agendar();
@@ -1398,7 +1397,7 @@ const Ranking = (() => {
 
 // ================== Contra o relógio ==================
 const Relogio = (() => {
-  let fimEm = 0, pontos = 0, timer = null, ativo = false, palavras = [], camp = null, rndCamp = null, usadas = [], dicas = 0;
+  let fimEm = 0, pontos = 0, timer = null, ativo = false, palavras = [], camp = null, rndCamp = null, usadas = [];
   const restante = () => Math.max(0, fimEm - Date.now());
   // no campeonato relâmpago, todos recebem as mesmas palavras na mesma ordem
   function proxima() {
@@ -1407,8 +1406,7 @@ const Relogio = (() => {
     usadas.push(w); return [w];
   }
   function comecar(op) {
-    pontos = 0; palavras = []; ativo = true; usadas = []; dicas = op && op.camp ? 0 : REL_DICAS; // no campeonato relâmpago não tem dica
-    $("placar").innerHTML = "";
+    pontos = 0; palavras = []; ativo = true; usadas = [];
     camp = op && op.camp || null; rndCamp = camp ? aleatorio(camp.seed) : null;
     fimEm = Date.now() + (camp ? 2 : REL_MIN) * 60e3;
     novoJogo("relogio", "relogio", proxima());
@@ -1418,31 +1416,7 @@ const Relogio = (() => {
   function desenhar() {
     if (!G || G.tipo !== "relogio") return;
     const s = Math.ceil(restante() / 1000);
-    // o botão da dica fica fora do pedaço redesenhado a cada segundo, para o toque nunca se perder
-    if (!$("rlInfo")) {
-      $("placar").innerHTML = `<div id="rlInfo"></div>${camp ? "" : `<button id="rlDica"></button>`}`;
-      if ($("rlDica")) $("rlDica").addEventListener("click", e => { e.currentTarget.blur(); usarDica(); });
-    }
-    const info = `<div class="pl relo ${s <= 10 && ativo ? "urg" : ""}"><span class="n">Tempo</span><span class="p">${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}</span></div><div class="pl"><span class="n">Acertos</span><span class="p">${pontos}</span></div>${camp ? `<div class="pl"><span class="n">Valendo</span><span class="p rec">🏆</span></div>` : `<div class="pl"><span class="n">Recorde</span><span class="p rec">${guardar.ler("recorde:rel10", 0)}</span></div>`}`;
-    if ($("rlInfo").dataset.h !== info) { $("rlInfo").dataset.h = info; $("rlInfo").innerHTML = info; }
-    if ($("rlDica")) {
-      const tx = `💡 Dica · ${dicas}`, off = !dicas || !ativo;
-      if ($("rlDica").textContent !== tx) { $("rlDica").textContent = tx; $("rlDica").setAttribute("aria-label", `Usar uma dica. Restam ${dicas}`); }
-      if ($("rlDica").disabled !== off) $("rlDica").disabled = off;
-    }
-  }
-  // cada dica mostra uma letra que falta, no lugar certo da palavra atual
-  function usarDica() {
-    if (!ativo || !dicas || !G || G.tipo !== "relogio" || G.fim || animando || restante() <= 0) return;
-    const alvo = G.alvos[0], sabe = new Set(Object.keys(G.dicaPos || {}).map(Number));
-    G.chutes.forEach(c => avaliar(c, alvo).forEach((x, i) => { if (x === "c") sabe.add(i); }));
-    const falta = [0, 1, 2, 3, 4].filter(i => !sabe.has(i));
-    if (!falta.length) return aviso("Você já sabe todas as letras!");
-    const c = falta[Math.floor(Math.random() * falta.length)];
-    G.dicaPos = Object.assign({}, G.dicaPos, { [c]: alvo[c] }); dicas--;
-    desenharAtual(); pintarTeclado(); desenhar();
-    const q = $(`t0-${G.chutes.length}-${c}`);
-    if (q && animOn() && q.animate) q.animate([{ transform: "scale(.6)" }, { transform: "scale(1.15)" }, { transform: "none" }], { duration: 380, easing: "ease-out" });
+    $("placar").innerHTML = `<div class="pl relo ${s <= 10 && ativo ? "urg" : ""}"><span class="n">Tempo</span><span class="p">${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}</span></div><div class="pl"><span class="n">Acertos</span><span class="p">${pontos}</span></div>${camp ? `<div class="pl"><span class="n">Valendo</span><span class="p rec">🏆</span></div>` : `<div class="pl"><span class="n">Recorde</span><span class="p rec">${guardar.ler("recorde:rel10s", 0)}</span></div>`}`;
   }
   function tick() {
     if (!ativo) return;
@@ -1456,22 +1430,22 @@ const Relogio = (() => {
     if (ganhou) { pontos++; Som.tocar("vitoria"); aviso("+1 · " + alvo, 1000); }
     else { Som.tocar("derrota"); aviso("Era " + alvo, 1500); }
     desenhar();
-    setTimeout(() => { if (ativo && restante() > 0 && G && G.tipo === "relogio") { dicas = camp ? 0 : REL_DICAS; novoJogo("relogio", "relogio", proxima()); if (camp) $("sub").textContent = "⚡ Campeonato · " + camp.nome; } }, ganhou ? 650 : 1200);
+    setTimeout(() => { if (ativo && restante() > 0 && G && G.tipo === "relogio") { novoJogo("relogio", "relogio", proxima()); if (camp) $("sub").textContent = "⚡ Campeonato · " + camp.nome; } }, ganhou ? 650 : 1200);
   }
   function acabar() {
     ativo = false; clearInterval(timer);
     if (!G || G.tipo !== "relogio") return;
     G.fim = true; desenharAtual(); desenhar();
     if (camp) { const c = camp; camp = null; rndCamp = null; return Camp.fimRelogio(c, pontos, palavras); }
-    const rec = guardar.ler("recorde:rel10", 0), novo = pontos > rec;
-    if (novo) guardar.salvar("recorde:rel10", pontos);
-    const st = guardar.ler("stats:rel10", { jogos: 0, total: 0 });
-    st.jogos++; st.total += pontos; guardar.salvar("stats:rel10", st);
+    const rec = guardar.ler("recorde:rel10s", 0), novo = pontos > rec;
+    if (novo) guardar.salvar("recorde:rel10s", pontos);
+    const st = guardar.ler("stats:rel10s", { jogos: 0, total: 0 });
+    st.jogos++; st.total += pontos; guardar.salvar("stats:rel10s", st);
     if (pontos) Moedas.somarDia("relogio|" + hojeStr(), pontos, "Contra o relógio");
-    if (novo && pontos > 0) Moedas.ganhar(`rec|rel10|${pontos}`, 20, "Novo recorde", true);
+    if (novo && pontos > 0) Moedas.ganhar(`rec|rel10s|${pontos}`, 20, "Novo recorde", true);
     if (pontos >= 5) desbloquear("relogio5");
     if (pontos >= 10) desbloquear("relogio10");
-    Ranking.enviar("rel10", { pontos });
+    Ranking.enviar("rel10s", { pontos });
     Contador.jogo();
     Sync.agendar();
     if (novo && pontos > 0) { Som.tocar("campeao"); confete(220); } else Som.tocar("derrota");
@@ -1484,7 +1458,7 @@ const Relogio = (() => {
       ${pontos ? `<p class="moedasFim">🪙 +${pontos + (novo ? 20 : 0)} moedas · saldo ${Moedas.saldo()}</p>` : ""}
       <h3>Ranking de hoje</h3><div id="rankFim"></div>
       <div class="col"><button class="bt" id="bDeNovo">Jogar de novo ⏎</button><button class="bt s" id="bComp">Copiar resultado</button><button class="bt s" id="bMenu2">Voltar ao menu</button></div>`);
-      Ranking.painel($("rankFim"), "rel10", true);
+      Ranking.painel($("rankFim"), "rel10s", true);
       $("bDeNovo").addEventListener("click", () => { fecharDlg(); comecar(); });
       $("bMenu2").addEventListener("click", () => { fecharDlg(); voltarMenu(); });
       $("bComp").addEventListener("click", async () => {
@@ -1540,7 +1514,7 @@ const Sync = (() => {
     return {
       v: 1, t: Date.now(), stats,
       relogio: { recorde: guardar.ler("recorde:relogio", 0), stats: guardar.ler("stats:relogio", { jogos: 0, total: 0 }) },
-      rel10: { recorde: guardar.ler("recorde:rel10", 0), stats: guardar.ler("stats:rel10", { jogos: 0, total: 0 }) },
+      rel10s: { recorde: guardar.ler("recorde:rel10s", 0), stats: guardar.ler("stats:rel10s", { jogos: 0, total: 0 }) },
       conquistas: guardar.ler("conquistas", {}),
       historico: guardar.ler("historico", []).slice(0, 150),
       diaSeq: guardar.ler("diaSeq", null),
@@ -1556,7 +1530,7 @@ const Sync = (() => {
     a = a || {}; b = b || {};
     const r = { v: 1, t: Date.now(), stats: {}, relogio: {}, conquistas: {}, prefs: {}, dias: {} }, jogos = x => x.jogos || 0;
     for (const m of MODOS_ST) r.stats[m] = maior((a.stats || {})[m], (b.stats || {})[m], jogos) || { jogos: 0 };
-    for (const k of ["relogio", "rel10"]) {
+    for (const k of ["relogio", "rel10s"]) {
       const x = a[k] || {}, y = b[k] || {}, zero = { jogos: 0, total: 0 };
       r[k] = { recorde: Math.max(x.recorde || 0, y.recorde || 0), stats: maior(x.stats || zero, y.stats || zero, jogos) };
     }
@@ -1579,7 +1553,7 @@ const Sync = (() => {
   }
   function aplicar(p) {
     for (const m of MODOS_ST) if (p.stats && p.stats[m]) guardar.salvar("stats:" + m, Object.assign({ dist: [] }, p.stats[m], { dist: lista(p.stats[m].dist) }));
-    for (const k of ["relogio", "rel10"]) if (p[k]) { guardar.salvar("recorde:" + k, p[k].recorde || 0); if (p[k].stats) guardar.salvar("stats:" + k, p[k].stats); }
+    for (const k of ["relogio", "rel10s"]) if (p[k]) { guardar.salvar("recorde:" + k, p[k].recorde || 0); if (p[k].stats) guardar.salvar("stats:" + k, p[k].stats); }
     guardar.salvar("conquistas", p.conquistas || {});
     guardar.salvar("historico", semDup([...guardar.ler("historico", []), ...(p.historico || [])]).slice(0, 300));
     if (p.diaSeq) guardar.salvar("diaSeq", p.diaSeq);
@@ -1902,7 +1876,7 @@ const Conta = (() => {
         nota("Excluindo…"); vivo.desligar();
         const uid = usuario.uid;
         try {
-          for (const m of ["solo", "dueto", "quarteto", "relogio", "rel10"]) { try { await Nuvem.apagar(`ranking/${hojeStr()}/${m}/u_${uid}`); } catch (e2) {} }
+          for (const m of ["solo", "dueto", "quarteto", "relogio", "rel10s"]) { try { await Nuvem.apagar(`ranking/${hojeStr()}/${m}/u_${uid}`); } catch (e2) {} }
           await Nuvem.apagar("usuarios/" + uid);
           await usuario.delete();
           aviso("Conta excluída. O progresso continua só neste aparelho.", 3000);
@@ -1942,7 +1916,7 @@ const Conta = (() => {
 const Mural = {
   valores() {
     return { solo: statsDe("solo").melhor || 0, dueto: statsDe("dueto").melhor || 0, quarteto: statsDe("quarteto").melhor || 0,
-      relogio: guardar.ler("recorde:relogio", 0), rel10: guardar.ler("recorde:rel10", 0), dia: seqDia().melhor || 0 };
+      relogio: guardar.ler("recorde:relogio", 0), rel10s: guardar.ler("recorde:rel10s", 0), dia: seqDia().melhor || 0 };
   },
   // grava os recordes de quem tem conta, só quando mudam
   async publicar() {
@@ -1976,7 +1950,7 @@ const Medalhas = (() => {
     const chave = hojeStr(passada);
     if (guardar.ler("semanaAte", null) === chave) return;
     let total = 0, melhor = null;
-    for (const m of ["solo", "dueto", "quarteto", "relogio", "rel10"]) {
+    for (const m of ["solo", "dueto", "quarteto", "relogio", "rel10s"]) {
       const lista = (await Ranking.somaSemana(m, passada)).filter(x => x.pontos > 0);
       const pos = lista.findIndex(x => ids.has(x.id));
       if (pos >= 0 && pos < 3) {
@@ -1998,7 +1972,7 @@ const Medalhas = (() => {
       if (!dias.length) return;
       const med = guardar.ler("medalhas", {}), novas = [];
       const pedidos = [];
-      for (const d of dias) for (const m of ["solo", "dueto", "quarteto", "relogio", "rel10"]) pedidos.push([d, m]);
+      for (const d of dias) for (const m of ["solo", "dueto", "quarteto", "relogio", "rel10s"]) pedidos.push([d, m]);
       const vs = await Promise.all(pedidos.map(([d, m]) => Nuvem.ler(`ranking/${d}/${m}`).catch(() => null)));
       vs.forEach((v, i) => {
         if (!v) return;

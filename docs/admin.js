@@ -17,7 +17,7 @@
   const ler = async c => (await db.ref(c).once("value")).val();
   const dia = (d = new Date()) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
   const hora = t => t ? new Date(t).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "";
-  const NOMES = { solo: "Solo", dueto: "Dueto", quarteto: "Quarteto", rel10: "Relógio", relogio: "Relógio 2 min" };
+  const NOMES = { solo: "Solo", dueto: "Dueto", quarteto: "Quarteto", rel10s: "Relógio", relogio: "Relógio 2 min" };
   const LINHAS = { solo: 6, dueto: 7, quarteto: 9 };
   // botão que pede um segundo clique antes de fazer algo que não dá para desfazer
   function confirmar(b, texto, acao) {
@@ -148,10 +148,10 @@
     const el = $("ranking"); el.innerHTML = `<p class="muted">Carregando…</p>`;
     let v = null; try { v = await ler(`ranking/${dia()}/${m}`); } catch (e) { el.innerHTML = `<p class="muted">Não deu para carregar.</p>`; return; }
     const lista = Object.entries(v || {}).map(([id, x]) => Object.assign({ id }, x));
-    if ((m === "relogio" || m === "rel10")) lista.sort((a, b) => (b.pontos || 0) - (a.pontos || 0));
+    if ((m === "relogio" || m === "rel10s")) lista.sort((a, b) => (b.pontos || 0) - (a.pontos || 0));
     else lista.sort((a, b) => (b.venceu ? 1 : 0) - (a.venceu ? 1 : 0) || (a.tentativas || 99) - (b.tentativas || 99) || (a.tempo || 0) - (b.tempo || 0));
     if (!lista.length) { el.innerHTML = `<p class="muted">Ninguém jogou ${NOMES[m]} do dia ainda hoje.</p>`; return; }
-    const res = x => (m === "relogio" || m === "rel10") ? `${x.pontos || 0} palavra(s)` : x.venceu ? `${x.tentativas}/${LINHAS[m]}` : "não acertou";
+    const res = x => (m === "relogio" || m === "rel10s") ? `${x.pontos || 0} palavra(s)` : x.venceu ? `${x.tentativas}/${LINHAS[m]}` : "não acertou";
     el.innerHTML = `<table><tr><th>#</th><th>Nome</th><th>Resultado</th><th>Hora</th><th>Conta</th><th></th></tr>${lista.map((x, i) => `<tr><td class="n">${i + 1}º</td><td>${esc(x.nome || "Jogador")}${x.criador ? " 👑" : ""}</td><td class="n">${res(x)}</td><td class="n">${hora(x.t)}</td><td class="muted">${x.id.startsWith("u_") ? "sim" : "não"}</td><td><button class="x" data-id="${esc(x.id)}" title="Tirar do ranking">🗑</button></td></tr>`).join("")}</table><p class="nota" id="rkNota">Para tirar alguém (nome ofensivo ou trapaça), clique na lixeira duas vezes.</p>`;
     el.querySelectorAll("[data-id]").forEach(b => confirmar(b, "❗", async () => {
       try { await db.ref(`ranking/${dia()}/${m}/${b.dataset.id}`).remove(); desenharRanking(m); } catch (e) { $("rkNota").textContent = "Não deu para tirar."; }

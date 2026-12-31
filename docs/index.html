@@ -136,8 +136,8 @@ header h1 small{display:block;font-size:12px;font-weight:500;color:var(--muted);
         <div class="bts"><button class="bt" data-jogar="quarteto" data-tipo="livre">Jogar</button><button class="bt s" data-jogar="quarteto" data-tipo="dia">Do dia</button></div>
       </div>
       <div class="modo">
-        <div class="mini"><i><b class="v"></b><b class="v"></b><b class="v"></b><b class="v"></b><b class="v"></b></i><span class="relmini">2:00</span></div>
-        <h2>Contra o relógio</h2><p>Dois minutos para acertar o máximo de palavras. Bata seu recorde e suba no ranking.</p>
+        <div class="mini"><i><b class="v"></b><b class="v"></b><b class="v"></b><b class="v"></b><b class="v"></b></i><span class="relmini">10:00</span></div>
+        <h2>Contra o relógio</h2><p>Dez minutos e 4 dicas para acertar o máximo de palavras. Bata seu recorde e suba no ranking.</p>
         <span class="rec" id="rRelogio"></span>
         <div class="bts"><button class="bt rel" data-jogar="relogio" data-tipo="relogio">Jogar</button></div>
       </div>
@@ -492,6 +492,8 @@ header h1 small{display:block;font-size:12px;font-weight:500;color:var(--muted);
 .reacoes{display:flex;gap:2px}.reacoes button{border:0;background:none;font-size:20px;min-width:36px;min-height:40px;border-radius:8px;padding:0}.reacoes button:hover{background:color-mix(in srgb,var(--line) 40%,transparent)}
 .flutua{position:fixed;z-index:65;font-size:34px;transform:translate(-50%,-20%);pointer-events:none;animation:flutua 2.1s ease-out forwards}
 @keyframes flutua{0%{opacity:0;transform:translate(-50%,0) scale(.5)}15%{opacity:1;transform:translate(-50%,-40%) scale(1.2)}100%{opacity:0;transform:translate(-50%,-260%) scale(1)}}
+#rlInfo{display:contents}#rlDica{min-height:44px;border-radius:12px;border:2px solid var(--line);background:var(--tile);color:var(--ink);padding:6px 14px;font:inherit;font-weight:700;cursor:pointer;white-space:nowrap}#rlDica:disabled{opacity:.45;cursor:default}
+.tl.at.dkL{color:var(--certa);opacity:.75}
 .pl.relo .p{color:#2f6f8f;font-variant-numeric:tabular-nums}.pl.relo.urg{border-color:#c4302b}.pl.relo.urg .p{color:#c4302b}.pl .p.rec{color:var(--brown)}
 textarea.sh{width:100%;min-height:120px;font:14px/1.4 ui-monospace,monospace;background:var(--tile);color:var(--ink);border:2px solid var(--line);border-radius:10px;padding:8px}
 </style>

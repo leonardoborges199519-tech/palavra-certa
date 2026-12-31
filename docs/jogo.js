@@ -349,9 +349,9 @@ const Visual = (() => {
     // a barra do navegador e do celular acompanha a cor do topo
     const topo = document.querySelector("header"), meta = document.querySelector('meta[name="theme-color"]');
     if (topo && meta) meta.content = tom ? getComputedStyle(topo).backgroundColor : "#dfd1b8";
-    raiz.dataset.estilo = v.est.split(":")[1];
     raiz.dataset.fundo = v.fundo.split(":")[1];
-    raiz.dataset.teclado = v.tec.split(":")[1];
+    // só nas telas do jogo e do menu, para as prévias da loja não se misturarem com o que está em uso
+    ["jogo", "menu"].forEach(t => { const e = $(t); if (e) { e.dataset.estilo = v.est.split(":")[1]; e.dataset.teclado = v.tec.split(":")[1]; } });
   }
   function usar(id) {
     const it = ITENS.find(i => i.id === id); if (!it) return;
@@ -952,6 +952,7 @@ function fecharDlg() {
 }
 window.addEventListener("popstate", () => {
   if (ignorarPop > 0) { ignorarPop--; return; }
+  if (dlgHist && !$("ov").hidden && Loja.voltar()) { try { history.pushState({ pcDlg: 1 }, ""); } catch (e) {} return; }
   if (dlgHist) { dlgHist = false; if (!$("ov").hidden) { $("ov").hidden = true; clearInterval(timerCd); atualizarFimBar(); } }
 });
 // Barra de fim de partida: se a pessoa fechar a janela do resultado, ainda consegue ir para a próxima
@@ -1046,7 +1047,7 @@ function abrirConfig() {
   <h3>Conta</h3><div id="contaArea"></div>
   <h3>Sincronizar por código (sem conta)</h3><div id="syncArea"></div>
   <div class="col"><button class="bt s" id="bZerar">Zerar estatísticas</button></div>
-  <p class="cd" style="margin-top:14px">Palavra Certa · versão 2.10.0 · <a href="#" id="cfgPix">💚 Apoiar com Pix</a><br>© 2026 Leonardo Borges · Todos os direitos reservados<br><small>Lista de palavras derivada de <a href="https://github.com/pythonprobr/palavras" target="_blank" rel="noopener">pythonprobr/palavras</a> (MPL-2.0), do corretor do LibreOffice. <a href="https://github.com/leonardoborges199519-tech/palavra-certa#cr%C3%A9ditos" target="_blank" rel="noopener">Créditos</a> · <a href="${SITE}sobre.html" target="_blank" rel="noopener">Sobre</a> · <a href="${SITE}privacidade.html" target="_blank" rel="noopener">Privacidade</a></small></p>`);
+  <p class="cd" style="margin-top:14px">Palavra Certa · versão 2.10.1 · <a href="#" id="cfgPix">💚 Apoiar com Pix</a><br>© 2026 Leonardo Borges · Todos os direitos reservados<br><small>Lista de palavras derivada de <a href="https://github.com/pythonprobr/palavras" target="_blank" rel="noopener">pythonprobr/palavras</a> (MPL-2.0), do corretor do LibreOffice. <a href="https://github.com/leonardoborges199519-tech/palavra-certa#cr%C3%A9ditos" target="_blank" rel="noopener">Créditos</a> · <a href="${SITE}sobre.html" target="_blank" rel="noopener">Sobre</a> · <a href="${SITE}privacidade.html" target="_blank" rel="noopener">Privacidade</a></small></p>`);
   Conta.painel($("contaArea"));
   Sync.painel($("syncArea"));
   $("cfgPix").addEventListener("click", e => { e.preventDefault(); Pix.abrir(); });
@@ -2068,38 +2069,60 @@ const Camp = (() => {
 
 // ================== Loja ==================
 const Loja = (() => {
-  const ABAS = [["app", "Cores do app"], ["cores", "Cores das letras"], ["estilo", "Quadradinhos"], ["fundo", "Fundo"], ["tec", "Teclado"], ["anim", "Animação"], ["conf", "Comemoração"], ["som", "Som"], ["reac", "Reações"], ["av", "Avatar"], ["tit", "Título"], ["esp", "Especiais"], ["ganhar", "Ganhar 🪙"]];
-  let aba = "app";
+  // categorias, na ordem e nos grupos da tela inicial da loja: [id, nome, figura, explicação]
+  const GRUPOS = [
+    ["O app", [["app", "Cores do app", "🎨", "Muda a cor do aplicativo inteiro, no claro e no escuro."], ["fundo", "Fundo", "🖼️", "O desenho atrás do jogo."], ["tec", "Teclado", "⌨️", "O estilo das teclas."], ["som", "Som das teclas", "🎵", "Toque na figura para ouvir."]]],
+    ["As letras", [["cores", "Cores das letras", "🟩", "A cor da letra certa e da que está em outro lugar."], ["estilo", "Quadradinhos", "🔲", "O formato dos quadradinhos."], ["anim", "Animação", "🔄", "Como a letra vira. Toque na prévia para ver."], ["conf", "Comemoração", "🎉", "O que chove quando você acerta. Toque na figura para ver."]]],
+    ["Você", [["av", "Avatar", "😎", "Aparece do lado do seu nome."], ["tit", "Título", "🏷️", "Aparece com o seu nome no ranking e no mural."], ["reac", "Reações", "😂", "Mais emojis para o botão 😀 da sala online."], ["esp", "Protetor", "🧊", "Para não perder a sua sequência 🔥."]]]
+  ];
+  const CATS = [...GRUPOS.flatMap(g => g[1]), ["ganhar", "Ganhar moedas", "🪙", ""]];
+  const FORMATO = { app: "tela", fundo: "tela", tec: "duas", cores: "duas", estilo: "duas", anim: "duas", conf: "tres", av: "quatro", som: "lista", tit: "lista", reac: "lista", esp: "lista" };
+  const FIG = { padrao: "🎊", estrelas: "⭐", coracoes: "💖", letras: "🔤", festa: "🎉", neve: "❄️", dinheiro: "💸", fogos: "🎆", flores: "🌸", frutas: "🍓", bichos: "🐶", baloes: "🎈", bola: "⚽", doces: "🍭" };
+  const CLASSICO = "--bg:light-dark(#e9dcc9,#1b1712);--bar:light-dark(#dfd1b8,#241f18);--tile:light-dark(#fffaf0,#2a241c);--line:light-dark(#c2b280,#4d4233);--key:light-dark(#d3c5ab,#3a3226);--card:light-dark(#f5ebd7,#241f18)";
+  let aba = null;
   const usando = it => Visual.atual()[Visual.campo(it.cat)] === it.id;
   const tem = it => it.preco === 0 || Moedas.temItem(it.id);
+  const chave = it => it.id.split(":")[1];
+  const tl = (l, c) => `<span class="tl ${c}">${l}</span>`;
+  // telinha do jogo em miniatura
+  const telinha = (cls, attrs, teclas) => `<div class="prev telinha ${cls}" ${attrs}><i class="tpB"></i><span class="tpL">${tl("C", "c")}${tl("E", "p")}${tl("R", "a")}${tl("T", "c")}${tl("A", "a")}</span><span class="tpL">${tl("", "")}${tl("", "")}${tl("", "")}${tl("", "")}${tl("", "")}</span>${teclas || `<i class="tpK"></i><i class="tpK"></i>`}</div>`;
   function previa(it) {
-    const tl = (l, c) => `<span class="tl ${c}">${l}</span>`;
-    if (it.cat === "app") {
-      const cor = it.id === "app:meu" ? Visual.atual().appCor : it.tom;
-      return `<div class="prev appPrev" style="${cor ? Paleta.css(cor) : "--bg:light-dark(#e9dcc9,#1b1712);--bar:light-dark(#dfd1b8,#241f18);--tile:light-dark(#fffaf0,#2a241c);--line:light-dark(#c2b280,#4d4233);--key:light-dark(#d3c5ab,#3a3226);--card:light-dark(#f5ebd7,#241f18)"}"><i class="apB"></i><i class="apT"></i><i class="apT c"></i><i class="apT"></i><i class="apK"></i></div>${it.id === "app:meu" ? `<label class="apCor">Cor <input type="color" id="apCor" value="${esc(cor)}" aria-label="Escolher a cor do app"></label>` : ""}`;
-    }
-    if (it.cat === "cores") { const st = it.v[0] ? `style="--certa:${it.v[0]};--quase:${it.v[1]}"` : ""; return `<div class="prev" ${st}>${tl("C", "c")}${tl("E", "p")}${tl("R", "a")}${tl("T", "c")}${tl("A", "p")}</div>`; }
-    if (it.cat === "estilo") return `<div class="prev" data-estilo="${it.id.split(":")[1]}">${tl("L", "c")}${tl("O", "p")}${tl("J", "a")}${tl("A", "c")}</div>`;
-    if (it.cat === "anim") return `<div class="prev" data-anim="${it.id.split(":")[1]}">${tl("V", "c")}${tl("I", "p")}${tl("R", "c")}${tl("A", "a")}</div>`;
-    if (it.cat === "conf") return `<div class="prev grande">${{ padrao: "🎊", estrelas: "⭐", coracoes: "💖", letras: "🔤", festa: "🎉", neve: "❄️", dinheiro: "💸", fogos: "🎆", flores: "🌸", frutas: "🍓", bichos: "🐶", baloes: "🎈", bola: "⚽", doces: "🍭" }[it.id.split(":")[1]]}</div>`;
-    if (it.cat === "fundo") return `<div class="prev fundoPrev" data-fundo="${it.id.split(":")[1]}"></div>`;
-    if (it.cat === "tec") return `<div class="prev tecPrev" data-teclado="${it.id.split(":")[1]}">${["P", "A", "L", "A", "V"].map(l => `<span class="k">${l}</span>`).join("")}</div>`;
-    if (it.cat === "tit") return `<div class="prev titPrev"><b>${esc(nomeJogador() || "Você")}</b>${it.t ? `<small class="tit">${esc(it.t)}</small>` : `<small class="tit">—</small>`}</div>`;
-    if (it.cat === "som") return `<div class="prev grande" data-som="${it.id.split(":")[1]}">${it.e}</div>`;
-    if (it.cat === "reac") return `<div class="prev reacPrev">${it.r.join(" ")}</div>`;
-    if (it.cat === "av") return `<div class="prev grande">${it.e || "—"}</div>`;
-    return `<div class="prev grande">🧊</div>`;
+    const c = chave(it);
+    if (it.cat === "app") { const cor = it.id === "app:meu" ? Visual.atual().appCor : it.tom; return telinha("appPrev", `style="${cor ? Paleta.css(cor) : CLASSICO}"`); }
+    if (it.cat === "fundo") return telinha("fundoPrev", `data-fundo="${c}"`);
+    if (it.cat === "cores") return `<div class="prev" style="--certa:${it.v[0] || "light-dark(#538d4e,#5c9b55)"};--quase:${it.v[1] || "light-dark(#b59f3b,#c2a640)"}">${tl("C", "c")}${tl("O", "p")}${tl("R", "a")}${tl("E", "p")}${tl("S", "c")}</div>`;
+    if (it.cat === "estilo") return `<div class="prev medio" data-estilo="${c}">${tl("L", "c")}${tl("O", "p")}${tl("J", "a")}${tl("A", "c")}</div>`;
+    if (it.cat === "anim") return `<div class="prev medio" data-anim="${c}" role="button" tabindex="0" aria-label="Ver ${esc(it.nome)}">${tl("V", "c")}${tl("E", "p")}${tl("R", "a")}<b class="play">▶</b></div>`;
+    if (it.cat === "tec") return `<div class="prev tecPrev" data-teclado="${c}">${["QWERTY", "ASDFGH"].map(f => `<span class="tpF">${[...f].map(l => `<span class="k">${l}</span>`).join("")}</span>`).join("")}</div>`;
+    if (it.cat === "conf") return `<div class="prev figura" data-conf="${c}" role="button" tabindex="0" aria-label="Ver ${esc(it.nome)}">${FIG[c]}</div>`;
+    if (it.cat === "av") return `<div class="prev figura">${it.e || "—"}</div>`;
+    if (it.cat === "som") return `<div class="prev figura" data-som="${c}" role="button" tabindex="0" aria-label="Ouvir ${esc(it.nome)}">${it.e}</div>`;
+    if (it.cat === "esp") return `<div class="prev figura">🧊</div>`;
+    return "";
   }
   function botao(it) {
     if (it.id === "prot") {
       const n = Moedas.protetores();
-      return n >= 2 ? `<button class="bt s" disabled>Você tem 2 (máximo)</button>` : `<button class="bt" data-comprar="${it.id}">🪙 ${it.preco}${n ? ` · você tem ${n}` : ""}</button>`;
+      if (n >= 2) return `<span class="emUso">✓ Você tem 2</span>`;
+    } else {
+      if (it.cat === "reac" && tem(it)) return `<span class="emUso">✓ Liberado</span>`;
+      if (usando(it)) return `<span class="emUso">✓ Em uso</span>`;
+      if (tem(it)) return `<button class="pp usar" data-usar="${it.id}">Usar</button>`;
     }
-    if (it.cat === "reac" && tem(it)) return `<button class="bt s" disabled>Liberado ✓</button>`;
-    if (usando(it)) return `<button class="bt s" disabled>Usando ✓</button>`;
-    if (tem(it)) return `<button class="bt s" data-usar="${it.id}">Usar</button>`;
     const falta = it.preco - Moedas.saldo();
-    return falta > 0 ? `<button class="bt s" data-falta="${falta}">🪙 ${it.preco} · faltam ${falta}</button>` : `<button class="bt" data-comprar="${it.id}">🪙 ${it.preco}</button>`;
+    return falta > 0 ? `<button class="pp falta" data-falta="${falta}" aria-label="Custa ${it.preco} moedas, faltam ${falta}">🪙 ${it.preco}</button>` : `<button class="pp" data-comprar="${it.id}" aria-label="Comprar por ${it.preco} moedas">🪙 ${it.preco}</button>`;
+  }
+  function cartao(it) {
+    const f = FORMATO[it.cat], on = usando(it) || (it.cat === "reac" && tem(it));
+    const novo = it.novo && !tem(it) ? `<i class="nv">novo</i>` : "";
+    const cls = `item ${on ? "on" : ""}`;
+    if (f === "lista") {
+      const meio = it.cat === "tit" ? `<b>${it.t ? esc(it.t) : "Sem título"}</b>` : it.cat === "reac" ? `<b>${esc(it.nome)}</b><span class="emj">${it.r.join(" ")}</span>` : `<b>${esc(it.nome)}</b>${it.desc ? `<small>${esc(it.desc)}</small>` : ""}`;
+      return `<div class="${cls}">${previa(it)}<span class="meio">${meio}</span>${novo}${botao(it)}</div>`;
+    }
+    const nome = it.cat === "av" ? "" : `<b class="nome">${esc(it.nome)}</b>`;
+    const cor = it.id === "app:meu" ? `<label class="apCor">Escolher cor <input type="color" id="apCor" value="${esc(Visual.atual().appCor)}" aria-label="Escolher a cor do app"></label>` : "";
+    return `<div class="${cls} ${it.id === "app:meu" ? "largo" : ""}">${novo}${previa(it)}<div class="pe">${nome}${cor}${botao(it)}</div></div>`;
   }
   function htmlGanhar() {
     const linhas = [["Acertar uma palavra no Jogar", "1"], ["Cada palavra no Contra o relógio", "1"], ["Terminar uma palavra do dia (acertando)", "5 (10)"],
@@ -2111,38 +2134,45 @@ const Loja = (() => {
       ${log.length ? `<h3>Últimas moedas</h3><div class="extrato">${log.map(x => `<div><span>${esc(x.m)}</span><b class="${x.v < 0 ? "neg" : ""}">${x.v > 0 ? "+" : ""}${x.v || ""}</b></div>`).join("")}</div>` : ""}
       ${Conta.id() ? "" : `<p class="cd esq"><small>Sem conta, as moedas ficam só neste aparelho. <button class="lk" id="ljConta">Entrar ou criar conta</button></small></p>`}`;
   }
+  function inicio() {
+    const v = Visual.atual(), nome = esc(nomeJogador() || "Você");
+    const teclas = `<span class="tecPrev" data-teclado="${chave({ id: v.tec })}">${["QWERTYUIOP", "ASDFGHJKL"].map(f => `<span class="tpF">${[...f].map(l => `<span class="k">${l}</span>`).join("")}</span>`).join("")}</span>`;
+    const conta = c => { const its = ITENS.filter(i => i.cat === c && i.preco > 0); return c === "esp" ? `você tem ${Moedas.protetores()}` : its.some(tem) ? `${its.filter(tem).length} de ${its.length} seus` : `${its.length} itens`; };
+    return `<div class="meuVisual"><div class="mvNome">${Visual.avatar() ? `<span class="mvAv">${Visual.avatar()}</span>` : ""}<span><b>${nome}</b>${Visual.titulo() ? `<small class="tit">${esc(Visual.titulo())}</small>` : `<small class="tit">Seu visual agora</small>`}</span></div>
+      <div data-estilo="${chave({ id: v.est })}">${telinha("fundoPrev grandona", `data-fundo="${chave({ id: v.fundo })}"`, teclas)}</div></div>
+      ${GRUPOS.map(([g, cs]) => `<h3>${g}</h3><div class="cats">${cs.map(([c, n, f]) => `<button class="cat" data-aba="${c}"><span class="cf" aria-hidden="true">${f}</span><span><b>${n}</b><small>${conta(c)}</small></span></button>`).join("")}</div>`).join("")}
+      <button class="cat ganhe" data-aba="ganhar"><span class="cf" aria-hidden="true">🪙</span><span><b>Como ganhar moedas</b><small>Veja quanto vale cada coisa e o seu extrato</small></span></button>`;
+  }
   function desenhar() {
     const el = $("lojaArea"); if (!el) return;
-    const tabs = `<div class="tabs mini">${ABAS.map(([k, n]) => `<button data-aba="${k}" aria-pressed="${k === aba}">${n}</button>`).join("")}</div>`;
+    const cat = CATS.find(c => c[0] === aba);
+    const topo = `<div class="ljTopo">${cat ? `<button class="ljVolta" id="ljVolta" aria-label="Voltar para a loja">‹</button>` : ""}<h2 id="dlgT">${cat ? esc(cat[1]) : "Loja"}</h2><span class="sld">🪙 <b>${Moedas.saldo()}</b></span><button class="ljX" id="ljX" aria-label="Fechar">✕</button></div>`;
     let corpo;
-    if (aba === "ganhar") corpo = htmlGanhar();
+    if (!cat) corpo = inicio();
+    else if (aba === "ganhar") corpo = htmlGanhar();
     else {
-      const its = ITENS.filter(i => i.cat === aba);
-      corpo = `<div class="itens ${aba === "av" ? "avs" : ""}">${its.map(it => `<div class="item ${usando(it) || (it.cat === "reac" && tem(it)) ? "on" : ""}">${it.novo && !tem(it) ? `<i class="nv">NOVO</i>` : ""}${previa(it)}<b>${aba === "av" || aba === "tit" ? "" : esc(it.nome)}</b>${it.desc ? `<small>${esc(it.desc)}</small>` : ""}${botao(it)}</div>`).join("")}</div>`;
-      if (aba === "anim") corpo = `<p class="cd">Toque na prévia para ver a animação.</p>` + corpo;
-      if (aba === "conf") corpo = `<p class="cd">Toque na prévia para ver a comemoração.</p>` + corpo;
-      if (aba === "tit") corpo = `<p class="cd">O título aparece do lado do seu nome no ranking e no mural.</p>` + corpo;
-      if (aba === "app") corpo = `<p class="cd">Muda a cor do aplicativo inteiro, no tema claro e no escuro.</p>` + corpo;
-      if (aba === "som") corpo = `<p class="cd">O barulhinho das letras. Toque na figura para ouvir.</p>` + corpo;
-      if (aba === "reac") corpo = `<p class="cd">Mais reações para mandar na sala online, no botão 😀.</p>` + corpo;
-      if (aba === "fundo") corpo = `<p class="cd">Muda o fundo da tela do jogo.</p>` + corpo;
+      // primeiro o que está em uso, depois o que já é seu, depois do mais barato para o mais caro ("Do seu jeito" fica no alto)
+      const peso = it => it.id === "app:meu" ? 0 : usando(it) ? 1 : tem(it) ? 2 : 3;
+      const its = ITENS.filter(i => i.cat === aba).map((it, i) => ({ it, i })).sort((a, b) => peso(a.it) - peso(b.it) || a.it.preco - b.it.preco || a.i - b.i);
+      corpo = `<p class="ljExp">${cat[3]}</p><div class="itens f-${FORMATO[aba]} c-${aba}">${its.map(x => cartao(x.it)).join("")}</div>`;
     }
-    el.innerHTML = tabs + corpo;
-    $("lojaSaldo").textContent = Moedas.saldo();
-    el.querySelectorAll("[data-aba]").forEach(b => b.addEventListener("click", () => { aba = b.dataset.aba; desenhar(); }));
+    el.innerHTML = topo + corpo;
+    const ir = a => { aba = a; desenhar(); $("dlgC").parentElement.scrollTop = 0; };
+    $("ljX").addEventListener("click", fecharDlg);
+    if ($("ljVolta")) $("ljVolta").addEventListener("click", () => ir(null));
+    el.querySelectorAll("[data-aba]").forEach(b => b.addEventListener("click", () => ir(b.dataset.aba)));
     el.querySelectorAll("[data-usar]").forEach(b => b.addEventListener("click", () => { Visual.usar(b.dataset.usar); Som.tocar("tecla"); desenhar(); atualizarMenu(); }));
-    el.querySelectorAll("[data-falta]").forEach(b => b.addEventListener("click", () => aviso(`Faltam ${b.dataset.falta} moedas. Veja como ganhar na aba "Ganhar 🪙"`, 2400)));
+    el.querySelectorAll("[data-falta]").forEach(b => b.addEventListener("click", () => aviso(`Faltam ${b.dataset.falta} moedas. Veja em "Como ganhar moedas"`, 2400)));
     el.querySelectorAll("[data-comprar]").forEach(b => b.addEventListener("click", () => comprar(b)));
     if (el.querySelector("#ljConta")) el.querySelector("#ljConta").addEventListener("click", () => Conta.abrir());
     if ($("apCor")) $("apCor").addEventListener("input", e => {
       Visual.corApp(e.target.value); // só muda o app se o item estiver em uso; senão, muda a prévia
       e.target.closest(".item").querySelector(".appPrev").style.cssText = Paleta.css(e.target.value);
     });
-    el.querySelectorAll('.prev[data-som]').forEach(p => p.addEventListener("click", () => Som.teste(p.dataset.som)));
-    el.querySelectorAll('.prev[data-anim]').forEach(p => p.addEventListener("click", () => mostrarAnim(p)));
-    el.querySelectorAll(".item .prev.grande").forEach((p, i) => {
-      if (aba === "conf") p.addEventListener("click", () => confete(120, ITENS.filter(x => x.cat === "conf")[i].id.split(":")[1]));
-    });
+    const toque = (sel, f) => el.querySelectorAll(sel).forEach(p => { p.addEventListener("click", () => f(p)); p.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); f(p); } }); });
+    toque(".prev[data-som]", p => Som.teste(p.dataset.som));
+    toque(".prev[data-anim]", mostrarAnim);
+    toque(".prev[data-conf]", p => confete(120, p.dataset.conf));
   }
   function mostrarAnim(p) {
     if (!p.animate) return;
@@ -2154,7 +2184,7 @@ const Loja = (() => {
   }
   function comprar(b) {
     const it = ITENS.find(i => i.id === b.dataset.comprar); if (!it) return;
-    if (!b.dataset.ok) { b.dataset.ok = 1; b.textContent = `Comprar por 🪙 ${it.preco}?`; b.classList.add("confirma"); setTimeout(() => { if (b.isConnected && b.dataset.ok) desenhar(); }, 4000); return; }
+    if (!b.dataset.ok) { b.dataset.ok = 1; b.textContent = "Comprar?"; b.classList.add("confirma"); setTimeout(() => { if (b.isConnected && b.dataset.ok) desenhar(); }, 4000); return; }
     const chave = it.id === "prot" ? "prot|" + Date.now() : "item|" + it.id;
     if (!Moedas.gastar(chave, it.preco, it.id === "prot" ? "🧊 Protetor de sequência" : "Comprou: " + it.nome)) { aviso("Moedas insuficientes"); desenhar(); return; }
     Som.tocar("conquista"); confete(70);
@@ -2163,11 +2193,16 @@ const Loja = (() => {
     desenhar(); atualizarMenu();
   }
   function abrir(qual) {
-    if (qual) aba = qual;
-    abrirDlg(`<h2 id="dlgT">🛍️ Loja</h2><p class="saldoLoja">🪙 <b id="lojaSaldo">0</b> moedas</p><div id="lojaArea"></div>`);
+    aba = qual || null;
+    abrirDlg(`<div id="lojaArea"></div>`);
     desenhar();
   }
-  return { abrir };
+  // botão "voltar" do celular: dentro de uma categoria, volta para o começo da loja
+  function voltar() {
+    if (!$("lojaArea") || !aba) return false;
+    aba = null; desenhar(); $("dlgC").parentElement.scrollTop = 0; return true;
+  }
+  return { abrir, voltar };
 })();
 
 // ================== Recado do criador, contador e avisos ==================

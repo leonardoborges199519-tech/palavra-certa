@@ -190,7 +190,7 @@ const Moedas = (() => {
     if (motivo) { c.log = [{ t: Date.now(), m: motivo, v }, ...(c.log || [])].slice(0, 30); }
     guardar.salvar("carteira", c);
     if (typeof Sync !== "undefined") Sync.agendar();
-    const el = $("saldo"); if (el) el.textContent = saldo();
+    const el = $("saldo"); if (el) { el.textContent = saldo(); const p = el.parentElement; p.classList.remove("pulou"); void p.offsetWidth; p.classList.add("pulou"); }
     if (!quieto && v > 0) aviso(`🪙 +${v} · ${motivo}`, 1900);
     if (typeof G !== "undefined" && G && v > 0) G.moedas = (G.moedas || 0) + v;
   }
@@ -454,6 +454,7 @@ function tela(nome) {
 }
 
 function atualizarMenu() {
+  if ($("lojaNovo")) $("lojaNovo").hidden = guardar.ler("lojaVista", 0) >= ITENS.length; // some depois que a pessoa abre a loja
   const hoje = hojeStr();
   if (typeof Recado !== "undefined") Recado.mostrar();
   // recordes nos cards
@@ -936,13 +937,13 @@ let timerCd = null;
 // Janelas: o botão "voltar" do celular (e do navegador) fecha a janela aberta em vez de sair do jogo
 let dlgHist = false, ignorarPop = 0;
 function abrirDlg(html) {
-  $("dlgC").innerHTML = html; $("ov").hidden = false; $("dlgC").parentElement.scrollTop = 0;
+  $("dlgC").innerHTML = html; $("ov").hidden = false; document.documentElement.classList.add("comJanela"); $("dlgC").parentElement.scrollTop = 0;
   const f = $("dlgC").querySelector("input"); if (f) f.focus();
   if (!dlgHist) { try { history.pushState({ pcDlg: 1 }, ""); dlgHist = true; } catch (e) {} }
   atualizarFimBar();
 }
 function fecharDlg() {
-  $("ov").hidden = true; clearInterval(timerCd);
+  $("ov").hidden = true; document.documentElement.classList.remove("comJanela"); clearInterval(timerCd);
   // espera um instante: se outra janela abrir logo em seguida, ela aproveita o mesmo passo do histórico
   setTimeout(() => {
     if (!dlgHist || !$("ov").hidden) return;
@@ -953,7 +954,7 @@ function fecharDlg() {
 window.addEventListener("popstate", () => {
   if (ignorarPop > 0) { ignorarPop--; return; }
   if (dlgHist && !$("ov").hidden && Loja.voltar()) { try { history.pushState({ pcDlg: 1 }, ""); } catch (e) {} return; }
-  if (dlgHist) { dlgHist = false; if (!$("ov").hidden) { $("ov").hidden = true; clearInterval(timerCd); atualizarFimBar(); } }
+  if (dlgHist) { dlgHist = false; if (!$("ov").hidden) { $("ov").hidden = true; document.documentElement.classList.remove("comJanela"); clearInterval(timerCd); atualizarFimBar(); } }
 });
 // Barra de fim de partida: se a pessoa fechar a janela do resultado, ainda consegue ir para a próxima
 function atualizarFimBar() {
@@ -967,6 +968,18 @@ $("fbProx").addEventListener("click", async () => {
   if (!G || !G.fim || animando) return;
   const m = G.modo; $("fimBar").hidden = true; animando = true; await sumirTabuleiro(); animando = false; jogar(m, "livre");
 });
+// celular: com uma janela aberta, o dedo só rola a janela. Fora dela, ou quando ela já chegou no começo ou no fim,
+// o arrasto é cancelado (senão, no iPhone, a página de trás "rouba" o dedo e a janela trava)
+let toqueY = 0, toqueX = 0;
+$("ov").addEventListener("touchstart", e => { toqueY = e.touches[0].clientY; toqueX = e.touches[0].clientX; }, { passive: true });
+$("ov").addEventListener("touchmove", e => {
+  if (!e.cancelable || e.touches.length !== 1) return;
+  const d = $("dlgC").parentElement, dy = e.touches[0].clientY - toqueY, dx = e.touches[0].clientX - toqueX;
+  if (!d.contains(e.target)) return e.preventDefault();
+  if (e.target.closest("textarea,input,select") || Math.abs(dx) > Math.abs(dy)) return;
+  const noComeco = d.scrollTop <= 0, noFim = d.scrollTop + d.clientHeight >= d.scrollHeight - 1;
+  if ((noComeco && dy > 0) || (noFim && dy < 0)) e.preventDefault();
+}, { passive: false });
 $("bFechar").addEventListener("click", fecharDlg);
 $("ov").addEventListener("click", e => { if (e.target === $("ov")) fecharDlg(); });
 
@@ -1047,7 +1060,7 @@ function abrirConfig() {
   <h3>Conta</h3><div id="contaArea"></div>
   <h3>Sincronizar por código (sem conta)</h3><div id="syncArea"></div>
   <div class="col"><button class="bt s" id="bZerar">Zerar estatísticas</button></div>
-  <p class="cd" style="margin-top:14px">Palavra Certa · versão 2.10.1 · <a href="#" id="cfgPix">💚 Apoiar com Pix</a><br>© 2026 Leonardo Borges · Todos os direitos reservados<br><small>Lista de palavras derivada de <a href="https://github.com/pythonprobr/palavras" target="_blank" rel="noopener">pythonprobr/palavras</a> (MPL-2.0), do corretor do LibreOffice. <a href="https://github.com/leonardoborges199519-tech/palavra-certa#cr%C3%A9ditos" target="_blank" rel="noopener">Créditos</a> · <a href="${SITE}sobre.html" target="_blank" rel="noopener">Sobre</a> · <a href="${SITE}privacidade.html" target="_blank" rel="noopener">Privacidade</a></small></p>`);
+  <p class="cd" style="margin-top:14px">Palavra Certa · versão 2.10.2 · <a href="#" id="cfgPix">💚 Apoiar com Pix</a><br>© 2026 Leonardo Borges · Todos os direitos reservados<br><small>Lista de palavras derivada de <a href="https://github.com/pythonprobr/palavras" target="_blank" rel="noopener">pythonprobr/palavras</a> (MPL-2.0), do corretor do LibreOffice. <a href="https://github.com/leonardoborges199519-tech/palavra-certa#cr%C3%A9ditos" target="_blank" rel="noopener">Créditos</a> · <a href="${SITE}sobre.html" target="_blank" rel="noopener">Sobre</a> · <a href="${SITE}privacidade.html" target="_blank" rel="noopener">Privacidade</a></small></p>`);
   Conta.painel($("contaArea"));
   Sync.painel($("syncArea"));
   $("cfgPix").addEventListener("click", e => { e.preventDefault(); Pix.abrir(); });
@@ -1081,7 +1094,7 @@ function fimDeJogo() {
     ? `${htmlStats(G.modo, G.venceu ? G.chutes.length : 0)}<h3>Ranking de hoje</h3><div id="rankFim"></div><div class="col"><div class="cd">Nova palavra do dia em<b id="cd">--:--:--</b></div><button class="bt" id="bDeNovo">Continuar jogando</button>`
     : `${htmlStats(G.modo, G.venceu ? G.chutes.length : 0)}<div class="col"><button class="bt" id="bDeNovo">Próxima palavra ⏎</button>`;
   abrirDlg(`<h2 id="dlgT">${titulo}</h2><p class="cd">${G.alvos.length > 1 ? "As palavras eram" : "A palavra era"}</p><div class="palavras">${pal}</div>${dicaSignificado()}
-  ${G.moedas ? `<p class="moedasFim">🪙 +${G.moedas} moeda${G.moedas === 1 ? "" : "s"} · saldo ${Moedas.saldo()}</p>` : ""}
+  ${G.moedas ? `<p class="moedasFim">🪙 +${G.moedas} moeda${G.moedas === 1 ? "" : "s"} · saldo ${Moedas.saldo()} · <button class="lk" id="fimLoja">Ir à loja</button></p>` : ""}
   ${G.recorde ? `<p class="recordeFim">🏆 ${G.recorde.festa ? "Novo recorde" : "Recorde"}: ${G.recorde.valor} vitórias seguidas no ${MODOS[G.modo].nome}</p>` : ""}
   ${G.tipo === "dia" && seqDia().atual ? `<p class="cd fogoFim">🔥 ${seqDia().atual} dia${seqDia().atual === 1 ? "" : "s"} seguido${seqDia().atual === 1 ? "" : "s"} jogando a palavra do dia</p>` : ""}
   <p class="cd estranha" id="estranha"><button class="lk" id="bEstranha">🚩 Achou alguma palavra estranha?</button></p>
@@ -1092,6 +1105,7 @@ function fimDeJogo() {
     catch (e) { const ta = document.createElement("textarea"); ta.className = "sh"; ta.value = txt; ta.readOnly = true; $("bComp").replaceWith(ta); ta.select(); }
   });
   $("bMenu2").addEventListener("click", () => { fecharDlg(); voltarMenu(); });
+  if ($("fimLoja")) $("fimLoja").addEventListener("click", () => Loja.abrir());
   if (G.recorde && G.recorde.festa && !G.recordeFesta) { G.recordeFesta = true; setTimeout(() => { Som.tocar("campeao"); confete(220); }, 300); }
   $("bEstranha").addEventListener("click", () => {
     const modo = G.modo, ps = G.alvos.map(comAcento);
@@ -2194,6 +2208,7 @@ const Loja = (() => {
   }
   function abrir(qual) {
     aba = qual || null;
+    guardar.salvar("lojaVista", ITENS.length); if ($("lojaNovo")) $("lojaNovo").hidden = true;
     abrirDlg(`<div id="lojaArea"></div>`);
     desenhar();
   }

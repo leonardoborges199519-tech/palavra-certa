@@ -17,8 +17,8 @@
   const ler = async c => (await db.ref(c).once("value")).val();
   const dia = (d = new Date()) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
   const hora = t => t ? new Date(t).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "";
-  const NOMES = { solo: "Solo", dueto: "Dueto", quarteto: "Quarteto", rel10s: "Relógio", relogio: "Relógio 2 min" };
-  const LINHAS = { solo: 6, dueto: 7, quarteto: 9 };
+  const NOMES = { solo: "Solo", dueto: "Dueto", quarteto: "Quarteto", tema: "Tema do dia", sobrev: "Sobrevivência", emb: "Embaralhada", rel10s: "Relógio", relogio: "Relógio 2 min" };
+  const LINHAS = { tema: 6, solo: 6, dueto: 7, quarteto: 9 };
   // botão que pede um segundo clique antes de fazer algo que não dá para desfazer
   function confirmar(b, texto, acao) {
     b.addEventListener("click", async () => {
@@ -46,7 +46,7 @@
       $("bEntrar").hidden = true; $("entrar").hidden = false; return;
     }
     $("painel").hidden = false;
-    carregarNumeros(); carregarRecado(); carregarTurn(); carregarAvisos(); desenharRanking("solo"); ouvirCampeonatos(); carregarContas(u.uid);
+    carregarNumeros(); carregarRecado(); carregarTurn(); carregarAvisos(); carregarDenuncias(); desenharRanking("solo"); ouvirCampeonatos(); carregarContas(u.uid);
   });
 
   async function carregarNumeros() {
@@ -142,16 +142,28 @@
     el.querySelectorAll("[data-p]").forEach(b => b.addEventListener("click", async () => { try { await db.ref("avisos/" + b.dataset.p).remove(); carregarAvisos(); } catch (e) {} }));
   }
 
+  // nomes denunciados nas partidas com desconhecidos
+  async function carregarDenuncias() {
+    const el = $("denuncias"); if (!el) return;
+    let v = null; try { v = await ler("denuncias"); } catch (e) { el.innerHTML = `<p class="muted">Não deu para carregar. Confira se as regras novas do banco já foram publicadas.</p>`; return; }
+    const por = {};
+    for (const [k, x] of Object.entries(v || {})) { const c = (x.nome || "?") + "|" + (x.id || ""); (por[c] = por[c] || { nome: x.nome, ks: [], ult: 0 }).ks.push(k); por[c].ult = Math.max(por[c].ult, x.t || 0); }
+    const lista = Object.values(por).sort((a, b) => b.ks.length - a.ks.length || b.ult - a.ult);
+    if (!lista.length) { el.innerHTML = `<p class="muted">Nenhuma denúncia. 👍</p>`; return; }
+    el.innerHTML = `<table><tr><th>Nome</th><th>Vezes</th><th>Última</th><th></th></tr>${lista.map((x, i) => `<tr><td><b>${esc(x.nome || "Jogador")}</b></td><td class="n">${x.ks.length}</td><td class="n">${hora(x.ult)}</td><td><button class="x" data-i="${i}" title="Já vi" aria-label="Marcar como vista">✓</button></td></tr>`).join("")}</table>`;
+    el.querySelectorAll("[data-i]").forEach(b => b.addEventListener("click", async () => { try { for (const k of lista[b.dataset.i].ks) await db.ref("denuncias/" + k).remove(); carregarDenuncias(); } catch (e) {} }));
+  }
+
   async function desenharRanking(m) {
     $("rkTabs").innerHTML = Object.keys(NOMES).map(x => `<button data-m="${x}" aria-pressed="${x === m}">${NOMES[x]}</button>`).join("");
     $("rkTabs").querySelectorAll("button").forEach(b => b.addEventListener("click", () => desenharRanking(b.dataset.m)));
     const el = $("ranking"); el.innerHTML = `<p class="muted">Carregando…</p>`;
     let v = null; try { v = await ler(`ranking/${dia()}/${m}`); } catch (e) { el.innerHTML = `<p class="muted">Não deu para carregar.</p>`; return; }
     const lista = Object.entries(v || {}).map(([id, x]) => Object.assign({ id }, x));
-    if ((m === "relogio" || m === "rel10s")) lista.sort((a, b) => (b.pontos || 0) - (a.pontos || 0));
+    if (["relogio", "rel10s", "sobrev", "emb"].includes(m)) lista.sort((a, b) => (b.pontos || 0) - (a.pontos || 0));
     else lista.sort((a, b) => (b.venceu ? 1 : 0) - (a.venceu ? 1 : 0) || (a.tentativas || 99) - (b.tentativas || 99) || (a.tempo || 0) - (b.tempo || 0));
     if (!lista.length) { el.innerHTML = `<p class="muted">Ninguém jogou ${NOMES[m]} do dia ainda hoje.</p>`; return; }
-    const res = x => (m === "relogio" || m === "rel10s") ? `${x.pontos || 0} palavra(s)` : x.venceu ? `${x.tentativas}/${LINHAS[m]}` : "não acertou";
+    const res = x => ["relogio", "rel10s", "sobrev", "emb"].includes(m) ? `${x.pontos || 0} palavra(s)` : x.venceu ? `${x.tentativas}/${LINHAS[m]}` : "não acertou";
     el.innerHTML = `<table><tr><th>#</th><th>Nome</th><th>Resultado</th><th>Hora</th><th>Conta</th><th></th></tr>${lista.map((x, i) => `<tr><td class="n">${i + 1}º</td><td>${esc(x.nome || "Jogador")}${x.criador ? " 👑" : ""}</td><td class="n">${res(x)}</td><td class="n">${hora(x.t)}</td><td class="muted">${x.id.startsWith("u_") ? "sim" : "não"}</td><td><button class="x" data-id="${esc(x.id)}" title="Tirar do ranking">🗑</button></td></tr>`).join("")}</table><p class="nota" id="rkNota">Para tirar alguém (nome ofensivo ou trapaça), clique na lixeira duas vezes.</p>`;
     el.querySelectorAll("[data-id]").forEach(b => confirmar(b, "❗", async () => {
       try { await db.ref(`ranking/${dia()}/${m}/${b.dataset.id}`).remove(); desenharRanking(m); } catch (e) { $("rkNota").textContent = "Não deu para tirar."; }
@@ -316,6 +328,7 @@
     try {
       const s = (await ler("salas_v2")) || {}, limite = Date.now() - 864e5, apagar = {};
       for (const [c, x] of Object.entries(s)) {
+        if (c === "FILA") continue; // fila da partida rápida e salas abertas
         const criado = x && x.sala && x.sala.criado || 0;
         const visto = Math.max(0, ...Object.values((x && x.jogadores) || {}).map(j => j.visto || 0));
         if (Math.max(criado, visto) < limite) apagar[c] = null;

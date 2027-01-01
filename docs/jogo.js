@@ -25,6 +25,15 @@ const VALIDA = new Map(); // "ACAO" -> "AÇÃO"
 for (const w of window.VALIDAS) VALIDA.set(tirarAcento(w), w.toUpperCase());
 const RESP = window.RESPOSTAS.map(tirarAcento);
 for (const w of window.RESPOSTAS) VALIDA.set(tirarAcento(w), w.toUpperCase());
+// 6 letras e Temas (temas.js)
+const SEIS = (window.SEIS || []).map(tirarAcento);
+for (const w of window.VALIDAS6 || []) VALIDA.set(tirarAcento(w), w.toUpperCase());
+for (const w of window.SEIS || []) VALIDA.set(tirarAcento(w), w.toUpperCase());
+const TEMAS = {}; // id -> { nome, e, palavras }
+for (const id in window.TEMAS || {}) {
+  const [nome, e, ps] = window.TEMAS[id];
+  TEMAS[id] = { nome, e, palavras: ps.map(w => { const k = tirarAcento(w); if (!VALIDA.has(k)) VALIDA.set(k, w.toUpperCase()); return k; }) };
+}
 const comAcento = k => VALIDA.get(k) || k;
 const NAO = new Set((window.NAO_SORTEAR || []).map(tirarAcento));
 const BOAS = RESP.filter(w => !NAO.has(w));
@@ -51,6 +60,12 @@ function palavrasDoDia(modo) {
     while (boas && NAO.has(RESP[i])) i = (i + 701) % RESP.length;
     return [RESP[i]];
   }
+  if (modo === "tema") { // o tema muda a cada dia, e as palavras de cada tema saem embaralhadas, sem repetir
+    const ids = Object.keys(TEMAS), ps = TEMAS[ids[n % ids.length]].palavras, volta = Math.floor(n / ids.length);
+    const ordem = ps.slice(), rnd = aleatorio(Math.floor(volta / ps.length) * 31 + 977);
+    for (let i = ordem.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [ordem[i], ordem[j]] = [ordem[j], ordem[i]]; }
+    return [ordem[volta % ps.length]];
+  }
   const cfg = MODOS[modo];
   return sortear(cfg.n, aleatorio(n * 7919 + (modo === "dueto" ? 101 : 202)), boas);
 }
@@ -60,6 +75,11 @@ const MODOS = {
   dueto: { n: 2, linhas: 7, nome: "Dueto" },
   quarteto: { n: 4, linhas: 9, nome: "Quarteto" },
   online: { n: 1, linhas: 6, nome: "Online" },
+  seis: { n: 1, linhas: 6, nome: "6 letras", curto: "SEIS" },
+  tema: { n: 1, linhas: 6, nome: "Tema", curto: "TEMA" },
+  sobrev: { n: 1, linhas: 6, nome: "Sobrevivência", curto: "VIDAS" },
+  emb: { n: 1, linhas: 1, nome: "Embaralhada", curto: "MISTURA" },
+  desafio: { n: 1, linhas: 6, nome: "Desafio" },
   relogio: { n: 1, linhas: 6, nome: "Relógio" },
   rel10s: { n: 1, linhas: 6, nome: "Relógio" }
 };
@@ -67,12 +87,16 @@ const MODOS = {
 // ("rel10" foi a versão com dicas, que durou uma hora e saiu; não usar esse nome de novo.)
 // "relogio" é o antigo, de 2 minutos: guarda os recordes antigos e continua valendo no campeonato relâmpago.
 const ehRel = m => m === "relogio" || m === "rel10s";
+// modos em que o ranking é por pontos (o melhor do dia), e não por tentativas
+const ehPts = m => ehRel(m) || m === "sobrev" || m === "emb";
+const MODOS_DIA = ["solo", "dueto", "quarteto", "tema"]; // têm palavra do dia
+const MODOS_RANK = ["solo", "dueto", "quarteto", "tema", "rel10s", "sobrev", "emb", "relogio"]; // dão medalha do dia e prêmio da semana
 const REL_MIN = 10;
 
 function avaliar(chute, alvo) { // "c" certa, "p" presente, "a" ausente
-  const res = Array(5).fill("a"), resto = alvo.split("");
-  for (let i = 0; i < 5; i++) if (chute[i] === alvo[i]) { res[i] = "c"; resto[i] = null; }
-  for (let i = 0; i < 5; i++) {
+  const L = alvo.length, res = Array(L).fill("a"), resto = alvo.split("");
+  for (let i = 0; i < L; i++) if (chute[i] === alvo[i]) { res[i] = "c"; resto[i] = null; }
+  for (let i = 0; i < L; i++) {
     if (res[i] === "c") continue;
     const j = resto.indexOf(chute[i]);
     if (j >= 0) { res[i] = "p"; resto[j] = null; }
@@ -410,6 +434,11 @@ const CONQUISTAS = [
   ["duelo", "Duelista", "Vença uma partida online (quem fizer 3 pontos)", "⚔️"],
   ["relogio5", "Relâmpago", "Acerte 5 palavras no Contra o relógio", "⏱️"],
   ["relogio10", "Supersônico", "Acerte 10 palavras no Contra o relógio", "🚀"],
+  ["sobrev10", "Sobrevivente", "Acerte 10 palavras numa Sobrevivência", "❤️"],
+  ["sobrev25", "Imortal", "Acerte 25 palavras numa Sobrevivência", "🛡️"],
+  ["emb10", "Mestre das letras", "Monte 10 palavras na Embaralhada", "🔀"],
+  ["tema1", "Especialista", "Descubra todas as palavras de um tema", "🎓"],
+  ["seis1", "Mais uma letra", "Acerte uma palavra de 6 letras", "6️⃣"],
   ["podio", "No pódio", "Fique entre os 3 primeiros do ranking do dia", "🥇"],
   ["ouro", "Campeão do dia", "Termine em 1º lugar no ranking do dia", "🏅"],
   ["med10", "Colecionador", "Ganhe 10 medalhas no ranking do dia", "🎖️"],
@@ -437,11 +466,12 @@ function verificarConquistas() {
     if (G.modo === "dueto") desbloquear("dueto");
     if (G.modo === "quarteto") desbloquear("quarteto");
     if (G.dificil) desbloquear("dificil");
+    if (G.modo === "seis") desbloquear("seis1");
   }
   if (s.seq >= 5) desbloquear("seq5");
   if (s.seq >= 10) desbloquear("seq10");
   if (s.seq >= 25) desbloquear("seq25");
-  const total = ["solo", "dueto", "quarteto"].reduce((t, m) => t + (statsDe(m).jogos || 0), 0);
+  const total = ["solo", "dueto", "quarteto", "seis"].reduce((t, m) => t + (statsDe(m).jogos || 0), 0);
   if (total >= 50) desbloquear("p50");
   if (total >= 100) desbloquear("p100");
   if (["solo", "dueto", "quarteto"].every(m => { const d = guardar.ler("dia:" + m, null); return d && d.dia === hojeStr() && d.fim; })) desbloquear("diario");
@@ -464,14 +494,16 @@ function atualizarMenu() {
   const hoje = hojeStr();
   if (typeof Recado !== "undefined") Recado.mostrar();
   // recordes nos cards
-  for (const [m, id] of [["solo", "rSolo"], ["dueto", "rDueto"], ["quarteto", "rQuarteto"]]) {
+  for (const [m, id] of [["solo", "rSolo"], ["dueto", "rDueto"], ["quarteto", "rQuarteto"], ["seis", "rSeis"]]) {
     const b = statsDe(m).melhor || 0;
     if ($(id)) $(id).textContent = b ? `🏆 Recorde: ${b} seguida${b === 1 ? "" : "s"}` : "";
   }
   const rr = guardar.ler("recorde:rel10s", 0);
   if ($("rRelogio")) $("rRelogio").textContent = rr ? `🏆 Recorde: ${rr} palavra${rr === 1 ? "" : "s"}` : "";
   // sequência do dia, medalhas e bolinha nos "Do dia" que faltam
-  const falta = ["solo", "dueto", "quarteto"].filter(m => { const d = guardar.ler("dia:" + m, null); return !(d && d.dia === hoje && d.fim); });
+  for (const [m, id] of [["sobrev", "rSobrev"], ["emb", "rEmb"]]) { const r = Pts.ler(m).recorde; $(id).textContent = r ? `🏆 Recorde: ${r} palavra${r === 1 ? "" : "s"}` : ""; }
+  Temas.desenharMenu(); Abas.desenhar();
+  const falta = MODOS_DIA.filter(m => { const d = guardar.ler("dia:" + m, null); return !(d && d.dia === hoje && d.fim); });
   document.querySelectorAll('.bt[data-tipo="dia"]').forEach(b => { b.classList.toggle("pend", falta.includes(b.dataset.jogar)); b.title = falta.includes(b.dataset.jogar) ? "Você ainda não jogou esta palavra do dia" : ""; });
   if ($("saldo")) $("saldo").textContent = Moedas.saldo();
   Camp.desenharMenu();
@@ -485,22 +517,49 @@ function atualizarMenu() {
     f.classList.toggle("alerta", !!sd.atual && !sd.hoje);
     f.hidden = false;
   }
-  for (const [m, id] of [["solo", "fSolo"], ["dueto", "fDueto"], ["quarteto", "fQuarteto"]]) {
+  for (const [m, id] of [["solo", "fSolo"], ["dueto", "fDueto"], ["quarteto", "fQuarteto"], ["tema", "fTema"]]) {
     const s = guardar.ler("dia:" + m, null);
-    $(id).textContent = s && s.dia === hoje && s.fim ? (s.venceu ? "✓ Feito hoje" : "Tentado hoje") : "";
+    $(id).textContent = s && s.dia === hoje && s.fim ? (s.venceu ? "✓ feito" : "✓ tentado") : m === "tema" ? Temas.doDia().e + " " + Temas.doDia().nome : m === "solo" ? "1 palavra" : m === "dueto" ? "2 palavras" : "4 palavras";
   }
 }
+
+// ================== Abas do menu ==================
+const Abas = (() => {
+  const TODAS = ["classico", "desafio", "temas", "online"];
+  let aberta = null;
+  function abrir(a, pelaPessoa) {
+    aberta = TODAS.includes(a) ? a : "classico";
+    for (const x of TODAS) {
+      const b = $("aba-" + x), on = x === aberta;
+      b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1; $("pnl-" + x).hidden = !on;
+    }
+    if (pelaPessoa) {
+      guardar.salvar("aba", aberta);
+      const v = guardar.ler("abasVistas", {}); v[aberta] = 3; guardar.salvar("abasVistas", v);
+      if (animOn()) $("pnl-" + aberta).querySelectorAll(".modo").forEach((m, i) => m.animate && m.animate([{ opacity: 0, transform: "translateY(16px)" }, { opacity: 1, transform: "none" }], { duration: 300, delay: i * 45, easing: "ease-out", fill: "backwards" }));
+    }
+    const v = guardar.ler("abasVistas", {});
+    for (const x of TODAS) $("aba-" + x).classList.toggle("nova", x !== aberta && (v[x] || 0) < 3); // bolinha enquanto a pessoa não abriu a aba
+    if (aberta === "online") Rapida.contar();
+  }
+  for (const x of TODAS) {
+    $("aba-" + x).addEventListener("click", () => abrir(x, true));
+    $("aba-" + x).addEventListener("keydown", e => { const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0; if (d) { const n = TODAS[(TODAS.indexOf(x) + d + 4) % 4]; abrir(n, true); $("aba-" + n).focus(); } });
+  }
+  return { abrir, desenhar: () => abrir(aberta || guardar.ler("aba", "classico")) };
+})();
 
 // ================== Estado do jogo ==================
 let G = null;       // jogo atual
 let animando = false;
 
-function novoJogo(modo, tipo, alvos, salvo) {
+function novoJogo(modo, tipo, alvos, salvo, op = {}) {
+  if (["relogio", "emb", "camp"].includes(tipo)) Rapida.parar("Parei de procurar adversário"); // não dá para ser chamado no meio de um modo com tempo
   const cfg = MODOS[modo];
   G = {
-    modo, tipo, alvos, n: cfg.n, linhas: cfg.linhas,
+    modo, tipo, alvos, n: cfg.n, linhas: op.linhas || cfg.linhas,
     chutes: salvo ? salvo.chutes.slice() : [],
-    atual: ["", "", "", "", ""], cur: 0,
+    L: alvos[0].length, atual: Array(alvos[0].length).fill(""), cur: 0,
     resolvido: Array(cfg.n).fill(null),
     fim: false, venceu: false, dia: tipo === "dia" ? hojeStr() : null, num: numeroDoDia(),
     dificil: modo === "solo" && guardar.ler("dificil", "off") === "on",
@@ -510,13 +569,16 @@ function novoJogo(modo, tipo, alvos, salvo) {
   G.chutes.forEach((c, r) => G.alvos.forEach((a, b) => { if (G.resolvido[b] === null && c === a) G.resolvido[b] = r; }));
   if (salvo && salvo.fim) { G.fim = true; G.venceu = salvo.venceu; }
   const nomes = { dia: "do dia #" + (G.num + 1), livre: "partida " + ((statsDe(modo).jogos || 0) + 1), online: "", relogio: "contra o relógio" };
-  $("sub").textContent = tipo === "relogio" ? "Contra o relógio" : cfg.nome + (nomes[tipo] ? " · " + nomes[tipo] : "") + (G.dificil ? " · difícil" : "");
+  $("sub").textContent = op.sub ? op.sub : tipo === "relogio" ? "Contra o relógio" : cfg.nome + (nomes[tipo] ? " · " + nomes[tipo] : "") + (G.dificil ? " · difícil" : "");
   montarTabuleiro();
   montarTeclado();
   tela("jogo");
   atualizarFimBar();
-  $("placar").hidden = !(tipo === "online" || tipo === "relogio");
+  $("placar").hidden = !(["online", "relogio", "sobrev", "emb", "tema"].includes(tipo) || modo === "tema");
   if (tipo === "relogio") Relogio.desenhar();
+  else if (tipo === "sobrev") Sobrev.desenhar();
+  else if (tipo === "emb") Emb.desenhar();
+  else if (modo === "tema") Temas.desenhar();
   for (let r = 0; r < G.chutes.length; r++) pintarLinha(r, false);
   desenharAtual();
   pintarTeclado();
@@ -552,7 +614,7 @@ function sumirTabuleiro() {
 }
 
 // Entrada de cada modo: a cor do modo se espalha a partir do clique
-const CORES_MODO = { solo: "#538d4e", dueto: "#b59f3b", quarteto: "#6b5a2e", relogio: "#2f6f8f" };
+const CORES_MODO = { solo: "#538d4e", dueto: "#b59f3b", quarteto: "#6b5a2e", relogio: "#2f6f8f", seis: "#7a4f9a", tema: "#c2633a", sobrev: "#b23b3b", emb: "#3b6fb2" };
 let entrando = false;
 async function entrarModo(modo, tipo, ev) {
   const ov = $("entrada");
@@ -567,11 +629,14 @@ async function entrarModo(modo, tipo, ev) {
 async function animarEntrada(modo, tipo, ev, ov) {
   const cor = CORES_MODO[modo], cfg = MODOS[modo];
   const x = ev && ev.clientX ? ev.clientX : innerWidth / 2, y = ev && ev.clientY ? ev.clientY : innerHeight / 2;
-  const nome = cfg.nome.toUpperCase();
+  const nome = (cfg.curto || cfg.nome).toUpperCase();
   $("etT").innerHTML = nome.split("").map(l => `<div class="eq" style="color:${cor}">${l}</div>`).join("");
   $("etT").style.transform = "";
   const partida = modo === "relogio" ? 0 : (statsDe(modo).jogos || 0) + 1;
-  $("etS").innerHTML = modo === "relogio"
+  const fixo = { sobrev: `3 vidas · até onde você chega?<small>Seu recorde: ${Pts.ler("sobrev").recorde}</small>`, emb: `3 minutos · monte as palavras<small>Seu recorde: ${Pts.ler("emb").recorde}</small>`,
+    tema: tipo === "dia" ? `${Temas.doDia().e} ${Temas.doDia().nome}<small>Tema do dia</small>` : TEMAS[tipo] ? `${TEMAS[tipo].e} ${TEMAS[tipo].nome}<small>6 tentativas</small>` : "🎲 Surpresa<small>O tema muda a cada palavra</small>",
+    seis: `1 palavra de 6 letras · 6 tentativas<small>Partida ${partida}</small>` }[modo];
+  $("etS").innerHTML = fixo ? fixo : modo === "relogio"
     ? `${REL_MIN} minutos · quantas palavras você acerta?<small>Seu recorde: ${guardar.ler("recorde:rel10s", 0)}</small>`
     : `${cfg.n} palavra${cfg.n > 1 ? "s" : ""} · ${cfg.linhas} tentativas<small>${tipo === "dia" ? "Palavra do dia #" + (numeroDoDia() + 1) : "Partida " + partida}</small>`;
   ov.style.background = cor; ov.hidden = false;
@@ -608,12 +673,12 @@ async function animarEntrada(modo, tipo, ev, ov) {
 }
 
 function montarTabuleiro() {
-  const box = $("boards"); box.innerHTML = "";
+  const box = $("boards"); box.innerHTML = ""; box.style.setProperty("--L", G.L);
   for (let b = 0; b < G.n; b++) {
     const bd = document.createElement("div"); bd.className = "board"; bd.id = "bd" + b;
     for (let r = 0; r < G.linhas; r++) {
       const row = document.createElement("div"); row.className = "row"; row.id = `r${b}-${r}`;
-      for (let c = 0; c < 5; c++) {
+      for (let c = 0; c < G.L; c++) {
         const t = document.createElement("div"); t.className = "tl vazio"; t.id = `t${b}-${r}-${c}`;
         t.addEventListener("click", () => { if (!G.fim && r === G.chutes.length && G.resolvido[b] === null) { G.cur = c; desenharAtual(); } });
         row.appendChild(t);
@@ -633,8 +698,8 @@ function ajustarTamanho() {
   for (const c of [1, 2, 4]) {
     if (c > G.n) continue;
     const linhasBd = Math.ceil(G.n / c);
-    // largura: c tabuleiros * (5 quadros + 4 vãos de .09) + (c-1) vãos de .45
-    const tw = W / (c * (5 + 4 * 0.09) + (c - 1) * 0.45);
+    // largura: c tabuleiros * (L quadros + L-1 vãos de .09) + (c-1) vãos de .45
+    const tw = W / (c * (G.L + (G.L - 1) * 0.09) + (c - 1) * 0.45);
     const th = H / (linhasBd * (G.linhas + (G.linhas - 1) * 0.09) + (linhasBd - 1) * 0.45);
     const t = Math.min(tw, th);
     if (t > melhor) { melhor = t; cols = c; }
@@ -651,13 +716,14 @@ function desenharAtual() {
   const r = G.chutes.length;
   if (r >= G.linhas) return;
   for (let b = 0; b < G.n; b++) {
-    for (let c = 0; c < 5; c++) {
+    for (let c = 0; c < G.L; c++) {
       const t = $(`t${b}-${r}-${c}`);
       if (G.resolvido[b] !== null || G.fim) { t.className = "tl vazio"; t.textContent = ""; continue; }
       t.textContent = G.atual[c];
       t.className = "tl at" + (c === G.cur ? " cur" : "");
     }
   }
+  if (G.tipo === "emb") Emb.marcar();
 }
 
 function pintarLinha(r, animar) {
@@ -667,7 +733,7 @@ function pintarLinha(r, animar) {
     if (G.resolvido[b] !== null && G.resolvido[b] < r) continue; // já resolvido antes
     if (primeiro < 0) primeiro = b;
     const res = avaliar(chute, G.alvos[b]);
-    for (let c = 0; c < 5; c++) {
+    for (let c = 0; c < G.L; c++) {
       const t = $(`t${b}-${r}-${c}`);
       const aplicar = extra => { t.textContent = mostrar[c]; t.className = "tl " + res[c] + (extra || ""); };
       if (animar && animOn() && t.animate) {
@@ -688,13 +754,13 @@ function pintarLinha(r, animar) {
     }
     if (G.resolvido[b] === r) {
       const pular = () => {
-        for (let c = 0; c < 5; c++) {
+        for (let c = 0; c < G.L; c++) {
           const t = $(`t${b}-${r}-${c}`);
           if (animOn() && t.animate) t.animate([{ transform: "translateY(0)" }, { transform: "translateY(-30%)", offset: .35 }, { transform: "translateY(0)", offset: .55 }, { transform: "translateY(-10%)", offset: .7 }, { transform: "translateY(0)" }], { duration: 550, delay: c * 90, easing: "ease" });
         }
         $("bd" + b).classList.add("ok");
       };
-      if (animar) setTimeout(pular, 5 * 220 + 300); else $("bd" + b).classList.add("ok");
+      if (animar) setTimeout(pular, G.L * 220 + 300); else $("bd" + b).classList.add("ok");
     }
   }
 }
@@ -703,6 +769,8 @@ function pintarLinha(r, animar) {
 const LAYOUT = [["Q", "W", "E", "R", "T", "Y", "U", "I", "O", "P"], ["A", "S", "D", "F", "G", "H", "J", "K", "L", "⌫"], ["Z", "X", "C", "V", "B", "N", "M", "ENTER"]];
 function montarTeclado() {
   const kb = $("teclado"); kb.innerHTML = "";
+  kb.classList.toggle("embT", !!G && G.tipo === "emb");
+  if (G && G.tipo === "emb") return Emb.montarLetras(kb);
   for (const linha of LAYOUT) {
     const d = document.createElement("div"); d.className = "kr";
     for (const k of linha) {
@@ -752,7 +820,7 @@ function pintarTeclado() {
 }
 
 function tecla(k) {
-  if (!G || G.fim || animando) return;
+  if (!G || G.fim || animando || (G.tipo === "emb" && Emb.preso())) return;
   if (k === "ENTER") return enviar();
   if (k === "⌫") {
     Som.tocar("apagar");
@@ -761,18 +829,20 @@ function tecla(k) {
     return desenharAtual();
   }
   if (k === "←") { if (G.cur > 0) G.cur--; return desenharAtual(); }
-  if (k === "→") { if (G.cur < 4) G.cur++; return desenharAtual(); }
+  if (k === "→") { if (G.cur < G.L - 1) G.cur++; return desenharAtual(); }
   if (/^[A-Z]$/.test(k)) {
+    if (G.tipo === "emb" && !Emb.pode(k)) return Som.tocar("erro");
     Som.tocar("tecla");
     if (!G.inicio) G.inicio = Date.now(); // o tempo do ranking conta da primeira letra
     G.atual[G.cur] = k;
     const r = G.chutes.length;
     for (let b = 0; b < G.n; b++) { if (G.resolvido[b] === null) { const t = $(`t${b}-${r}-${G.cur}`); if (animOn() && t.animate) t.animate([{ transform: "scale(1)" }, { transform: "scale(1.12)" }, { transform: "scale(1)" }], { duration: 120 }); } }
     // vai para o próximo espaço vazio à direita
-    let prox = G.cur; for (let i = G.cur + 1; i < 5; i++) if (!G.atual[i]) { prox = i; break; }
-    if (prox === G.cur && G.cur < 4) prox = G.cur + 1;
+    let prox = G.cur; for (let i = G.cur + 1; i < G.L; i++) if (!G.atual[i]) { prox = i; break; }
+    if (prox === G.cur && G.cur < G.L - 1) prox = G.cur + 1;
     G.cur = prox;
     desenharAtual();
+    if (G.tipo === "emb" && G.atual.every(Boolean)) Emb.conferir();
   }
 }
 
@@ -800,6 +870,7 @@ function tremer() {
 
 // ================== Enviar palpite ==================
 function enviar() {
+  if (G.tipo === "emb") return G.atual.every(Boolean) ? Emb.conferir() : undefined;
   if (G.atual.some(l => !l)) { tremer(); return aviso("Faltam letras"); }
   const chute = G.atual.join("");
   if (!VALIDA.has(chute)) { tremer(); return aviso("Essa palavra não está na lista"); }
@@ -808,7 +879,7 @@ function enviar() {
   if (!G.inicio) G.inicio = Date.now();
   G.chutes.push(chute);
   G.alvos.forEach((a, b) => { if (G.resolvido[b] === null && chute === a) G.resolvido[b] = r; });
-  G.atual = ["", "", "", "", ""]; G.cur = 0;
+  G.atual = Array(G.L).fill(""); G.cur = 0;
   animando = true;
   pintarLinha(r, true);
   const ganhou = G.resolvido.every(x => x !== null);
@@ -821,6 +892,7 @@ function enviar() {
     pintarTeclado();
     if (!acabou) desenharAtual();
     else if (G.tipo === "relogio") Relogio.aoTerminarPalavra(ganhou);
+    else if (G.tipo === "sobrev") Sobrev.aoTerminarPalavra(ganhou);
     else if (G.tipo !== "online") {
       if (ganhou) {
         aviso(["Genial!", "Incrível!", "Muito bem!", "Boa!", "Ufa!", "Na trave!", "Por pouco!", "Na raça!", "No limite!"][Math.min(r, 8)]);
@@ -830,7 +902,7 @@ function enviar() {
       if (G.tipo === "dia" || G.tipo === "livre") verificarConquistas();
       setTimeout(() => fimDeJogo(true), ganhou ? 1400 : 600);
     }
-  }, animOn() ? 5 * 220 + 320 : 360);
+  }, animOn() ? G.L * 220 + 320 : 360);
 }
 
 // Modo difícil: as letras já descobertas têm que ser usadas
@@ -839,9 +911,9 @@ function violacao(chute) {
     if (G.resolvido[b] !== null) continue;
     for (const ant of G.chutes) {
       const res = avaliar(ant, G.alvos[b]);
-      for (let i = 0; i < 5; i++) if (res[i] === "c" && chute[i] !== ant[i]) return `A ${i + 1}ª letra tem que ser ${ant[i]}`;
+      for (let i = 0; i < G.L; i++) if (res[i] === "c" && chute[i] !== ant[i]) return `A ${i + 1}ª letra tem que ser ${ant[i]}`;
       const precisa = {};
-      for (let i = 0; i < 5; i++) if (res[i] !== "a") precisa[ant[i]] = (precisa[ant[i]] || 0) + 1;
+      for (let i = 0; i < G.L; i++) if (res[i] !== "a") precisa[ant[i]] = (precisa[ant[i]] || 0) + 1;
       for (const l in precisa) if (chute.split("").filter(x => x === l).length < precisa[l]) return `O palpite precisa ter a letra ${l}`;
     }
   }
@@ -851,6 +923,7 @@ function violacao(chute) {
 function salvarJogo() {
   if (G.tipo === "dia") guardar.salvar("dia:" + G.modo, { dia: G.dia, chutes: G.chutes, fim: G.fim, venceu: G.venceu, inicio: G.inicio }), Sync.agendar();
   if (G.tipo === "livre") guardar.salvar("livre:" + G.modo, { alvos: G.alvos, chutes: G.chutes, fim: G.fim, venceu: G.venceu, inicio: G.inicio });
+  if (G.tipo === "sobrev") Sobrev.salvar();
   if (G.tipo === "camp" && G.camp) guardar.salvar("camp:" + G.camp.id, { i: G.camp.i, chutes: G.chutes, fim: G.fim, venceu: G.venceu, inicio: G.inicio });
 }
 
@@ -899,6 +972,8 @@ function textoMedalhas(c) {
 // ================== Estatísticas ==================
 function statsDe(modo) { return guardar.ler("stats:" + modo, { jogos: 0, vitorias: 0, seq: 0, melhor: 0, dist: [], ultimoDia: null }); }
 function registrarFim() {
+  if (G.tipo === "tema") return Temas.registrar();
+  if (G.tipo === "desafio") return Contador.jogo();
   if (G.tipo !== "dia" && G.tipo !== "livre") return;
   const s = statsDe(G.modo);
   if (G.tipo === "dia") { if (s.ultimoDia === G.dia) return; s.ultimoDia = G.dia; } // a do dia conta uma vez só
@@ -965,9 +1040,9 @@ window.addEventListener("popstate", () => {
 // Barra de fim de partida: se a pessoa fechar a janela do resultado, ainda consegue ir para a próxima
 function atualizarFimBar() {
   const b = $("fimBar"); if (!b) return;
-  const mostrar = !!(G && G.fim && $("ov").hidden && !$("jogo").hidden && ["livre", "dia", "camp"].includes(G.tipo));
+  const mostrar = !!(G && G.fim && $("ov").hidden && !$("jogo").hidden && ["livre", "dia", "camp", "tema", "desafio"].includes(G.tipo));
   b.hidden = !mostrar;
-  if (mostrar) { $("fbProx").hidden = G.tipo === "camp"; $("fbProx").textContent = G.tipo === "dia" ? "Continuar jogando ▶" : "Próxima palavra ▶"; }
+  if (mostrar) { $("fbProx").hidden = G.tipo === "camp" || G.tipo === "desafio"; $("fbProx").textContent = G.tipo === "dia" ? "Continuar jogando ▶" : "Próxima palavra ▶"; }
 }
 $("fbVer").addEventListener("click", () => { if (G && G.fim) fimDeJogo(false); });
 $("fbProx").addEventListener("click", async () => {
@@ -998,10 +1073,15 @@ function abrirAjuda() {
   ${ex("MUNDO", 3, "a")}<p><b>D</b> não está na palavra.</p>
   <p>Os acentos são preenchidos sozinhos e não contam nas dicas. Ç vale como C. Você pode clicar num quadrado para escrever nele, ou usar as setas.</p>
   <h3>Modos</h3>
-  <p><b>Solo</b>: 6 tentativas. <b>Dueto</b>: 2 palavras, 7 tentativas. <b>Quarteto</b>: 4 palavras, 9 tentativas. No teclado, cada tecla se divide em partes, uma para cada palavra.</p>
+  <p><b>Solo</b>: 6 tentativas. <b>Dueto</b>: 2 palavras, 7 tentativas. <b>Quarteto</b>: 4 palavras, 9 tentativas. <b>6 letras</b>: uma palavra maior, 6 tentativas. No teclado, cada tecla se divide em partes, uma para cada palavra.</p>
   <p><b>Online</b>: todos da sala buscam a mesma palavra. Salas de 2 a 4 pessoas. Quem acertar primeiro ganha o ponto; num duelo de 2, quem gastar as 6 tentativas dá o ponto ao oponente. Com 3 ou 4, se todos errarem, o ponto é de quem chegou mais perto. Quem fizer 3 pontos vence a partida e ganha um 🏆 no placar da sala. Mande reações com os emojis e use o fone 🎧 e o microfone 🎙️ para conversar por voz com a sala. Quem criou a sala (⭐) pode remover jogadores, e o 🚪 sai da sala. Vence quem fizer 3 pontos primeiro, então a partida pode acabar antes da 5ª rodada. No fim dá para pedir revanche. A lupa revela uma letra por rodada.</p>
   <p><b>Contra o relógio</b>: ${REL_MIN} minutos para acertar o máximo de palavras. Acertou ou errou, vem outra na hora.</p>
-  <p><b>Ranking</b>: as palavras do dia e o Contra o relógio entram no ranking do dia (no troféu). Ganha quem acerta em menos tentativas; no empate, quem foi mais rápido. Os 3 primeiros de cada dia ganham medalha 🥇🥈🥉, que chega no dia seguinte.</p>
+  <p><b>Sobrevivência</b>: você tem 3 vidas e perde uma a cada palavra que não acertar. Com 5 acertos as tentativas caem para 5, e com 10 caem para 4. Se sair no meio, continua de onde parou.</p>
+  <p><b>Embaralhada</b>: monte a palavra com as letras misturadas. São ${EMB_MIN} minutos, e pular custa 5 segundos.</p>
+  <p><b>Temas</b>: escolha Animais, Comidas, Lugares ou Futebol, ou deixe no Surpresa. As palavras têm 5 ou 6 letras. Quem descobre todas as palavras de um tema ganha 100 moedas.</p>
+  <p><b>Jogar com qualquer um</b>: o jogo procura outra pessoa que também quer jogar. Com desconhecidos não tem chat de voz, só reações, e dá para denunciar um nome no 🚩.</p>
+  <p><b>Desafie um amigo</b>: escolha a palavra e mande o link. Não precisa de conta nem de sala.</p>
+  <p><b>Ranking</b>: as palavras do dia e os modos da aba Desafio entram no ranking do dia (no troféu). Ganha quem acerta em menos tentativas; no empate, quem foi mais rápido. Os 3 primeiros de cada dia ganham medalha 🥇🥈🥉, que chega no dia seguinte.</p>
   <p><b>Semana</b>: as palavras do dia também somam pontos no ranking da semana (de segunda a domingo). Quanto menos tentativas, mais pontos. Jogar todo dia faz diferença.</p>
   <p><b>Sequência 🔥</b>: jogue pelo menos uma palavra do dia por dia para manter sua sequência. Se pular um dia, ela volta a zero.</p>
   <p><b>Mural</b>: os maiores recordes de todos os tempos de quem tem conta.</p>
@@ -1012,7 +1092,7 @@ function abrirAjuda() {
 }
 
 function abrirStats(modo = "solo") {
-  const tabs = ["solo", "dueto", "quarteto"].map(m => `<button data-m="${m}" aria-pressed="${m === modo}">${MODOS[m].nome}</button>`).join("");
+  const tabs = ["solo", "dueto", "quarteto", "seis"].map(m => `<button data-m="${m}" aria-pressed="${m === modo}">${MODOS[m].nome}</button>`).join("");
   abrirDlg(`<h2 id="dlgT">Estatísticas</h2><div class="tabs">${tabs}</div><div id="stC">${htmlStats(modo)}</div><p class="cd" style="margin-top:14px">Contam todas as partidas, menos as online. Sequência é quantas você acertou seguidas.</p>`);
   $("dlgC").querySelectorAll(".tabs button").forEach(b => b.addEventListener("click", () => abrirStats(b.dataset.m)));
 }
@@ -1024,10 +1104,10 @@ function abrirTrofeus(aba = "rec") {
     const sd = seqDia(), c = contarMedalhas(), rr = guardar.ler("recorde:rel10s", 0), r2 = guardar.ler("recorde:relogio", 0);
     const card = (em, nome, valor, unidade, extra) => `<div class="rc"><span class="em">${em}</span><b>${nome}</b><strong>${valor}</strong><span>${unidade}</span>${extra ? `<small>${extra}</small>` : ""}</div>`;
     const modo = m => { const s = statsDe(m); return card("🏆", MODOS[m].nome, s.melhor || 0, "vitórias seguidas", `agora: ${s.seq || 0}`); };
-    corpo = `<div class="recs">${modo("solo")}${modo("dueto")}${modo("quarteto")}${card("⏱️", "Contra o relógio", rr, `palavras em ${REL_MIN} min`, r2 ? `em 2 min: ${r2}` : "")}${card("🔥", "Palavra do dia", sd.melhor, "dias seguidos", `agora: ${sd.atual}`)}</div>
+    corpo = `<div class="recs">${modo("solo")}${modo("dueto")}${modo("quarteto")}${modo("seis")}${card("❤️", "Sobrevivência", Pts.ler("sobrev").recorde, "palavras", "")}${card("🔀", "Embaralhada", Pts.ler("emb").recorde, `palavras em ${EMB_MIN} min`, "")}${card("⏱️", "Contra o relógio", rr, `palavras em ${REL_MIN} min`, r2 ? `em 2 min: ${r2}` : "")}${card("🔥", "Palavra do dia", sd.melhor, "dias seguidos", `agora: ${sd.atual}`)}</div>
     <h3>Medalhas do ranking do dia</h3>
     <div class="meds3"><div><span>🥇</span><b>${c[0]}</b><small>ouro</small></div><div><span>🥈</span><b>${c[1]}</b><small>prata</small></div><div><span>🥉</span><b>${c[2]}</b><small>bronze</small></div></div>
-    <p class="cd">Termine a palavra do dia ou o Contra o relógio entre os 3 primeiros do ranking. No dia seguinte a medalha chega e fica guardada para sempre.</p>`;
+    <p class="cd">Termine a palavra do dia ou um modo da aba Desafio entre os 3 primeiros do ranking. No dia seguinte a medalha chega e fica guardada para sempre.</p>`;
   } else if (aba === "rank") corpo = `<div id="rankArea"></div>`;
   else if (aba === "conq") {
     const c = guardar.ler("conquistas", {});
@@ -1066,7 +1146,7 @@ function abrirConfig() {
   <h3>Conta</h3><div id="contaArea"></div>
   <h3>Sincronizar por código (sem conta)</h3><div id="syncArea"></div>
   <div class="col"><button class="bt s" id="bZerar">Zerar estatísticas</button></div>
-  <p class="cd" style="margin-top:14px">Palavra Certa · versão 2.12.2 · <a href="#" id="cfgPix">💚 Apoiar com Pix</a><br>© 2026 Leonardo Borges · Todos os direitos reservados<br><small>Lista de palavras derivada de <a href="https://github.com/pythonprobr/palavras" target="_blank" rel="noopener">pythonprobr/palavras</a> (MPL-2.0), do corretor do LibreOffice. <a href="https://github.com/leonardoborges199519-tech/palavra-certa#cr%C3%A9ditos" target="_blank" rel="noopener">Créditos</a> · <a href="${SITE}sobre.html" target="_blank" rel="noopener">Sobre</a> · <a href="${SITE}privacidade.html" target="_blank" rel="noopener">Privacidade</a></small></p>`);
+  <p class="cd" style="margin-top:14px">Palavra Certa · versão 3.0.0 · <a href="#" id="cfgPix">💚 Apoiar com Pix</a><br>© 2026 Leonardo Borges · Todos os direitos reservados<br><small>Lista de palavras derivada de <a href="https://github.com/pythonprobr/palavras" target="_blank" rel="noopener">pythonprobr/palavras</a> (MPL-2.0), do corretor do LibreOffice. <a href="https://github.com/leonardoborges199519-tech/palavra-certa#cr%C3%A9ditos" target="_blank" rel="noopener">Créditos</a> · <a href="${SITE}sobre.html" target="_blank" rel="noopener">Sobre</a> · <a href="${SITE}privacidade.html" target="_blank" rel="noopener">Privacidade</a></small></p>`);
   Conta.painel($("contaArea"));
   Sync.painel($("syncArea"));
   $("cfgPix").addEventListener("click", e => { e.preventDefault(); Pix.abrir(); });
@@ -1081,7 +1161,7 @@ function abrirConfig() {
 }
 
 function textoCompartilhar() {
-  const cab = G.tipo === "dia" ? `Palavra Certa ${MODOS[G.modo].nome} #${G.num + 1}` : `Palavra Certa ${MODOS[G.modo].nome}`;
+  const cab = G.tipo === "dia" ? `Palavra Certa ${G.modo === "tema" ? "Tema do dia" : MODOS[G.modo].nome} #${G.num + 1}` : `Palavra Certa ${MODOS[G.modo].nome}`;
   const placar = G.alvos.map((_, b) => G.resolvido[b] !== null ? `${G.resolvido[b] + 1}/${G.linhas}` : `X/${G.linhas}`).join(" ");
   const em = { c: "🟩", p: "🟨", a: "⬛" };
   const grades = G.alvos.map((a, b) => {
@@ -1094,6 +1174,8 @@ function textoCompartilhar() {
 function fimDeJogo() {
   if (!G) return;
   if (G.tipo === "camp") return Camp.fimPalavra();
+  if (G.tipo === "tema") return Temas.fim();
+  if (G.tipo === "desafio") return Desafio.fim();
   const pal = G.alvos.map((a, b) => quadroPalavra(comAcento(a), G.resolvido[b] !== null ? "ok" : "no")).join("");
   const titulo = G.venceu ? "Você acertou!" : "Não foi dessa vez";
   const extra = G.tipo === "dia"
@@ -1139,8 +1221,9 @@ const campLimpo = c => !!c && c.inicio >= Date.UTC(2026, 11, 31, 3);
 function sortearNovas(modo) {
   let vistas = guardar.ler("vistas:" + modo, []);
   const n = MODOS[modo].n;
-  let livres = BOAS.filter(w => !vistas.includes(w));
-  if (livres.length < n) { vistas = []; livres = BOAS.slice(); }
+  const todas = modo === "seis" ? SEIS : BOAS;
+  let livres = todas.filter(w => !vistas.includes(w));
+  if (livres.length < n) { vistas = []; livres = todas.slice(); }
   const out = [];
   while (out.length < n) { const w = livres[Math.floor(Math.random() * livres.length)]; if (!out.includes(w)) out.push(w); }
   guardar.salvar("vistas:" + modo, vistas.concat(out));
@@ -1148,10 +1231,13 @@ function sortearNovas(modo) {
 }
 function jogar(modo, tipo) {
   if (modo === "relogio") return Relogio.comecar();
+  if (modo === "sobrev") return Sobrev.comecar();
+  if (modo === "emb") return Emb.comecar();
+  if (modo === "tema" && tipo !== "dia") return Temas.jogar(tipo === "livre" ? null : tipo);
   if (tipo === "dia") {
     const s = guardar.ler("dia:" + modo, null);
     const alvos = palavrasDoDia(modo);
-    novoJogo(modo, "dia", alvos, s && s.dia === hojeStr() ? s : null);
+    novoJogo(modo, "dia", alvos, s && s.dia === hojeStr() ? s : null, modo === "tema" ? { sub: "Tema do dia" } : {});
   } else {
     const s = guardar.ler("livre:" + modo, null);
     if (s && !s.fim && Array.isArray(s.alvos) && s.alvos.length === MODOS[modo].n) return novoJogo(modo, "livre", s.alvos, s);
@@ -1162,7 +1248,7 @@ function jogar(modo, tipo) {
 
 function voltarMenu() {
   if (G && G.tipo === "online") Duelo.sair();
-  Relogio.parar();
+  Relogio.parar(); Emb.parar();
   const terminou = G && G.fim;
   G = null; tela("menu");
   if (terminou && guardar.ler("visita", 0)) Conta.convidar(); // quem começou pela explicação vê o convite só depois da primeira partida
@@ -1194,7 +1280,7 @@ function boasVindas() {
 document.querySelectorAll("[data-jogar]").forEach(b => b.addEventListener("click", e => { e.currentTarget.blur(); entrarModo(b.dataset.jogar, b.dataset.tipo, e); }));
 $("bVoltar").addEventListener("click", voltarMenu);
 $("bAjuda").addEventListener("click", abrirAjuda);
-$("bStats").addEventListener("click", () => abrirStats(G && ["solo", "dueto", "quarteto"].includes(G.modo) ? G.modo : "solo"));
+$("bStats").addEventListener("click", () => abrirStats(G && ["solo", "dueto", "quarteto", "seis"].includes(G.modo) ? G.modo : "solo"));
 $("bConfig").addEventListener("click", abrirConfig);
 $("bTrofeu").addEventListener("click", () => abrirTrofeus());
 $("bSom").addEventListener("click", e => { guardar.salvar("som", somOn() ? "off" : "on"); desenharBotaoSom(); Som.tocar("tecla"); e.currentTarget.blur(); });
@@ -1266,7 +1352,7 @@ const Pix = (() => {
   return { abrir, codigo };
 })();
 $("bApoiar").addEventListener("click", () => Pix.abrir());
-$("bOnline").addEventListener("click", () => { tela("lobby"); $("sub").textContent = "Online"; $("nome").value = guardar.ler("nome", ""); $("lobbyNota").textContent = ""; });
+$("bOnline").addEventListener("click", () => { Rapida.parar(); Duelo.verAbertas(); tela("lobby"); $("sub").textContent = "Online"; $("nome").value = guardar.ler("nome", ""); $("lobbyNota").textContent = ""; });
 
 
 // ================== Ranking do dia ==================
@@ -1287,19 +1373,19 @@ const Ranking = (() => {
       if (Visual.titulo()) reg.tit = Visual.titulo();
       if (atual) {
         // palavra do dia: vale só a primeira vez; relógio: vale o melhor do dia
-        if (!ehRel(modo) || (atual.pontos || 0) >= (reg.pontos || 0)) return;
+        if (!ehPts(modo) || (atual.pontos || 0) >= (reg.pontos || 0)) return;
       }
       await Nuvem.gravar(onde, reg);
     } catch (e) {}
   }
   function ordenar(modo, lista) {
-    if (ehRel(modo)) return lista.sort((a, b) => (b.pontos || 0) - (a.pontos || 0) || (a.t || 0) - (b.t || 0));
+    if (ehPts(modo)) return lista.sort((a, b) => (b.pontos || 0) - (a.pontos || 0) || (a.t || 0) - (b.t || 0));
     return lista.sort((a, b) => (b.venceu ? 1 : 0) - (a.venceu ? 1 : 0) || (a.tentativas || 99) - (b.tentativas || 99) || (a.tempo || 0) - (b.tempo || 0));
   }
   const fmtTempo = ms => { const s = Math.round(ms / 1000); return s < 60 ? s + "s" : Math.floor(s / 60) + "min " + String(s % 60).padStart(2, "0") + "s"; };
   // o de 2 minutos fica à vista até acabar a semana em que mudou
-  const MODOS_RK = ["solo", "dueto", "quarteto", "rel10s", ...(hojeStr() < "2027-01-04" ? ["relogio"] : [])], MURAL = ["solo", "dueto", "quarteto", "rel10s", "relogio", "dia"];
-  const nomeMural = { solo: "Solo", dueto: "Dueto", quarteto: "Quarteto", rel10s: "Relógio", relogio: "Relógio 2 min", dia: "🔥 Do dia" };
+  const MODOS_RK = ["solo", "dueto", "quarteto", "tema", "rel10s", "sobrev", "emb", ...(hojeStr() < "2027-01-04" ? ["relogio"] : [])], MURAL = ["solo", "dueto", "quarteto", "seis", "rel10s", "sobrev", "emb", "relogio", "dia"];
+  const nomeMural = { solo: "Solo", dueto: "Dueto", quarteto: "Quarteto", seis: "6 letras", tema: "Tema do dia", sobrev: "Sobrevivência", emb: "Embaralhada", rel10s: "Relógio", relogio: "Relógio 2 min", dia: "🔥 Do dia" };
   let vista = "hoje";
   const nomeLinha = x => `${x.av ? esc(String(x.av).slice(0, 4)) + " " : ""}${esc(x.nome || "Jogador")}${x.criador ? " 👑" : ""}${textoMedalhas(x.med) ? ` <small class="md">${textoMedalhas(x.med)}</small>` : ""}${x.id === idRank() ? " (você)" : ""}${x.tit ? `<small class="tit">${esc(String(x.tit).slice(0, 24))}</small>` : ""}`;
   const pos3 = i => i < 3 ? ["🥇", "🥈", "🥉"][i] : (i + 1) + "º";
@@ -1310,15 +1396,15 @@ const Ranking = (() => {
     const lista = ordenar(m, Object.keys(v || {}).map(id => Object.assign({ id }, v[id])));
     const pos = lista.findIndex(x => x.id === idRank());
     if (pos >= 0 && pos < 3 && lista.length >= 3) desbloquear("podio");
-    const linha = (x, i) => `<div class="rk ${x.id === idRank() ? "eu" : ""}"><b class="ps">${pos3(i)}</b><span class="nm">${nomeLinha(x)}</span><span class="vl">${ehRel(m) ? (x.pontos || 0) + " palavra" + ((x.pontos || 0) === 1 ? "" : "s") : (x.venceu ? x.tentativas + "/" + MODOS[m].linhas : "não acertou")}</span><small>${!ehRel(m) && x.venceu ? fmtTempo(x.tempo || 0) : ""}</small></div>`;
+    const linha = (x, i) => `<div class="rk ${x.id === idRank() ? "eu" : ""}"><b class="ps">${pos3(i)}</b><span class="nm">${nomeLinha(x)}</span><span class="vl">${ehPts(m) ? (x.pontos || 0) + " palavra" + ((x.pontos || 0) === 1 ? "" : "s") : (x.venceu ? x.tentativas + "/" + MODOS[m].linhas : "não acertou")}</span><small>${!ehPts(m) && x.venceu ? fmtTempo(x.tempo || 0) : ""}</small></div>`;
     return lista.length
       ? listaHtml(lista, linha) + `<p class="cd">${lista.length} jogador${lista.length === 1 ? "" : "es"} hoje · os 3 primeiros ganham medalha amanhã</p>`
-      : `<p class="cd">Ninguém entrou no ranking ${ehRel(m) ? "do Contra o relógio" : "dessa palavra do dia"} hoje ainda. Seja o primeiro!</p>`;
+      : `<p class="cd">Ninguém entrou no ranking ${ehRel(m) ? "do Contra o relógio" : ehPts(m) ? "da " + MODOS[m].nome : "dessa palavra do dia"} hoje ainda. Seja o primeiro!</p>`;
   }
 
   // Semana de segunda a domingo. Palavra do dia: acertar com o mínimo de tentativas vale 7,
   // cada tentativa a mais vale 1 a menos; jogar e não acertar vale 1. Relógio: soma as palavras.
-  const pontosDia = (m, x) => ehRel(m) ? (x.pontos || 0) : x.venceu ? Math.max(2, MODOS[m].linhas - (x.tentativas || MODOS[m].linhas) + 2) : 1;
+  const pontosDia = (m, x) => ehPts(m) ? (x.pontos || 0) : x.venceu ? Math.max(2, MODOS[m].linhas - (x.tentativas || MODOS[m].linhas) + 2) : 1;
   function inicioSemana(d = new Date()) { const x = new Date(d); x.setHours(12, 0, 0, 0); x.setDate(x.getDate() - (x.getDay() + 6) % 7); return x; }
   async function somaSemana(m, ini) {
     const dias = [];
@@ -1342,16 +1428,16 @@ const Ranking = (() => {
     return (camp ? `<div class="campeao">🏆 Campeão da semana passada: <b>${nomeLinha(camp)}</b> · ${camp.pontos} pts</div>` : "")
       + `<p class="cd">Semana de ${dm(ini)} a ${dm(fim)}</p>`
       + (lista.length ? listaHtml(lista, linha) : `<p class="cd">Ninguém pontuou nesta semana ainda.</p>`)
-      + `<p class="cd esq"><small>${ehRel(m) ? "Soma as palavras do seu melhor Contra o relógio de cada dia." : "Cada palavra do dia dá pontos: acertar com o mínimo de tentativas vale 7, e cada tentativa a mais vale 1 a menos. Jogou e não acertou vale 1. Quem joga todo dia soma mais."}</small></p>`;
+      + `<p class="cd esq"><small>${ehPts(m) ? "Soma as palavras da sua melhor partida de cada dia." : "Cada palavra do dia dá pontos: acertar com o mínimo de tentativas vale 7, e cada tentativa a mais vale 1 a menos. Jogou e não acertou vale 1. Quem joga todo dia soma mais."}</small></p>`;
   }
 
   // Mural: maiores recordes de todos os tempos, de quem tem conta (recordes/<modo>/u_<conta>)
   async function htmlMural(m) {
     const v = (await Nuvem.ler("recordes/" + m)) || {};
     const lista = Object.keys(v).map(id => Object.assign({ id }, v[id])).filter(x => (x.valor || 0) > 0).sort((a, b) => b.valor - a.valor || (a.t || 0) - (b.t || 0));
-    const un = ehRel(m) ? ["palavra", "palavras"] : m === "dia" ? ["dia", "dias"] : ["seguida", "seguidas"];
+    const un = ehPts(m) ? ["palavra", "palavras"] : m === "dia" ? ["dia", "dias"] : ["seguida", "seguidas"];
     const linha = (x, i) => `<div class="rk ${x.id === idRank() ? "eu" : ""}"><b class="ps">${pos3(i)}</b><span class="nm">${nomeLinha(x)}</span><span class="vl">${x.valor} ${un[x.valor === 1 ? 0 : 1]}</span><small></small></div>`;
-    const tit = ehRel(m) ? `Mais palavras em ${m === "rel10s" ? REL_MIN : 2} minutos` : m === "dia" ? "Mais dias seguidos jogando a palavra do dia" : `Maiores sequências de vitórias no ${MODOS[m].nome}`;
+    const tit = m === "sobrev" ? "Mais palavras numa Sobrevivência" : m === "emb" ? `Mais palavras na Embaralhada, em ${EMB_MIN} minutos` : ehPts(m) ? `Mais palavras em ${m === "rel10s" ? REL_MIN : 2} minutos` : m === "dia" ? "Mais dias seguidos jogando a palavra do dia" : `Maiores sequências de vitórias no ${MODOS[m].nome}`;
     return `<p class="cd"><strong>${tit}</strong> · todos os tempos</p>`
       + (lista.length ? listaHtml(lista.slice(0, 20), linha) : `<p class="cd">O mural ainda está vazio. Seja o primeiro!</p>`)
       + (Conta.id() ? "" : `<p class="cd esq"><small>Só entra no mural quem tem conta. <button class="lk" id="rkConta">Entrar ou criar conta</button></small></p>`);
@@ -1382,7 +1468,7 @@ const Ranking = (() => {
         if (!nome) return aviso("Digite um nome");
         guardar.salvar("nome", nome);
         // atualiza o nome nas entradas de hoje
-        for (const mm of ["solo", "dueto", "quarteto", "relogio", "rel10s"]) {
+        for (const mm of MODOS_RANK) {
           try { const a = await Nuvem.ler(`${caminho(mm)}/${idRank()}`); if (a) await Nuvem.gravar(`${caminho(mm)}/${idRank()}/nome`, nome); } catch (e) {}
         }
         Sync.agendar();
@@ -1475,6 +1561,242 @@ const Relogio = (() => {
   return { comecar, aoTerminarPalavra, desenhar, parar };
 })();
 
+// ================== Modos por pontos (Sobrevivência e Embaralhada) ==================
+const EMB_MIN = 3;
+const Pts = {
+  ler: m => Object.assign({ recorde: 0, jogos: 0 }, guardar.ler("pts:" + m, null)),
+  // guarda recorde, moedas, conquistas e ranking, e abre a janela do resultado
+  terminar(m, pontos, palavras, o) {
+    const st = Pts.ler(m), rec = st.recorde, novo = pontos > rec;
+    guardar.salvar("pts:" + m, { recorde: Math.max(rec, pontos), jogos: st.jogos + 1 });
+    if (o.moedas) Moedas.somarDia(m + "|" + hojeStr(), o.moedas, MODOS[m].nome);
+    if (novo) Moedas.ganhar(`rec|${m}|${pontos}`, 20, "Novo recorde", true);
+    if (pontos) Ranking.enviar(m, { pontos });
+    Contador.jogo(); Sync.agendar();
+    if (novo) { Som.tocar("campeao"); confete(220); } else Som.tocar("derrota");
+    const lista = palavras.map(x => quadroPalavra(x.p, x.ok ? "ok" : "no")).join(""), total = o.moedas + (novo ? 20 : 0);
+    setTimeout(() => {
+      if (!G || G.tipo !== m) return;
+      abrirDlg(`<h2 id="dlgT">${novo ? "Novo recorde! 🏆" : o.titulo}</h2>
+      <p class="cd grande">${o.frase}</p>
+      ${lista ? `<div class="palavras pq">${lista}</div>` : ""}
+      <p class="cd">Recorde: <b>${Math.max(rec, pontos)}</b> · partidas jogadas: ${st.jogos + 1}</p>
+      ${total ? `<p class="moedasFim">🪙 +${total} moeda${total === 1 ? "" : "s"} · saldo ${Moedas.saldo()}</p>` : ""}
+      <h3>Ranking de hoje</h3><div id="rankFim"></div>
+      <div class="col"><button class="bt" id="bDeNovo">Jogar de novo ⏎</button><button class="bt s" id="bComp">Copiar resultado</button><button class="bt s" id="bMenu2">Voltar ao menu</button></div>`);
+      Ranking.painel($("rankFim"), m, true);
+      $("bDeNovo").addEventListener("click", () => { fecharDlg(); jogar(m); });
+      $("bMenu2").addEventListener("click", () => { fecharDlg(); voltarMenu(); });
+      $("bComp").addEventListener("click", async () => { try { await navigator.clipboard.writeText(o.copiar); aviso("Resultado copiado!"); } catch (e) { aviso(o.copiar, 4000); } });
+    }, 500);
+  }
+};
+
+// ================== Sobrevivência: 3 vidas, e as tentativas vão diminuindo ==================
+const Sobrev = (() => {
+  let E = null; // { vidas, pontos, palavras, alvo, chutes }
+  const linhas = p => p < 5 ? 6 : p < 10 ? 5 : 4;
+  const salvar = () => { if (E && G && G.tipo === "sobrev") { E.chutes = G.chutes; guardar.salvar("sobrev:atual", E); } };
+  function abrir(chutes) { novoJogo("sobrev", "sobrev", [E.alvo], chutes ? { chutes } : null, { linhas: E.linhas, sub: "Sobrevivência" }); }
+  function comecar() {
+    const s = guardar.ler("sobrev:atual", null); // saiu no meio: continua de onde parou
+    if (s && s.vidas > 0 && s.alvo && VALIDA.has(s.alvo) && (s.chutes || []).length < s.linhas && !(s.chutes || []).includes(s.alvo)) {
+      E = s; abrir(s.chutes || []); if (s.pontos || (s.chutes || []).length || s.vidas < 3) aviso("Continuando de onde você parou", 1800); return;
+    }
+    E = { vidas: 3, pontos: 0, palavras: [], alvo: sortearNovas("sobrev")[0], linhas: 6, chutes: [] };
+    abrir(); salvar();
+  }
+  function desenhar() {
+    if (!E || !G || G.tipo !== "sobrev") return;
+    const falta = E.linhas === 4 ? "" : ` · com ${E.linhas === 6 ? 5 : 10} acertos, cai para ${E.linhas - 1}`;
+    $("placar").innerHTML = `<div class="pl vidas" aria-label="${E.vidas} vidas">${[1, 2, 3].map(i => `<span class="${i <= E.vidas ? "" : "foi"}">❤️</span>`).join("")}</div><div class="pl"><span class="n">Acertos</span><span class="p">${E.pontos}</span></div><div class="pl"><span class="n">Recorde</span><span class="p rec">${Pts.ler("sobrev").recorde}</span></div><span class="nota plN">${E.linhas} tentativas${falta}</span>`;
+  }
+  function aoTerminarPalavra(ganhou) {
+    if (!E || !G) return;
+    const alvo = comAcento(G.alvos[0]);
+    E.palavras.push({ p: alvo, ok: ganhou });
+    if (ganhou) { E.pontos++; Som.tocar("vitoria"); aviso("+1 · " + alvo, 1100); }
+    else { E.vidas--; Som.tocar("derrota"); aviso(`💔 Era ${alvo}`, 1700); }
+    if (E.pontos >= 10) desbloquear("sobrev10");
+    if (E.pontos >= 25) desbloquear("sobrev25");
+    if (E.vidas > 0) {
+      const antes = E.linhas; E.linhas = linhas(E.pontos); E.alvo = sortearNovas("sobrev")[0]; E.chutes = [];
+      guardar.salvar("sobrev:atual", E); desenhar();
+      if (E.linhas < antes) setTimeout(() => aviso(`Ficou mais difícil: agora são ${E.linhas} tentativas`, 2400), 900);
+      setTimeout(() => { if (G && G.tipo === "sobrev") abrir(); }, ganhou ? 800 : 1500);
+      return;
+    }
+    desenhar(); guardar.salvar("sobrev:atual", null);
+    const n = E.pontos, ps = E.palavras;
+    Pts.terminar("sobrev", n, ps.slice(-40), { moedas: n, titulo: "Acabaram as vidas!", frase: `Você acertou <b>${n}</b> palavra${n === 1 ? "" : "s"}.`, copiar: `Palavra Certa · Sobrevivência ❤️\nAcertei ${n} palavra${n === 1 ? "" : "s"} com 3 vidas!\npalavra-certa.app.br` });
+  }
+  return { comecar, desenhar, salvar, aoTerminarPalavra };
+})();
+
+// ================== Embaralhada: monte a palavra com as letras misturadas ==================
+const Emb = (() => {
+  let fimEm = 0, pontos = 0, palavras = [], timer = null, ativo = false, letras = [], travado = false;
+  const restante = () => Math.max(0, fimEm - Date.now());
+  function misturar(w) { let l; do { l = [...w].map(x => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]); } while (VALIDA.has(l.join(""))); return l; }
+  function proxima() {
+    let w; do { w = sortearNovas("emb")[0]; } while (new Set(w).size < 4); // muita letra repetida fica sem graça
+    letras = misturar(w); travado = false;
+    novoJogo("emb", "emb", [w], null, { sub: "Embaralhada" });
+  }
+  function comecar() { pontos = 0; palavras = []; ativo = true; fimEm = Date.now() + EMB_MIN * 60e3; proxima(); clearInterval(timer); timer = setInterval(tick, 250); }
+  function desenhar() {
+    if (!G || G.tipo !== "emb") return;
+    const s = Math.ceil(restante() / 1000);
+    $("placar").innerHTML = `<div class="pl relo ${s <= 10 && ativo ? "urg" : ""}"><span class="n">Tempo</span><span class="p">${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}</span></div><div class="pl"><span class="n">Acertos</span><span class="p">${pontos}</span></div><div class="pl"><span class="n">Recorde</span><span class="p rec">${Pts.ler("emb").recorde}</span></div>`;
+  }
+  function tick() { if (!ativo) return; desenhar(); if (restante() <= 0) acabar(); }
+  // quais letras ainda não foram usadas (a do quadrado atual vai ser trocada, então volta a valer)
+  function pode(k) { const usadas = G.atual.filter((x, i) => x === k && i !== G.cur).length; return usadas < letras.filter(x => x === k).length; }
+  function marcar() {
+    const resto = G.atual.filter(Boolean);
+    document.querySelectorAll("#teclado .embL").forEach((b, i) => { const j = resto.indexOf(letras[i]); b.classList.toggle("usada", j >= 0); b.disabled = j >= 0; if (j >= 0) resto.splice(j, 1); });
+  }
+  function montarLetras(kb) {
+    kb.innerHTML = `<p class="nota embN">Monte a palavra com estas letras</p><div class="embLs">${letras.map(l => `<button class="embL" data-l="${l}">${l}</button>`).join("")}</div>
+      <div class="embBts"><button class="bt s" id="embMix">🔀 Misturar</button><button class="bt s" id="embDel" aria-label="Apagar">⌫</button><button class="bt s" id="embPula">Pular · −5 s</button></div>`;
+    kb.querySelectorAll(".embL").forEach(b => b.addEventListener("click", () => { b.blur(); tecla(b.dataset.l); }));
+    $("embMix").addEventListener("click", e => { e.currentTarget.blur(); if (!ativo) return; letras = misturar(letras.join("")); montarLetras(kb); marcar(); });
+    $("embDel").addEventListener("click", e => { e.currentTarget.blur(); tecla("⌫"); });
+    $("embPula").addEventListener("click", e => { e.currentTarget.blur(); if (!ativo || travado) return; travado = true; fimEm -= 5e3; const p = comAcento(G.alvos[0]); palavras.push({ p, ok: false }); aviso("Era " + p, 1100); setTimeout(() => { if (ativo && G && G.tipo === "emb") proxima(); }, 700); });
+  }
+  function conferir() {
+    if (!ativo || travado || !G) return;
+    const w = G.atual.join(""); // vale qualquer palavra que existe com essas letras
+    if (!VALIDA.has(w)) { tremer(); G.atual = Array(G.L).fill(""); G.cur = 0; travado = true; setTimeout(() => { travado = false; if (ativo && G && G.tipo === "emb") desenharAtual(); }, 380); return; }
+    travado = true; pontos++; palavras.push({ p: comAcento(w), ok: true });
+    for (let c = 0; c < G.L; c++) {
+      const q = $(`t0-0-${c}`); q.textContent = comAcento(w)[c]; q.className = "tl c";
+      if (animOn() && q.animate) q.animate([{ transform: "translateY(0)" }, { transform: "translateY(-25%)", offset: .4 }, { transform: "translateY(0)" }], { duration: 380, delay: c * 45 });
+    }
+    Som.tocar("vitoria"); desenhar(); if (pontos >= 10) desbloquear("emb10");
+    setTimeout(() => { if (ativo && restante() > 0 && G && G.tipo === "emb") proxima(); }, 750);
+  }
+  function acabar() {
+    ativo = false; clearInterval(timer);
+    if (!G || G.tipo !== "emb") return;
+    G.fim = true; desenhar();
+    const n = pontos;
+    Pts.terminar("emb", n, palavras, { moedas: Math.floor(n / 2), titulo: "Tempo esgotado!", frase: `Você montou <b>${n}</b> palavra${n === 1 ? "" : "s"} em ${EMB_MIN} minutos.`, copiar: `Palavra Certa · Embaralhada 🔀\nMontei ${n} palavra${n === 1 ? "" : "s"} em ${EMB_MIN} minutos!\npalavra-certa.app.br` });
+  }
+  function parar() { ativo = false; clearInterval(timer); }
+  return { comecar, desenhar, pode, preso: () => travado || !ativo, marcar, montarLetras, conferir, parar };
+})();
+
+// ================== Temas ==================
+const Temas = (() => {
+  let escolha = null, atual = null; // escolha: id do tema ou "surpresa"
+  const achadas = id => (guardar.ler("temas", {})[id] || []).filter(w => TEMAS[id].palavras.includes(w));
+  const doDia = () => { const ids = Object.keys(TEMAS); return TEMAS[ids[numeroDoDia() % ids.length]]; };
+  function jogar(id) {
+    const ids = Object.keys(TEMAS);
+    escolha = id || escolha || "surpresa";
+    atual = TEMAS[escolha] ? escolha : ids.filter(x => x !== atual)[Math.floor(Math.random() * (ids.length - (ids.includes(atual) ? 1 : 0)))];
+    let vistas = guardar.ler("vistas:tema:" + atual, []);
+    let livres = TEMAS[atual].palavras.filter(w => !vistas.includes(w));
+    if (!livres.length) { guardar.salvar("vistas:tema:" + atual, []); livres = TEMAS[atual].palavras; }
+    novoJogo("tema", "tema", [livres[Math.floor(Math.random() * livres.length)]], null, { sub: "Temas" });
+    G.tema = atual; desenhar();
+  }
+  function desenhar() {
+    if (!G || G.modo !== "tema") return;
+    const x = G.tipo === "dia" ? doDia() : TEMAS[G.tema || atual];
+    $("placar").innerHTML = `<div class="pl temaP"><span aria-hidden="true">${x.e}</span> ${esc(x.nome)}</div><span class="nota plN">${G.L} letras</span>`;
+  }
+  function registrar() {
+    const w = G.alvos[0], id = G.tema;
+    const v = guardar.ler("vistas:tema:" + id, []); guardar.salvar("vistas:tema:" + id, v.concat(w));
+    if (G.venceu) {
+      const t = guardar.ler("temas", {}), antes = achadas(id).length;
+      t[id] = [...new Set((t[id] || []).concat(w))].sort(); guardar.salvar("temas", t);
+      Moedas.somarDia("tema|" + hojeStr(), 1, "Acertou nos Temas");
+      if (antes < TEMAS[id].palavras.length && achadas(id).length === TEMAS[id].palavras.length) { desbloquear("tema1"); Moedas.ganhar("temaTudo|" + id, 100, `Completou ${TEMAS[id].nome}`, true); }
+    }
+    Contador.jogo(); Sync.agendar();
+  }
+  function fim() {
+    const id = G.tema, x = TEMAS[id], n = achadas(id).length, tot = x.palavras.length;
+    abrirDlg(`<h2 id="dlgT">${G.venceu ? "Você acertou!" : "Não foi dessa vez"}</h2><p class="cd">A palavra era</p><div class="palavras">${quadroPalavra(comAcento(G.alvos[0]), G.venceu ? "ok" : "no")}</div>${dicaSignificado()}
+      ${G.venceu ? `<p class="moedasFim">🪙 +1 moeda · saldo ${Moedas.saldo()}</p>` : ""}
+      <p class="cd">${x.e} ${esc(x.nome)}: você já descobriu <b>${n} de ${tot}</b></p><div class="barra"><i style="width:${100 * n / tot}%"></i></div>${n < tot ? `<p class="cd"><small>Quem descobre todas ganha 🪙 100.</small></p>` : ""}
+      <div class="col"><button class="bt" id="bDeNovo">Próxima palavra ⏎</button><button class="bt s" id="bMenu2">Voltar ao menu</button></div>`);
+    $("bDeNovo").addEventListener("click", () => { fecharDlg(); jogar(); });
+    $("bMenu2").addEventListener("click", () => { fecharDlg(); voltarMenu(); });
+  }
+  function desenharMenu() {
+    const el = $("temasLista"); if (!el) return;
+    el.innerHTML = Object.keys(TEMAS).map(id => { const x = TEMAS[id], n = achadas(id).length, tot = x.palavras.length; return `<button class="modo temaB" data-tema="${id}"><span class="tmE" aria-hidden="true">${x.e}</span><b>${esc(x.nome)}</b><span class="barra"><i style="width:${100 * n / tot}%"></i></span><small>${n} de ${tot} descobertas</small></button>`; }).join("")
+      + `<button class="modo temaB largo" data-tema="surpresa"><span class="tmE" aria-hidden="true">🎲</span><span><b>Surpresa</b><small>O tema muda a cada palavra</small></span></button>`;
+    el.querySelectorAll("[data-tema]").forEach(b => b.addEventListener("click", e => entrarModo("tema", b.dataset.tema, e)));
+  }
+  return { jogar, desenhar, desenharMenu, registrar, fim, doDia, achadas };
+})();
+
+// ================== Desafie um amigo: a palavra vai escondida no link ==================
+const Desafio = (() => {
+  let quem = "";
+  const XOR = b => b.map((x, i) => x ^ (90 + i % 7));
+  const cod = (w, nome) => btoa(String.fromCharCode(...XOR([...new TextEncoder().encode(w + "|" + nome)]))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  function ler(c) {
+    try {
+      const [w, nome] = new TextDecoder().decode(new Uint8Array(XOR([...atob(c.replace(/-/g, "+").replace(/_/g, "/"))].map(x => x.charCodeAt(0))))).split("|");
+      return /^[A-Z]{5,6}$/.test(w) && VALIDA.has(w) ? { w, nome: String(nome || "").slice(0, 14) } : null;
+    } catch (e) { return null; }
+  }
+  const zap = txt => "https://wa.me/?text=" + encodeURIComponent(txt);
+  function criar() {
+    abrirDlg(`<h2 id="dlgT">Desafie um amigo</h2><p class="cd">Escolha uma palavra de 5 ou 6 letras. Seu amigo recebe um link e tenta descobrir.</p>
+      <div class="desf"><label for="dfP">Palavra secreta</label><input id="dfP" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="EX.: PRAIA"><label for="dfN">Seu nome</label><input id="dfN" maxlength="14" autocomplete="off" value="${esc(nomeJogador())}" placeholder="Jogador"></div>
+      <p class="cd" id="dfNota" aria-live="polite"></p><div class="col" id="dfBts"><button class="bt" id="dfOk">Criar o link</button><button class="bt s" id="dfSort">🎲 Sortear uma palavra</button></div>`);
+    $("dfSort").addEventListener("click", () => { $("dfP").value = comAcento(BOAS[Math.floor(Math.random() * BOAS.length)]); $("dfNota").textContent = ""; });
+    const ok = () => {
+      const w = tirarAcento($("dfP").value.trim()), nome = $("dfN").value.trim().replace(/\|/g, "").slice(0, 14);
+      if (!/^[A-Z]{5,6}$/.test(w)) { $("dfNota").textContent = "A palavra precisa ter 5 ou 6 letras."; return; }
+      if (!VALIDA.has(w)) { $("dfNota").textContent = "Essa palavra não está na lista do jogo. Tente outra."; return; }
+      if (nome && !nomeJogador()) guardar.salvar("nome", nome);
+      const url = "https://palavra-certa.app.br/#desafio=" + cod(w, nome), txt = `${nome ? nome + " te desafiou" : "Você foi desafiado"} no Palavra Certa! 🟩🟨 Será que você descobre a palavra? ${url}`;
+      $("dfBts").innerHTML = `<p class="cd">Link pronto! A palavra é <b>${esc(comAcento(w))}</b>Não conte para ninguém 🤫</p><a class="bt zap" id="dfZap" href="${esc(zap(txt))}" target="_blank" rel="noopener">Mandar no WhatsApp</a>${navigator.share ? `<button class="bt s" id="dfShare">Mandar por outro app</button>` : ""}<button class="bt s" id="dfCopia">Copiar o link</button><button class="bt s" id="dfOutra">Fazer outro desafio</button>`;
+      $("dfNota").textContent = ""; $("dlgC").querySelector(".desf").hidden = true;
+      if ($("dfShare")) $("dfShare").addEventListener("click", () => navigator.share({ text: txt }).catch(() => {}));
+      $("dfCopia").addEventListener("click", async () => { try { await navigator.clipboard.writeText(url); aviso("Link copiado"); } catch (e) { $("dfNota").textContent = url; } });
+      $("dfOutra").addEventListener("click", criar);
+    };
+    $("dfOk").addEventListener("click", ok);
+    for (const id of ["dfP", "dfN"]) $(id).addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); ok(); } });
+  }
+  // abriu um link de desafio
+  function receber() {
+    const m = /#desafio=([\w-]+)/.exec(location.hash); if (!m) return false;
+    try { history.replaceState(history.state, "", location.pathname + location.search); } catch (e) {}
+    const d = ler(m[1]); if (!d) { aviso("Esse link de desafio não funciona", 2600); return false; }
+    if (G && G.tipo === "online") { aviso("Saia da sala para abrir o desafio", 2600); return false; }
+    if (G) voltarMenu();
+    const novato = !guardar.ler("visita", 0) && !guardar.ler("conta:convite", 0);
+    guardar.salvar("visita", guardar.ler("visita", 0) || Date.now());
+    quem = d.nome;
+    novoJogo("desafio", "desafio", [d.w], null, { sub: quem ? "Desafio de " + quem : "Desafio" });
+    abrirDlg(`<h2 id="dlgT">${quem ? esc(quem) + " te desafiou!" : "Você foi desafiado!"}</h2><p class="cd">Descubra a palavra de ${d.w.length} letras em 6 tentativas.</p>
+      ${novato ? `<p class="cd legenda"><span class="tl c">A</span> letra certa no lugar certo</p><p class="cd legenda"><span class="tl p">B</span> tem na palavra, em outro lugar</p><p class="cd legenda"><span class="tl a">C</span> não tem na palavra</p>` : ""}
+      <div class="col"><button class="bt" id="dfVai">Aceitar o desafio</button></div>`);
+    $("dfVai").addEventListener("click", fecharDlg);
+    return true;
+  }
+  function fim() {
+    const g = textoCompartilhar().split("\n\n").slice(1).join("\n"), n = G.chutes.length;
+    const txt = (G.venceu ? `Descobri a palavra${quem ? " de " + quem : ""} em ${n}/6! 😎` : `A palavra${quem ? " de " + quem : ""} me venceu 😅`) + `\n${g}\nhttps://palavra-certa.app.br`;
+    abrirDlg(`<h2 id="dlgT">${G.venceu ? "Desafio vencido! 🏆" : "Não foi dessa vez"}</h2><p class="cd">A palavra${quem ? " de " + esc(quem) : ""} era</p><div class="palavras">${quadroPalavra(comAcento(G.alvos[0]), G.venceu ? "ok" : "no")}</div>${dicaSignificado()}
+      <div class="col"><button class="bt" id="dfVolta">Desafiar de volta</button><a class="bt s" href="${esc(zap(txt))}" target="_blank" rel="noopener">Mandar o resultado no WhatsApp</a><button class="bt s" id="bMenu2">Ver os outros modos</button></div>`);
+    $("dfVolta").addEventListener("click", criar);
+    $("bMenu2").addEventListener("click", () => { fecharDlg(); voltarMenu(); });
+  }
+  addEventListener("hashchange", receber);
+  return { criar, receber, fim };
+})();
+
 // ================== Sincronizar aparelhos ==================
 // Um código de 12 letras guarda estatísticas, conquistas e histórico no Firebase (sync/<código>).
 // Quem tem o código vê e muda esses dados, então ele funciona como uma senha.
@@ -1515,6 +1837,7 @@ const Sync = (() => {
       v: 1, t: Date.now(), stats,
       relogio: { recorde: guardar.ler("recorde:relogio", 0), stats: guardar.ler("stats:relogio", { jogos: 0, total: 0 }) },
       rel10s: { recorde: guardar.ler("recorde:rel10s", 0), stats: guardar.ler("stats:rel10s", { jogos: 0, total: 0 }) },
+      extras: { seis: statsDe("seis"), tema: statsDe("tema"), dtema: guardar.ler("dia:tema", null), temas: guardar.ler("temas", {}), sobrev: Pts.ler("sobrev"), emb: Pts.ler("emb") },
       conquistas: guardar.ler("conquistas", {}),
       historico: guardar.ler("historico", []).slice(0, 150),
       diaSeq: guardar.ler("diaSeq", null),
@@ -1534,6 +1857,11 @@ const Sync = (() => {
       const x = a[k] || {}, y = b[k] || {}, zero = { jogos: 0, total: 0 };
       r[k] = { recorde: Math.max(x.recorde || 0, y.recorde || 0), stats: maior(x.stats || zero, y.stats || zero, jogos) };
     }
+    const xa = a.extras || {}, xb = b.extras || {}, x = r.extras = {};
+    for (const k of ["seis", "tema"]) x[k] = maior(xa[k], xb[k], jogos) || { jogos: 0 };
+    for (const k of ["sobrev", "emb"]) { const p = xa[k] || {}, q = xb[k] || {}; x[k] = { recorde: Math.max(p.recorde || 0, q.recorde || 0), jogos: Math.max(p.jogos || 0, q.jogos || 0) }; }
+    x.dtema = maior(xa.dtema, xb.dtema, notaDia) || null;
+    x.temas = {}; for (const id of new Set([...Object.keys(xa.temas || {}), ...Object.keys(xb.temas || {})])) x.temas[id] = [...new Set([...lista((xa.temas || {})[id]), ...lista((xb.temas || {})[id])])].sort();
     for (const src of [b.conquistas || {}, a.conquistas || {}]) for (const k in src) r.conquistas[k] = r.conquistas[k] ? Math.min(r.conquistas[k], src[k]) : src[k];
     r.historico = semDup([...lista(a.historico), ...lista(b.historico)]).slice(0, 150);
     // sequência do dia: vale a mais recente (e a maior, se for do mesmo dia); recorde é o maior dos dois
@@ -1554,6 +1882,11 @@ const Sync = (() => {
   function aplicar(p) {
     for (const m of MODOS_ST) if (p.stats && p.stats[m]) guardar.salvar("stats:" + m, Object.assign({ dist: [] }, p.stats[m], { dist: lista(p.stats[m].dist) }));
     for (const k of ["relogio", "rel10s"]) if (p[k]) { guardar.salvar("recorde:" + k, p[k].recorde || 0); if (p[k].stats) guardar.salvar("stats:" + k, p[k].stats); }
+    if (p.extras) {
+      for (const k of ["seis", "tema"]) if (p.extras[k]) guardar.salvar("stats:" + k, Object.assign({ vitorias: 0, seq: 0, melhor: 0, dist: [] }, p.extras[k], { dist: lista(p.extras[k].dist) }));
+      for (const k of ["sobrev", "emb"]) if (p.extras[k]) guardar.salvar("pts:" + k, p.extras[k]);
+      guardar.salvar("temas", p.extras.temas || {});
+    }
     guardar.salvar("conquistas", p.conquistas || {});
     guardar.salvar("historico", semDup([...guardar.ler("historico", []), ...(p.historico || [])]).slice(0, 300));
     if (p.diaSeq) guardar.salvar("diaSeq", p.diaSeq);
@@ -1568,8 +1901,8 @@ const Sync = (() => {
     guardar.salvar("prefs", reg);
     if (mudou.includes("tema")) aplicarTema();
     if (mudou.includes("visual")) Visual.aplicar();
-    for (const m of MODOS_ST) {
-      const d = (p.dias || {})[m]; if (!d || d.dia !== hojeStr()) continue;
+    for (const m of MODOS_DIA) {
+      const d = m === "tema" ? (p.extras || {}).dtema : (p.dias || {})[m]; if (!d || d.dia !== hojeStr()) continue;
       const novo = { dia: d.dia, chutes: lista(d.chutes), fim: !!d.fim, venceu: !!d.venceu, inicio: d.inicio || null };
       if (txt(novo) !== txt(guardar.ler("dia:" + m, null))) guardar.salvar("dia:" + m, novo);
       // a mesma palavra do dia está aberta aqui e andou no outro aparelho: continua de lá
@@ -1876,7 +2209,7 @@ const Conta = (() => {
         nota("Excluindo…"); vivo.desligar();
         const uid = usuario.uid;
         try {
-          for (const m of ["solo", "dueto", "quarteto", "relogio", "rel10s"]) { try { await Nuvem.apagar(`ranking/${hojeStr()}/${m}/u_${uid}`); } catch (e2) {} }
+          for (const m of MODOS_RANK) { try { await Nuvem.apagar(`ranking/${hojeStr()}/${m}/u_${uid}`); } catch (e2) {} }
           await Nuvem.apagar("usuarios/" + uid);
           await usuario.delete();
           aviso("Conta excluída. O progresso continua só neste aparelho.", 3000);
@@ -1916,7 +2249,7 @@ const Conta = (() => {
 const Mural = {
   valores() {
     return { solo: statsDe("solo").melhor || 0, dueto: statsDe("dueto").melhor || 0, quarteto: statsDe("quarteto").melhor || 0,
-      relogio: guardar.ler("recorde:relogio", 0), rel10s: guardar.ler("recorde:rel10s", 0), dia: seqDia().melhor || 0 };
+      relogio: guardar.ler("recorde:relogio", 0), rel10s: guardar.ler("recorde:rel10s", 0), seis: statsDe("seis").melhor || 0, sobrev: Pts.ler("sobrev").recorde, emb: Pts.ler("emb").recorde, dia: seqDia().melhor || 0 };
   },
   // grava os recordes de quem tem conta, só quando mudam
   async publicar() {
@@ -1950,7 +2283,7 @@ const Medalhas = (() => {
     const chave = hojeStr(passada);
     if (guardar.ler("semanaAte", null) === chave) return;
     let total = 0, melhor = null;
-    for (const m of ["solo", "dueto", "quarteto", "relogio", "rel10s"]) {
+    for (const m of MODOS_RANK) {
       const lista = (await Ranking.somaSemana(m, passada)).filter(x => x.pontos > 0);
       const pos = lista.findIndex(x => ids.has(x.id));
       if (pos >= 0 && pos < 3) {
@@ -1972,12 +2305,12 @@ const Medalhas = (() => {
       if (!dias.length) return;
       const med = guardar.ler("medalhas", {}), novas = [];
       const pedidos = [];
-      for (const d of dias) for (const m of ["solo", "dueto", "quarteto", "relogio", "rel10s"]) pedidos.push([d, m]);
+      for (const d of dias) for (const m of MODOS_RANK) pedidos.push([d, m]);
       const vs = await Promise.all(pedidos.map(([d, m]) => Nuvem.ler(`ranking/${d}/${m}`).catch(() => null)));
       vs.forEach((v, i) => {
         if (!v) return;
         const [d, m] = pedidos[i];
-        const lista = Ranking.ordenar(m, Object.keys(v).map(id => Object.assign({ id }, v[id]))).filter(x => ehRel(m) ? (x.pontos || 0) > 0 : x.venceu);
+        const lista = Ranking.ordenar(m, Object.keys(v).map(id => Object.assign({ id }, v[id]))).filter(x => ehPts(m) ? (x.pontos || 0) > 0 : x.venceu);
         const pos = lista.findIndex(x => ids.has(x.id));
         if (pos >= 0 && pos < 3 && !med[d + "|" + m]) { med[d + "|" + m] = pos + 1; novas.push([d, m, pos + 1]); }
       });
@@ -2256,7 +2589,7 @@ const Loja = (() => {
     return `<div class="${cls} ${it.id === "app:meu" ? "largo" : ""}">${novo}${previa(it)}<div class="pe">${nome}${cor}${botao(it)}</div></div>`;
   }
   function htmlGanhar() {
-    const linhas = [["Acertar uma palavra no Jogar", "1"], ["Cada palavra no Contra o relógio", "1"], ["Terminar uma palavra do dia (acertando)", "5 (10)"],
+    const linhas = [["Acertar uma palavra no Jogar", "1"], ["Cada palavra no Contra o relógio, na Sobrevivência e nos Temas", "1"], ["A cada 2 palavras na Embaralhada", "1"], ["Descobrir todas as palavras de um tema", "100"], ["Terminar uma palavra do dia (acertando)", "5 (10)"],
       ["Medalha do ranking do dia 🥇🥈🥉", "50 · 30 · 20"], ["Top 3 da semana", "200 · 120 · 80"], ["7 dias seguidos na palavra do dia 🔥", "50"],
       ["Cada 30 dias seguidos 🔥", "300"], ["Bater um recorde", "20"], ["Vencer uma partida online", "15"], ["Cada conquista nova", "25"]];
     const log = (Moedas.ler().log || []).slice(0, 10);
@@ -2434,13 +2767,13 @@ const Duelo = (() => {
     if (!await pegarServidor()) return;
     guardar.salvar("nome", meuNome());
     const c = codigoNovo();
-    try { await srv.criar(c, { seed: sementeBoa(Math.floor(Math.random() * 1e9)), rodada: 1, inicio: 1, meta: 3, criado: Date.now(), dono: meuId }); }
+    try { await srv.criar(c, { seed: sementeBoa(Math.floor(Math.random() * 1e9)), rodada: 1, inicio: 1, meta: 3, criado: Date.now(), dono: meuId, aberta: $("salaAberta").checked || null }); }
     catch (e) { return nota(srv.nome === "claude" ? "Sem permissão para criar sala. Peça ao dono da página acesso para interagir." : "Não foi possível criar a sala."); }
     entrarNa(c);
   }
 
-  async function entrar() {
-    const c = $("codigo").value.trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+  async function entrar(qual) {
+    const c = (typeof qual === "string" ? qual : $("codigo").value).trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
     if (c.length < 4) return nota("Digite o código da sala.");
     if (!await pegarServidor()) return;
     guardar.salvar("nome", meuNome());
@@ -2454,14 +2787,41 @@ const Duelo = (() => {
     entrarNa(c);
   }
 
-  async function entrarNa(c) {
+  // salas abertas: quem está na sala renova o aviso a cada minuto; some da lista quando enche ou esvazia
+  function anunciar() {
+    if (!con || !sala || !sala.aberta || donoAtual() !== meuId || typeof Fila === "undefined") return;
+    Fila.anunciar(cod, { dono: meuId, nome: meuNomeSalvo(), av: Visual.avatar() || null, n: Math.max(1, jogadores.length) }).catch(() => {});
+  }
+  const meuNomeSalvo = () => (guardar.ler("nome", "") || "Jogador").slice(0, 14);
+  let pararLista = null;
+  async function verAbertas(ligar = true) {
+    if (pararLista) { pararLista(); pararLista = null; }
+    const el = $("abertas"); if (!ligar || !el) return;
+    el.innerHTML = `<p class="nota">Procurando salas…</p>`;
+    try {
+      if (!await Nuvem.pronto()) { el.innerHTML = `<p class="nota">As salas abertas funcionam no site e no app.</p>`; return; }
+      const p = await Fila.ouvirAbertas(lista => {
+        if ($("lobby").hidden) return;
+        const ver = lista.filter(x => x.n < 4 && !Rapida.bloqueado(x.dono));
+        el.innerHTML = ver.length ? ver.slice(0, 12).map(x => `<button class="salaAb" data-c="${esc(x.cod)}"><span>${x.av ? esc(String(x.av).slice(0, 4)) + " " : ""}<b>${esc(String(x.nome || "Jogador").slice(0, 14))}</b></span><span>${x.n}/4 · Entrar ▶</span></button>`).join("") : `<p class="nota">Nenhuma sala aberta agora. Crie a sua!</p>`;
+        el.querySelectorAll("[data-c]").forEach(b => b.addEventListener("click", () => entrar(b.dataset.c)));
+      });
+      if ($("lobby").hidden) p(); else pararLista = p;
+    } catch (e) { el.innerHTML = `<p class="nota">Não deu para ver as salas agora.</p>`; }
+  }
+
+  let anunciada = "";
+  const comGente = () => sala && (sala.rapida || sala.robo || sala.aberta); // pode ter desconhecido (ou robô): sem voz
+  async function entrarNa(c, servidor) {
+    verAbertas(false); saiuOutro = false; tinhaOutro = false; anunciada = "";
     cod = c; sala = null; jogadores = []; todos = []; rodadaVista = 0; fimMostrado = 0; meusRes = {}; minhaEntrada = Date.now();
-    try { con = await srv.conectar(cod, meuId, s => { sala = s; aoMudar(); }, j => { todos = j; filtrarVivos(); aoMudar(); }); }
-    catch (e) { return nota("Não foi possível entrar na sala."); }
+    try { srv = srv || await Online.servidor(); if (cod !== c) return; con = await (servidor || srv).conectar(cod, meuId, s => { sala = s; aoMudar(); }, j => { todos = j; filtrarVivos(); aoMudar(); }); }
+    catch (e) { nota("Não foi possível entrar na sala."); aviso("Não deu para entrar na sala"); return false; }
     nota("");
     publicar(); // a primeira atualização pode chegar antes da conexão terminar
-    clearInterval(batida); batida = setInterval(() => { publicar(); filtrarVivos(); aoMudar(); }, 60e3); // avisa que continua na sala e tira quem sumiu
+    clearInterval(batida); batida = setInterval(() => { publicar(); filtrarVivos(); aoMudar(); anunciar(); }, 60e3); // avisa que continua na sala e tira quem sumiu
   }
+  let tinhaOutro = false, saiuOutro = false;
   let batida = null, minhaReacao = null, ultimaReacao = 0;
   const reacoesVistas = {};
 
@@ -2487,9 +2847,11 @@ const Duelo = (() => {
       fecharDlg();
       novoJogo("online", "online", [palavraDa(sala.seed)]);
       G.rodada = sala.rodada; G.dica = null; G.cores = [];
-      $("sub").textContent = "Online · sala " + codTela() + " · rodada " + sala.rodada;
+      $("sub").textContent = nomeSala() + " · rodada " + sala.rodada;
       publicar();
     }
+    if (jogadores.length > 1) { tinhaOutro = true; saiuOutro = false; } else if (tinhaOutro) saiuOutro = true;
+    const an = sala.aberta ? donoAtual() + "|" + jogadores.length : ""; if (an && an !== anunciada) { anunciada = an; anunciar(); }
     desenharPlacar();
     const d = decidir(sala.rodada);
     if (d && fimMostrado !== sala.rodada) { fimMostrado = sala.rodada; mostrarFimRodada(d); }
@@ -2570,6 +2932,7 @@ const Duelo = (() => {
   }
 
   // modo live: o código aparece como •••• (o botão de copiar continua copiando o código de verdade)
+  const nomeSala = () => sala.robo ? "Contra o robô" : sala.rapida ? "Partida rápida" : "Online · sala " + codTela();
   const codEscondido = () => guardar.ler("esconderCod", false) === true;
   const codTela = () => codEscondido() ? "••••" : cod;
   let reacAberto = false;
@@ -2585,7 +2948,7 @@ const Duelo = (() => {
     return { ouvir: on, falar: on && Voz.temMic() && !Voz.mudo() };
   }
   function vozBotao() {
-    if (typeof Voz === "undefined" || !Voz.suportado() || !srv || srv.nome !== "firebase") return "";
+    if (typeof Voz === "undefined" || !Voz.suportado() || !srv || srv.nome !== "firebase" || comGente()) return "";
     const e = vozEstado();
     const tF = e.ouvir ? "Fone ligado: você ouve a sala · toque para sair da voz" : "Fone desligado · toque para ouvir a sala";
     const tM = e.falar ? "Microfone ligado · toque para ficar mudo" : "Microfone desligado · toque para falar";
@@ -2617,7 +2980,7 @@ const Duelo = (() => {
   }
 
   function confirmarSaida() {
-    abrirDlg(`<h2 id="dlgT">Sair da sala?</h2><p class="cd">Você sai da sala ${esc(codTela())} e volta para o menu. Dá para entrar de novo com o código.</p>
+    abrirDlg(`<h2 id="dlgT">Sair da sala?</h2><p class="cd">${sala && (sala.rapida || sala.robo) ? "Você sai da partida e volta para o menu." : `Você sai da sala ${esc(codTela())} e volta para o menu. Dá para entrar de novo com o código.`}</p>
       <div class="col"><button class="bt" id="bSimSair">Sair da sala</button><button class="bt s" id="bNaoSair">Continuar jogando</button></div>`);
     $("bSimSair").addEventListener("click", () => { fecharDlg(); voltarMenu(); aviso("Você saiu da sala", 1500); });
     $("bNaoSair").addEventListener("click", fecharDlg);
@@ -2651,13 +3014,13 @@ const Duelo = (() => {
     const dono = donoAtual(), souDono = dono === meuId, vit = vitorias();
     const cards = ord.map(j => {
       const selos = [j.id === dono ? "⭐" : "", j.criador ? "👑" : "", j.med && j.med[0] ? "🥇" + j.med[0] : ""].filter(Boolean).join(" ");
-      return `<div class="pl jg ${j.id === meuId ? "eu" : ""}${typeof Voz !== "undefined" && Voz.naVoz(j.id) ? (Voz.mudoDe(j.id) ? " voz mudo" : " voz") : ""}" data-id="${esc(j.id)}" title="${esc(j.nome || "Jogador")}"><span class="n">${j.av ? esc(String(j.av).slice(0, 4)) + " " : ""}${esc(j.id === meuId ? "Você" : (j.nome || "Jogador"))}</span>${selos ? `<span class="bdg">${selos}</span>` : ""}${vit[j.id] ? `<span class="vit" title="Partidas vencidas nesta sala">🏆${vit[j.id]}</span>` : ""}<span class="p">${pts[j.id] || 0}</span>${mini(j)}${souDono && j.id !== meuId ? `<button class="kick" data-kick="${esc(j.id)}" title="Remover da sala" aria-label="Remover ${esc(j.nome || "Jogador")} da sala">✕</button>` : ""}</div>`;
+      return `<div class="pl jg ${j.id === meuId ? "eu" : ""}${typeof Voz !== "undefined" && Voz.naVoz(j.id) ? (Voz.mudoDe(j.id) ? " voz mudo" : " voz") : ""}" data-id="${esc(j.id)}" title="${esc(j.nome || "Jogador")}"><span class="n">${j.av ? esc(String(j.av).slice(0, 4)) + " " : ""}${esc(j.id === meuId ? "Você" : (j.nome || "Jogador"))}</span>${selos ? `<span class="bdg">${selos}</span>` : ""}${vit[j.id] ? `<span class="vit" title="Partidas vencidas nesta sala">🏆${vit[j.id]}</span>` : ""}<span class="p">${pts[j.id] || 0}</span>${mini(j)}${souDono && j.id !== meuId && !sala.rapida && !sala.robo ? `<button class="kick" data-kick="${esc(j.id)}" title="Remover da sala" aria-label="Remover ${esc(j.nome || "Jogador")} da sala">✕</button>` : ""}</div>`;
     }).join("");
     const usada = !!G.dica;
     // tudo compacto para sobrar altura para o tabuleiro no celular
-    $("placar").innerHTML = `<div class="onl"><div class="onlTopo"><span class="codBox"><button class="sala" id="bCod" title="Copiar código · vence quem fizer 3">⧉ ${esc(codTela())}</button><button class="olho" id="bOlho" title="${codEscondido() ? "Mostrar o código" : "Esconder o código (para live)"}" aria-label="${codEscondido() ? "Mostrar o código" : "Esconder o código"}">${codEscondido() ? "🙈" : "👁️"}</button><button class="olho sairB" id="bSairSala" title="Sair da sala" aria-label="Sair da sala">🚪</button></span><span class="onlDir">${vozBotao()}<span class="reacWrap"><button class="olho reacB ${reacAberto ? "on" : ""}" id="bReac" title="Reações" aria-label="Mandar reação" aria-expanded="${reacAberto}">😀</button><span class="reacoes pop" id="reacPop" ${reacAberto ? "" : "hidden"}>${minhasReacoes().map(e => `<button data-r="${e}" aria-label="Reagir ${e}">${e}</button>`).join("")}</span></span><button id="lupa" ${usada || G.fim ? "disabled" : ""}>🔍 Dica</button></span></div>
+    $("placar").innerHTML = `<div class="onl"><div class="onlTopo"><span class="codBox">${sala.rapida || sala.robo ? `<b class="sala">${sala.robo ? "🤖 Robô" : "⚡ Rápida"}</b>` : `<button class="sala" id="bCod" title="Copiar código · vence quem fizer 3">⧉ ${esc(codTela())}</button><button class="olho" id="bOlho" title="${codEscondido() ? "Mostrar o código" : "Esconder o código (para live)"}" aria-label="${codEscondido() ? "Mostrar o código" : "Esconder o código"}">${codEscondido() ? "🙈" : "👁️"}</button>`}${comGente() && !sala.robo && jogadores.length > 1 ? `<button class="olho" id="bDenun" title="Denunciar um nome" aria-label="Denunciar um nome">🚩</button>` : ""}<button class="olho sairB" id="bSairSala" title="Sair da sala" aria-label="Sair da sala">🚪</button></span><span class="onlDir">${vozBotao()}<span class="reacWrap"><button class="olho reacB ${reacAberto ? "on" : ""}" id="bReac" title="Reações" aria-label="Mandar reação" aria-expanded="${reacAberto}">😀</button><span class="reacoes pop" id="reacPop" ${reacAberto ? "" : "hidden"}>${minhasReacoes().map(e => `<button data-r="${e}" aria-label="Reagir ${e}">${e}</button>`).join("")}</span></span><button id="lupa" ${usada || G.fim ? "disabled" : ""}>🔍 Dica</button></span></div>
       <div class="jogs">${cards || '<div class="pl">Esperando…</div>'}</div>
-      ${jogadores.length < 2 ? '<span class="nota">Mande o código <b>' + esc(codTela()) + '</b> para até 3 amigos' + (codEscondido() ? " (toque em ⧉ para copiar)" : "") + ' · vence quem fizer 3</span>' : ""}</div>`;
+      ${jogadores.length < 2 && sala.rapida ? `<span class="nota">${saiuOutro ? `O adversário saiu. <button class="lk" id="bOutro">Procurar outro</button>` : "Esperando o adversário entrar…"}</span>` : jogadores.length < 2 && !sala.robo ? '<span class="nota">' + (sala.aberta ? "Sala aberta: qualquer um pode entrar. " : "") + 'Mande o código <b>' + esc(codTela()) + '</b> para até 3 amigos' + (codEscondido() ? " (toque em ⧉ para copiar)" : "") + ' · vence quem fizer 3</span>' : ""}</div>`;
     $("placar").querySelectorAll("[data-r]").forEach(b => b.addEventListener("click", () => reagir(b.dataset.r)));
     $("bReac").addEventListener("click", ev => { ev.stopPropagation(); reacAberto = !reacAberto; desenharPlacar(); });
     $("bSairSala").addEventListener("click", confirmarSaida);
@@ -2671,15 +3034,30 @@ const Duelo = (() => {
     }
     if ($("bFone")) $("bFone").addEventListener("click", clicarFone);
     if ($("bMic")) $("bMic").addEventListener("click", clicarMic);
-    $("bCod").addEventListener("click", async () => { try { await navigator.clipboard.writeText(cod); aviso("Código copiado"); } catch (e) { aviso(codEscondido() ? "Não deu para copiar. Toque no 🙈 para ver o código." : "Código: " + cod, 3000); } });
-    $("bOlho").addEventListener("click", () => {
+    if ($("bOutro")) $("bOutro").addEventListener("click", () => { voltarMenu(); Rapida.procurar(); });
+    if ($("bDenun")) $("bDenun").addEventListener("click", denunciar);
+    if ($("bCod")) $("bCod").addEventListener("click", async () => { try { await navigator.clipboard.writeText(cod); aviso("Código copiado"); } catch (e) { aviso(codEscondido() ? "Não deu para copiar. Toque no 🙈 para ver o código." : "Código: " + cod, 3000); } });
+    if ($("bOlho")) $("bOlho").addEventListener("click", () => {
       guardar.salvar("esconderCod", !codEscondido());
       aviso(codEscondido() ? "🙈 Código escondido (bom para live)" : "👁️ Código visível", 1800);
-      if (sala) $("sub").textContent = "Online · sala " + codTela() + " · rodada " + sala.rodada;
+      if (sala) $("sub").textContent = nomeSala() + " · rodada " + sala.rodada;
       desenharPlacar();
     });
     $("lupa").addEventListener("click", usarDica);
     ajustarTamanho();
+  }
+
+  // nome ofensivo: avisa o criador, sai da sala e não junta mais os dois
+  function denunciar() {
+    const outros = jogadores.filter(j => j.id !== meuId); if (!outros.length) return;
+    abrirDlg(`<h2 id="dlgT">Denunciar um nome</h2><p class="cd">O criador do jogo recebe o aviso. Você sai da sala e não cai mais com essa pessoa.</p><div class="col">${outros.map(j => `<button class="bt s" data-den="${esc(j.id)}">🚩 ${esc(j.nome || "Jogador")}</button>`).join("")}<button class="bt" id="bNaoDen">Cancelar</button></div>`);
+    $("bNaoDen").addEventListener("click", fecharDlg);
+    $("dlgC").querySelectorAll("[data-den]").forEach(b => b.addEventListener("click", () => {
+      const j = outros.find(x => x.id === b.dataset.den);
+      Rapida.bloquear(j.id);
+      Nuvem.gravar(`denuncias/${Date.now()}_${meuId}`, { nome: String(j.nome || "").slice(0, 14), id: j.id, t: Date.now() }).catch(() => {});
+      fecharDlg(); voltarMenu(); aviso("Obrigado! Você não vai mais cair com essa pessoa.", 2600);
+    }));
   }
 
   const REACOES = ["😂", "🔥", "😱", "👏", "😭", "🤔"];
@@ -2736,7 +3114,7 @@ const Duelo = (() => {
     const rodada = G.rodada, palavra = comAcento(G.alvos[0]), camp = campeao(), pts = pontos(), vit = vitorias();
     const nomes = jogadores.map(j => [j.id, esc(j.id === meuId ? "Você" : (j.nome || "Jogador"))]);
     const quadro = `<div class="palavras">${quadroPalavra(palavra, ganhei ? "ok" : "no")}</div>${dicaSignificado()}`;
-    if (camp === meuId) { desbloquear("duelo"); Moedas.ganhar(`on|${sala.criado || 0}|${sala.inicio || 1}`, 15, "Venceu no online"); }
+    if (camp === meuId && !sala.robo) { desbloquear("duelo"); Moedas.ganhar(`on|${sala.criado || 0}|${sala.inicio || 1}`, 15, "Venceu no online"); }
     setTimeout(() => {
       if (!G || G.tipo !== "online" || !sala) return;
       if (G.rodada !== rodada || sala.rodada !== rodada) { // a próxima já começou: só um aviso, sem tampar o jogo
@@ -2770,12 +3148,115 @@ const Duelo = (() => {
     }, animando ? 1700 : 300);
   }
 
-  function sair() { clearInterval(batida); try { if (typeof Voz !== "undefined") Voz.desligar(); } catch (e) {} try { con && con.sair(); } catch (e) {} con = null; cod = ""; sala = null; }
+  function sair() { clearInterval(batida); if (sala && sala.aberta && typeof Fila !== "undefined" && (jogadores.length < 2 || donoAtual() === meuId)) Fila.tirarAnuncio(cod, jogadores.length < 2); try { if (typeof Voz !== "undefined") Voz.desligar(); } catch (e) {} try { con && con.sair(); } catch (e) {} con = null; cod = ""; sala = null; }
 
   $("bCriar").addEventListener("click", criar);
   $("bEntrar").addEventListener("click", entrar);
   $("codigo").addEventListener("keydown", e => { if (e.key === "Enter") entrar(); });
-  return { aoChutar, sair };
+  return { aoChutar, sair, sozinho: c => cod === c && jogadores.length < 2 && !tinhaOutro, verAbertas, entrarNa, sementeBoa, palavraDa, codigoNovo };
+})();
+
+// ================== Jogar com qualquer um (fila) e robô ==================
+const Rapida = (() => {
+  let est = null, timer = null; // est: { cod, desde, bateu, parar, ocupado }
+  const meuNome = () => (nomeJogador() || "Jogador");
+  const bloqueados = () => guardar.ler("bloqueados", []);
+  const bloqueado = id => bloqueados().includes(id);
+  const bloquear = id => guardar.salvar("bloqueados", [...new Set(bloqueados().concat(id))].slice(-200));
+  function pilula() {
+    const el = $("procura"); el.hidden = !est; if (!est) return;
+    const s = Math.floor((Date.now() - est.desde) / 1000), robo = s >= 60;
+    if (!el.dataset.ok) {
+      el.dataset.ok = 1;
+      el.innerHTML = `<span id="prT" role="status"></span><button id="prR" hidden>🤖 Jogar com o robô</button><button id="prX" aria-label="Parar de procurar">✕</button>`;
+      $("prX").addEventListener("click", () => parar("Parei de procurar")); $("prR").addEventListener("click", robot);
+    }
+    $("prT").textContent = robo ? "Ninguém ainda…" : `🔎 Procurando · ${s} s`; $("prR").hidden = !robo;
+  }
+  async function procurar() {
+    if (est) return;
+    const meu = est = { cod: Duelo.codigoNovo(), desde: Date.now(), bateu: 0, parar: null, ocupado: true };
+    pilula(); clearInterval(timer); timer = setInterval(tick, 1000);
+    try {
+      const srv = await Online.servidor();
+      if (!srv || srv.nome !== "firebase") { if (est === meu) parar("A partida rápida funciona no site e no app"); return; }
+      if (est !== meu) return;
+      // a sala já fica pronta: quem me achar na fila entra nela
+      await srv.criar(meu.cod, { seed: Duelo.sementeBoa(Math.floor(Math.random() * 1e9)), rodada: 1, inicio: 1, meta: 3, criado: Date.now(), dono: MEU_ID, rapida: true });
+      await Fila.apagarSeSair(meu.cod); // fechou o jogo esperando: a sala some sozinha
+      const p = await Nuvem.ouvir(`salas_v2/${meu.cod}/jogadores`, v => { const o = Object.keys(v || {}).find(id => id !== MEU_ID); if (o && est === meu) achei(meu.cod, v[o].nome); });
+      if (est !== meu) { p(); Fila.largar(meu.cod); return; }
+      meu.parar = p; await tentar(meu);
+    } catch (e) { if (est === meu) parar("Não deu para conectar agora"); }
+    meu.ocupado = false;
+  }
+  async function tentar(meu) {
+    const r = await Fila.vez({ id: MEU_ID, sala: meu.cod, nome: meuNome() }, bloqueados());
+    if (est !== meu) { if (!r) Fila.largar(meu.cod, MEU_ID); return; }
+    meu.bateu = Date.now();
+    if (r) achei(r.sala, r.nome, true);
+  }
+  function tick() {
+    pilula(); if (!est || est.ocupado || Date.now() - est.bateu < 8000) return;
+    const meu = est; meu.ocupado = true; tentar(meu).catch(() => {}).then(() => { meu.ocupado = false; });
+  }
+  async function achei(cod, nome, entrei) {
+    const meu = est; est = null; clearInterval(timer); pilula();
+    if (meu && meu.parar) meu.parar();
+    try { if (meu) await Fila.largar(meu.cod, MEU_ID, cod === meu.cod); } catch (e) {} // apaga a minha sala se fui para a do outro
+    fecharDlg(); if (G) voltarMenu();
+    Som.tocar("conquista"); aviso(`⚡ Achei! Você contra ${String(nome || "Jogador").slice(0, 14)}`, 2200);
+    if (!nomeJogador()) guardar.salvar("nome", "Jogador");
+    await Duelo.entrarNa(cod);
+    if (entrei) setTimeout(() => { if (Duelo.sozinho(cod)) { voltarMenu(); procurar(); } }, 12e3); // a pessoa fechou o jogo bem na hora: procura outra
+  }
+  function parar(msg) {
+    if (!est) return; const meu = est; est = null; clearInterval(timer); pilula();
+    if (meu.parar) meu.parar();
+    Fila.largar(meu.cod, MEU_ID).catch(() => {});
+    if (typeof msg === "string") aviso(msg, 2200);
+  }
+  // ---- robô: uma sala de mentira, só neste aparelho ----
+  function servidorRobo() {
+    let fS, fJ, vivo = true, relogio = null;
+    const sala = { seed: Duelo.sementeBoa(Math.floor(Math.random() * 1e9)), rodada: 1, inicio: 1, meta: 3, criado: Date.now(), dono: MEU_ID, robo: true };
+    const robo = { id: "robo", nome: "Robô", av: "🤖", rodada: 0, cores: "", res: {}, visto: 9e15, entrou: 9e15 }; let eu = null;
+    const copia = x => JSON.parse(JSON.stringify(x));
+    const avisar = () => setTimeout(() => { if (vivo) fJ([eu, robo].filter(Boolean).map(copia)); }, 0);
+    function rodada() {
+      clearTimeout(relogio); robo.rodada = sala.rodada; robo.cores = ""; const r = sala.rodada, alvo = Duelo.palavraDa(sala.seed), cs = []; let cand = BOAS.slice();
+      const passo = () => {
+        if (!vivo || sala.rodada !== r || (eu && eu.res && eu.res["r" + r])) return;
+        const w = cs.length === 5 || Math.random() < .85 ? cand[Math.floor(Math.random() * cand.length)] : BOAS[Math.floor(Math.random() * BOAS.length)];
+        const res = avaliar(w, alvo).join(""); cs.push(res); cand = cand.filter(x => x !== w && avaliar(w, x).join("") === res); if (!cand.length) cand = [alvo];
+        robo.cores = cs.join(",");
+        if (w === alvo || cs.length === 6) robo.res["r" + r] = { r: w === alvo ? "g" : "p", t: Date.now() };
+        else relogio = setTimeout(passo, 9000 + Math.random() * 11000);
+        avisar();
+      };
+      relogio = setTimeout(passo, 8000 + Math.random() * 7000); avisar();
+    }
+    return { nome: "robo", async conectar(c, id, aS, aJ) {
+      fS = aS; fJ = aJ; setTimeout(() => { if (vivo) { fS(copia(sala)); rodada(); } }, 0);
+      return {
+        async sala(m) { const antes = sala.rodada; for (const k in m) { const ps = k.split("/"); let o = sala; while (ps.length > 1) { const q = ps.shift(); o = o[q] = o[q] || {}; } o[ps[0]] = m[k]; } if (sala.rodada !== antes) rodada(); setTimeout(() => { if (vivo) fS(copia(sala)); }, 0); },
+        async eu(x) { eu = Object.assign(copia(x), { id }); avisar(); },
+        async remover() {}, sair() { vivo = false; clearTimeout(relogio); }
+      };
+    } };
+  }
+  function robot() { parar(); fecharDlg(); if (G) voltarMenu(); aviso("🤖 Treino contra o robô: não vale moedas", 2600); Duelo.entrarNa("ROBO", servidorRobo()); }
+  // ---- quantas pessoas estão com o jogo aberto ----
+  let ouvindo = false;
+  async function contar() {
+    if (ouvindo) return; ouvindo = true;
+    try { if (!await Nuvem.pronto()) return; await Fila.ouvirOnline(n => { const el = $("onlineN"); if (el) { el.hidden = n < 2; el.innerHTML = `<i></i><b>${n}</b> pessoas com o jogo aberto agora`; } }); } catch (e) { ouvindo = false; }
+  }
+  async function presenca() { try { if (await Nuvem.pronto()) await Fila.presenca(); } catch (e) {} }
+  $("bRapida").addEventListener("click", e => { e.currentTarget.blur(); if (est) return; procurar(); aviso("Pode jogar outro modo enquanto espera. Eu aviso quando achar.", 3200); });
+  $("bRobo").addEventListener("click", robot);
+  $("bDesafiar").addEventListener("click", () => Desafio.criar());
+  return { procurar, parar, bloquear, bloqueado, contar, presenca, procurando: () => !!est };
 })();
 
 Visual.aplicar();
@@ -2786,11 +3267,13 @@ tela("menu");
 Sync.sincronizar();
 Conta.iniciar();
 Camp.iniciar();
+Rapida.presenca();
 
 // ================== Abertura ==================
 (async function abertura() {
   const ov = $("abertura");
   if (!ov) return;
+  if (Desafio.receber()) { ov.remove(); return; }
   if (primeiraVisita()) { ov.remove(); boasVindas(); return; }
   if (!animOn() || !ov.animate) { ov.remove(); return; }
   let acabou = false;

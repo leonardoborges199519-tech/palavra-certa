@@ -110,41 +110,38 @@ header h1 small{display:block;font-size:12px;font-weight:500;color:var(--muted);
     <div class="hero" aria-label="Palavra Certa">
       <div class="hrow"><span class="ht v" style="animation-delay:0s">P</span><span class="ht c" style="animation-delay:.05s">A</span><span class="ht a" style="animation-delay:.1s">L</span><span class="ht c" style="animation-delay:.15s">A</span><span class="ht b" style="animation-delay:.2s">V</span><span class="ht a" style="animation-delay:.25s">R</span><span class="ht c" style="animation-delay:.3s">A</span></div>
       <div class="hrow"><span class="ht v" style="animation-delay:.4s">C</span><span class="ht v" style="animation-delay:.45s">E</span><span class="ht v" style="animation-delay:.5s">R</span><span class="ht v" style="animation-delay:.55s">T</span><span class="ht v" style="animation-delay:.6s">A</span></div>
-      <p>Descubra a palavra de cinco letras. Os acentos aparecem sozinhos, e Ç vale como C.</p>
+      <p>Descubra a palavra secreta. Os acentos aparecem sozinhos, e Ç vale como C.</p>
     </div>
     <div class="barraLoja"><button class="lojaBt" id="bLoja"><span class="lbEnf" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span class="lbIco" aria-hidden="true">🛍️</span><span class="lbTx"><b>Loja</b><small>Personalize o seu jogo</small></span><span class="sld">🪙 <b id="saldo">0</b></span><em class="lbNovo" id="lojaNovo" hidden>NOVO</em></button></div>
     <div class="recado" id="recado" hidden></div>
-    <div class="faixaDia" id="faixaDia" hidden></div>
+    <section class="diaCard" aria-label="Palavra do dia">
+      <h2>Palavra do dia</h2><div class="faixaDia" id="faixaDia" hidden></div>
+      <div class="diaBts"><button class="bt s" data-jogar="solo" data-tipo="dia"><b>Solo</b><small id="fSolo"></small></button><button class="bt s" data-jogar="dueto" data-tipo="dia"><b>Dueto</b><small id="fDueto"></small></button><button class="bt s" data-jogar="quarteto" data-tipo="dia"><b>Quarteto</b><small id="fQuarteto"></small></button><button class="bt s" data-jogar="tema" data-tipo="dia"><b>Tema</b><small id="fTema"></small></button></div>
+    </section>
     <div class="camps" id="camps" hidden></div>
-    <div class="modos">
-      <div class="modo">
-        <div class="mini"><i><b class="c"></b><b class="a"></b><b></b><b class="c"></b><b class="v"></b><b class="v"></b><b class="v"></b><b class="v"></b><b class="v"></b><b class="v"></b></i></div>
-        <h2>Solo</h2><p>Uma palavra, seis tentativas. Acertou? Vem outra. A do dia é igual para todo mundo.</p>
-        <span class="feito" id="fSolo"></span><span class="rec" id="rSolo"></span>
-        <div class="bts"><button class="bt" data-jogar="solo" data-tipo="livre">Jogar</button><button class="bt s" data-jogar="solo" data-tipo="dia">Do dia</button></div>
+    <div class="abas" role="tablist" aria-label="Modos de jogo"><button role="tab" id="aba-classico" aria-controls="pnl-classico" aria-selected="false">Clássico</button><button role="tab" id="aba-desafio" aria-controls="pnl-desafio" aria-selected="false">Desafio</button><button role="tab" id="aba-temas" aria-controls="pnl-temas" aria-selected="false">Temas</button><button role="tab" id="aba-online" aria-controls="pnl-online" aria-selected="false">Online</button></div>
+    <div class="pnl" id="pnl-classico" role="tabpanel" aria-labelledby="aba-classico">
+      <div class="modos">
+        <div class="modo"><div class="mini"><i><b class="c"></b><b class="a"></b><b class=""></b><b class="c"></b><b class="v"></b><b class="v"></b><b class="v"></b><b class="v"></b><b class="v"></b><b class="v"></b></i></div><h2>Solo</h2><p>Uma palavra, seis tentativas.</p><span class="rec" id="rSolo"></span><div class="bts"><button class="bt " data-jogar="solo" data-tipo="livre">Jogar</button></div></div>
+        <div class="modo"><div class="mini"><i><b class="a"></b><b class="c"></b><b class="v"></b><b class=""></b><b class="c"></b></i><i><b class="v"></b><b class="c"></b><b class="c"></b><b class="a"></b><b class=""></b></i></div><h2>Dueto</h2><p>Duas palavras ao mesmo tempo.</p><span class="rec" id="rDueto"></span><div class="bts"><button class="bt " data-jogar="dueto" data-tipo="livre">Jogar</button></div></div>
+        <div class="modo"><div class="mini"><i><b class="v"></b><b class="c"></b><b class="a"></b><b class=""></b><b class="c"></b><b class="c"></b><b class="c"></b><b class="v"></b><b class=""></b><b class="a"></b></i><i><b class="a"></b><b class=""></b><b class="c"></b><b class="v"></b><b class="c"></b><b class="c"></b><b class="a"></b><b class="v"></b><b class=""></b><b class="c"></b></i></div><h2>Quarteto</h2><p>Quatro palavras de uma vez.</p><span class="rec" id="rQuarteto"></span><div class="bts"><button class="bt " data-jogar="quarteto" data-tipo="livre">Jogar</button></div></div>
+        <div class="modo"><div class="mini"><i class="m6"><b class="v"></b><b class="c"></b><b class="a"></b><b class="v"></b><b class="c"></b><b class="v"></b></i></div><h2>6 letras</h2><p>Uma letra a mais, para quem já acha fácil.</p><span class="rec" id="rSeis"></span><div class="bts"><button class="bt " data-jogar="seis" data-tipo="livre">Jogar</button></div></div>
       </div>
-      <div class="modo">
-        <div class="mini"><i><b class="a"></b><b class="c"></b><b class="v"></b><b></b><b class="c"></b></i><i><b class="v"></b><b class="c"></b><b class="c"></b><b class="a"></b><b></b></i></div>
-        <h2>Dueto</h2><p>Duas palavras ao mesmo tempo, sete tentativas. Cada palpite vale para as duas.</p>
-        <span class="feito" id="fDueto"></span><span class="rec" id="rDueto"></span>
-        <div class="bts"><button class="bt" data-jogar="dueto" data-tipo="livre">Jogar</button><button class="bt s" data-jogar="dueto" data-tipo="dia">Do dia</button></div>
+    </div>
+    <div class="pnl" id="pnl-desafio" role="tabpanel" aria-labelledby="aba-desafio" hidden>
+      <div class="modos">
+        <div class="modo"><div class="mini"><span class="mEm">❤️❤️❤️</span></div><h2>Sobrevivência</h2><p>3 vidas. Cada vez com menos tentativas.</p><span class="rec" id="rSobrev"></span><div class="bts"><button class="bt sob" data-jogar="sobrev" data-tipo="sobrev">Jogar</button></div></div>
+        <div class="modo"><div class="mini"><span class="mEm">🔀</span></div><h2>Embaralhada</h2><p>Monte as palavras com as letras misturadas.</p><span class="rec" id="rEmb"></span><div class="bts"><button class="bt emb" data-jogar="emb" data-tipo="emb">Jogar</button></div></div>
+        <div class="modo largo"><div class="mini"><i><b class="v"></b><b class="v"></b><b class="v"></b><b class="v"></b><b class="v"></b></i><span class="relmini">10:00</span></div><h2>Contra o relógio</h2><p>Dez minutos para acertar o máximo de palavras.</p><span class="rec" id="rRelogio"></span><div class="bts"><button class="bt rel" data-jogar="relogio" data-tipo="relogio">Jogar</button></div></div>
       </div>
-      <div class="modo">
-        <div class="mini"><i><b class="v"></b><b class="c"></b><b class="a"></b><b></b><b class="c"></b><b class="c"></b><b class="v"></b><b></b><b class="a"></b><b class="c"></b></i><i><b class="a"></b><b></b><b class="c"></b><b class="v"></b><b class="c"></b><b class="c"></b><b class="a"></b><b class="v"></b><b></b><b class="c"></b></i></div>
-        <h2>Quarteto</h2><p>Quatro palavras, nove tentativas. Para quem quer suar.</p>
-        <span class="feito" id="fQuarteto"></span><span class="rec" id="rQuarteto"></span>
-        <div class="bts"><button class="bt" data-jogar="quarteto" data-tipo="livre">Jogar</button><button class="bt s" data-jogar="quarteto" data-tipo="dia">Do dia</button></div>
-      </div>
-      <div class="modo">
-        <div class="mini"><i><b class="v"></b><b class="v"></b><b class="v"></b><b class="v"></b><b class="v"></b></i><span class="relmini">10:00</span></div>
-        <h2>Contra o relógio</h2><p>Dez minutos para acertar o máximo de palavras. Bata seu recorde e suba no ranking.</p>
-        <span class="rec" id="rRelogio"></span>
-        <div class="bts"><button class="bt rel" data-jogar="relogio" data-tipo="relogio">Jogar</button></div>
-      </div>
-      <div class="modo">
-        <div class="mini"><i><b class="v"></b><b class="v"></b><b class="a"></b><b class="c"></b><b class="v"></b></i><span style="font-weight:800;color:var(--muted)">×</span><i><b class="v"></b><b class="c"></b><b class="c"></b><b class="a"></b><b class="c"></b></i></div>
-        <h2>Online</h2><p>Sala com código para 2 a 4 pessoas: quem acertar primeiro leva o ponto. Dá para mandar reações.</p>
-        <div class="bts"><button class="bt m" id="bOnline">Jogar online</button></div>
+    </div>
+    <div class="pnl" id="pnl-temas" role="tabpanel" aria-labelledby="aba-temas" hidden><div class="modos" id="temasLista"></div></div>
+    <div class="pnl" id="pnl-online" role="tabpanel" aria-labelledby="aba-online" hidden>
+      <p class="onlineN" id="onlineN" hidden></p>
+      <div class="modos">
+        <div class="modo largo"><div class="mini"><span class="mEm">⚡</span></div><h2>Jogar com qualquer um</h2><p>O jogo acha um adversário para você. Vence quem fizer 3.</p><div class="bts"><button class="bt m" id="bRapida">Procurar agora</button><button class="bt s" id="bRobo">🤖 Treinar</button></div></div>
+        <div class="modo"><div class="mini"><i><b class="v"></b><b class="v"></b><b class="a"></b><b class="c"></b><b class="v"></b></i><span class="mX">×</span><i><b class="v"></b><b class="c"></b><b class="c"></b><b class="a"></b><b class="c"></b></i></div><h2>Salas</h2><p>Com código, ou abertas para qualquer um. De 2 a 4 pessoas.</p><div class="bts"><button class="bt m" id="bOnline">Ver salas</button></div></div>
+        <div class="modo"><div class="mini"><span class="mEm">💌</span></div><h2>Desafie um amigo</h2><p>Escolha a palavra e mande o link no WhatsApp.</p><div class="bts"><button class="bt zap" id="bDesafiar">Desafiar</button></div></div>
       </div>
     </div>
     <p class="baixar" id="baixar"><a href="https://github.com/leonardoborges199519-tech/palavra-certa/releases/latest/download/Palavra-Certa-Setup.exe" download>⬇ Baixar o app para Windows</a></p>
@@ -167,11 +164,14 @@ header h1 small{display:block;font-size:12px;font-weight:500;color:var(--muted);
 </style>
 <main id="lobby" hidden>
   <div class="lb">
-    <h2>Duelo online</h2>
+    <h2>Salas online</h2>
     <label for="nome">Seu nome</label>
     <input id="nome" maxlength="14" autocomplete="off" placeholder="Jogador">
+    <label class="chk"><input type="checkbox" id="salaAberta"> <span>Sala aberta: qualquer um pode entrar<small>Sem chat de voz, só reações</small></span></label>
     <button class="bt m" id="bCriar">Criar sala</button>
-    <div class="ou">ou entre numa sala</div>
+    <div class="ou">salas abertas agora</div>
+    <div id="abertas"></div>
+    <div class="ou">ou entre com um código</div>
     <input id="codigo" maxlength="6" autocomplete="off" placeholder="CÓDIGO">
     <button class="bt" id="bEntrar">Entrar</button>
     <p class="nota" id="lobbyNota"></p>
@@ -226,7 +226,7 @@ header h1 small{display:block;font-size:12px;font-weight:500;color:var(--muted);
 #boards{display:grid;gap:calc(var(--t)*.45)}
 .board{display:grid;gap:calc(var(--t)*.09)}
 .board.ok{opacity:.78}
-.row{display:grid;grid-template-columns:repeat(5,var(--t));gap:calc(var(--t)*.09)}
+.row{display:grid;grid-template-columns:repeat(var(--L,5),var(--t));gap:calc(var(--t)*.09)}
 .tl{width:var(--t);height:var(--t);display:grid;place-items:center;font-weight:800;font-size:calc(var(--t)*.55);text-transform:uppercase;border:2px solid var(--line);background:var(--tile);border-radius:calc(var(--t)*.1);user-select:none;transition:border-color .15s}
 .tl.vazio{background:transparent;border-color:color-mix(in srgb,var(--line) 45%,transparent)}
 .tl.at{border-color:color-mix(in srgb,var(--brown) 55%,var(--line))}
@@ -502,13 +502,50 @@ textarea.sh{width:100%;min-height:120px;font:14px/1.4 ui-monospace,monospace;bac
 #etS{margin:10px 0 0;font-size:clamp(16px,2.6vw,20px);font-weight:700;text-align:center;opacity:0}
 #etS small{display:block;font-weight:500;opacity:.85;font-size:.85em}
 #entrada .pular{position:absolute;bottom:22px;font-size:14px;opacity:.75}
+.diaCard{max-width:640px;margin:14px auto 0;padding:14px 16px;border-radius:16px;background:var(--card);border:2px solid var(--line);display:flex;flex-direction:column;gap:10px}
+.diaCard h2{margin:0;font-size:18px;font-weight:800;text-align:center}
+.diaCard .faixaDia{border:0;padding:0;margin:0;background:none}
+.diaBts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.diaBts .bt{padding:8px 2px;display:flex;flex-direction:column;align-items:center;gap:1px;position:relative}.diaBts b{font-size:15px}.diaBts small{font-size:12px;font-weight:500;color:var(--muted);white-space:nowrap}
+.diaBts .bt.pend::after{top:-5px!important;right:-5px!important}
+.abas{max-width:640px;margin:20px auto 12px;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:4px;border-radius:14px;background:color-mix(in srgb,var(--line) 32%,transparent)}
+.abas button{position:relative;min-height:44px;border:0;border-radius:10px;background:none;color:var(--ink);font:inherit;font-weight:700;font-size:15px;padding:4px 2px;cursor:pointer}
+.abas button[aria-selected=true]{background:var(--brown);color:var(--bg)}
+.abas button.nova::after{content:"";position:absolute;top:6px;right:6px;width:9px;height:9px;border-radius:50%;background:#e0533d}
+.pnl{max-width:640px;margin:0 auto}.pnl[hidden]{display:none}
+.pnl .modos{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.pnl .modo{padding:14px;gap:8px}.pnl .modo h2{font-size:18px}.pnl .modo p{font-size:14px;line-height:1.35}.pnl .modo.largo{grid-column:1/-1}
+.pnl .mini{height:34px}.mini i.m6{grid-template-columns:repeat(6,9px)}.mEm{font-size:24px;line-height:1}.mX{font-weight:800;color:var(--muted)}
+.bt.sob{background:#b23b3b}.bt.emb{background:#3b6fb2}.bt.zap{background:#1f7a4d;color:#fff;text-align:center;text-decoration:none}
+a.bt{display:block;text-align:center;text-decoration:none}
+.temaB{font:inherit;color:var(--ink);text-align:left;cursor:pointer;gap:6px!important}.temaB:hover{border-color:var(--brown)}.temaB b{font-size:17px}.temaB small{color:var(--muted);font-size:13px;display:block}.tmE{font-size:30px;line-height:1.1}
+.temaB.largo{flex-direction:row;align-items:center;gap:14px!important}
+.barra{display:block;height:8px;border-radius:4px;background:color-mix(in srgb,var(--line) 45%,transparent);overflow:hidden;width:100%}.barra i{display:block;height:100%;background:var(--certa);border-radius:4px}
+.onlineN{margin:0 0 10px;text-align:center;font-size:14px;color:var(--muted)}.onlineN i{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--certa);margin-right:6px}
+.plN{flex-basis:100%;text-align:center;font-size:13px}.vidas{gap:3px;font-size:18px}.vidas .foi{filter:grayscale(1);opacity:.35}.temaP{font-size:17px}
+#teclado.embT{align-items:center;gap:12px;padding-bottom:max(26px,env(safe-area-inset-bottom))}
+.embN{text-align:center}.embLs{display:flex;gap:8px;justify-content:center;width:100%}
+.embL{flex:1;max-width:72px;aspect-ratio:1;border:2px solid var(--brown);border-radius:12px;background:var(--tile);color:var(--ink);font:inherit;font-size:28px;font-weight:800;cursor:pointer;touch-action:manipulation}.embL.usada{opacity:.25}
+.embBts{display:flex;gap:8px;width:100%;max-width:420px}.embBts .bt{padding:10px 4px;font-size:15px;white-space:nowrap}#embDel{flex:.5}
+#procura{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:45;display:flex;align-items:center;gap:8px;padding:6px 6px 6px 16px;border-radius:999px;background:var(--brown);color:var(--bg);font-weight:700;font-size:15px;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.28)}
+#procura[hidden]{display:none}#procura button{min-height:40px;min-width:40px;border:0;border-radius:999px;background:color-mix(in srgb,var(--bg) 22%,transparent);color:inherit;font:inherit;padding:0 12px;cursor:pointer}#procura button[hidden]{display:none}
+body:has(#jogo:not([hidden])) #procura{bottom:auto;top:calc(66px + env(safe-area-inset-top))}
+body:has(#procura:not([hidden])) #jogo{padding-top:54px}
+.chk{display:flex!important;gap:10px;align-items:center;color:var(--ink)!important;cursor:pointer}.chk input{width:24px!important;height:24px;min-height:0!important;flex:none;accent-color:var(--certa)}.chk small{display:block;font-weight:500;color:var(--muted)}
+#abertas{display:flex;flex-direction:column;gap:6px}#abertas .nota{text-align:center}.salaAb{display:flex;justify-content:space-between;align-items:center;min-height:46px;padding:6px 14px;border:2px solid var(--line);border-radius:10px;background:var(--tile);color:var(--ink);font:inherit;font-size:15px;cursor:pointer}
+.desf{display:flex;flex-direction:column;gap:6px;text-align:left}.desf[hidden]{display:none}.desf label{font-weight:700;font-size:14px;color:var(--muted)}.desf input{width:100%;min-height:48px;font:inherit;font-size:18px;padding:10px 14px;border:2px solid var(--line);border-radius:10px;background:var(--tile);color:var(--ink);text-align:center}#dfP{text-transform:uppercase;letter-spacing:3px;font-weight:700}
+.legenda{display:flex;align-items:center;justify-content:center;gap:10px;margin:6px 0}.legenda .tl{--t:34px}
+.portal #bDesafiar{display:none}
+@media(max-width:360px){.abas button{font-size:13px}.diaBts{grid-template-columns:1fr 1fr}.pnl .modo{padding:11px}.pnl .modo h2{font-size:16px}.embL{font-size:24px}}
 </style>
 <div id="entrada" hidden><div id="etT"></div><p id="etS"></p><span class="pular">clique para pular</span></div>
+<div id="procura" hidden></div>
 <div id="toast" aria-live="polite"></div>
 <div id="conqBox" aria-live="polite"></div>
 <div class="ov" id="ov" hidden><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT"><button class="ib x" id="bFechar" aria-label="Fechar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><div id="dlgC"></div></div></div>
 
 <script src="palavras.js"></script>
+<script src="temas.js"></script>
 <script src="online.js"></script>
 <script src="voz.js"></script>
 <script src="vendor/qrcode.js"></script>

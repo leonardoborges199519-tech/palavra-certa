@@ -141,6 +141,57 @@
     auth: firebaseAuth
   };
 
+  // ---------- Fila da partida rápida, salas abertas e quem está com o jogo aberto ----------
+  // Fica em salas_v2/FILA: "FILA" nunca é código de sala, porque os códigos não usam a letra I.
+  const FILA = RAIZ + "/FILA";
+  let difRelogio = 0, ouvindoDif = false;
+  async function filaDb() {
+    const db = await firebaseDb();
+    if (!ouvindoDif) { ouvindoDif = true; try { db.ref(".info/serverTimeOffset").on("value", s => { difRelogio = s.val() || 0; }); } catch (e) {} }
+    return db;
+  }
+  const agora = () => Date.now() + difRelogio; // hora do servidor: os relógios dos aparelhos podem estar diferentes
+  const fresco = (x, ms) => !!x && Math.abs(agora() - (x.t || 0)) < ms;
+  window.Fila = {
+    // se tem alguém esperando, pega a vez dele e devolve { id, sala, nome }; se não, fica esperando e devolve null
+    async vez(eu, bloqueados) {
+      const db = await filaDb(); let pego = null;
+      const r = await db.ref(FILA + "/vez").transaction(v => {
+        pego = null;
+        if (v && v.id !== eu.id && fresco(v, 25e3)) { if (bloqueados.includes(v.id)) return v; pego = v; return null; }
+        return Object.assign({}, eu, { t: agora() });
+      });
+      return r && r.committed === false ? null : pego;
+    },
+    // sai da fila (só se a vez ainda for minha) e apaga a sala que ficou sem uso
+    async largar(cod, id, manterSala) {
+      const db = await filaDb();
+      try { await db.ref(RAIZ + "/" + cod).onDisconnect().cancel(); } catch (e) {}
+      if (id) await db.ref(FILA + "/vez").transaction(v => v && v.id === id ? null : v);
+      if (!manterSala) await db.ref(RAIZ + "/" + cod).remove();
+    },
+    async apagarSeSair(cod) { const db = await filaDb(); await db.ref(RAIZ + "/" + cod).onDisconnect().remove(); },
+    async anunciar(cod, d) {
+      const db = await filaDb(), ref = db.ref(FILA + "/abertas/" + cod);
+      if (d.n >= 4) return ref.remove();
+      ref.onDisconnect().remove(); await ref.set(Object.assign({ t: agora() }, d));
+    },
+    async tirarAnuncio(cod, vazia) { try { const db = await filaDb(), ref = db.ref(FILA + "/abertas/" + cod); ref.onDisconnect().cancel(); if (vazia) await ref.remove(); } catch (e) {} },
+    async ouvirAbertas(f) {
+      const db = await filaDb(), ref = db.ref(FILA + "/abertas");
+      const g = s => { const v = s.val() || {}; f(Object.keys(v).filter(c => /^[A-Z0-9]{4,6}$/.test(c) && fresco(v[c], 150e3)).map(c => Object.assign({}, v[c], { cod: c })).sort((a, b) => b.t - a.t)); };
+      ref.on("value", g); return () => ref.off("value", g);
+    },
+    async presenca() {
+      const db = await filaDb(), ref = db.ref(FILA + "/online/" + Math.random().toString(36).slice(2, 12)); // código novo a cada vez: não identifica ninguém
+      db.ref(".info/connected").on("value", s => { if (s.val() === false) return; ref.onDisconnect().remove(); ref.set(agora()).catch(() => {}); });
+    },
+    async ouvirOnline(f) {
+      const db = await filaDb();
+      db.ref(FILA + "/online").on("value", s => { const v = s.val() || {}; f(Object.keys(v).filter(k => agora() - v[k] < 6 * 36e5).length); });
+    }
+  };
+
   window.Online = {
     // Devolve o servidor que funciona aqui, ou null.
     async servidor() {

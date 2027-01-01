@@ -120,7 +120,8 @@ header h1 small{display:block;font-size:12px;font-weight:500;color:var(--muted);
       <div class="diaBts"><button class="bt s" data-jogar="solo" data-tipo="dia"><b>Solo</b><small id="fSolo"></small></button><button class="bt s" data-jogar="dueto" data-tipo="dia"><b>Dueto</b><small id="fDueto"></small></button><button class="bt s" data-jogar="quarteto" data-tipo="dia"><b>Quarteto</b><small id="fQuarteto"></small></button><button class="bt s" data-jogar="tema" data-tipo="dia"><b>Tema</b><small id="fTema"></small></button></div>
     </section>
     <div class="camps" id="camps" hidden></div>
-    <div class="abas" role="tablist" aria-label="Modos de jogo"><button role="tab" id="aba-classico" aria-controls="pnl-classico" aria-selected="false">Clássico</button><button role="tab" id="aba-desafio" aria-controls="pnl-desafio" aria-selected="false">Desafio</button><button role="tab" id="aba-temas" aria-controls="pnl-temas" aria-selected="false">Temas</button><button role="tab" id="aba-online" aria-controls="pnl-online" aria-selected="false">Online</button></div>
+    <h2 class="abasT">Escolha um modo</h2>
+    <div class="abas" role="tablist" aria-label="Modos de jogo"><button role="tab" id="aba-classico" aria-controls="pnl-classico" aria-selected="false"><span class="abE" aria-hidden="true">🟩</span><span>Clássico</span></button><button role="tab" id="aba-desafio" aria-controls="pnl-desafio" aria-selected="false"><span class="abE" aria-hidden="true">🔥</span><span>Desafio</span></button><button role="tab" id="aba-temas" aria-controls="pnl-temas" aria-selected="false"><span class="abE" aria-hidden="true">🎨</span><span>Temas</span></button><button role="tab" id="aba-online" aria-controls="pnl-online" aria-selected="false"><span class="abE" aria-hidden="true">🌎</span><span>Online</span></button></div>
     <div class="pnl" id="pnl-classico" role="tabpanel" aria-labelledby="aba-classico">
       <div class="modos">
         <div class="modo"><div class="mini"><i><b class="c"></b><b class="a"></b><b class=""></b><b class="c"></b><b class="v"></b><b class="v"></b><b class="v"></b><b class="v"></b><b class="v"></b><b class="v"></b></i></div><h2>Solo</h2><p>Uma palavra, seis tentativas.</p><span class="rec" id="rSolo"></span><div class="bts"><button class="bt " data-jogar="solo" data-tipo="livre">Jogar</button></div></div>
@@ -131,6 +132,7 @@ header h1 small{display:block;font-size:12px;font-weight:500;color:var(--muted);
     </div>
     <div class="pnl" id="pnl-desafio" role="tabpanel" aria-labelledby="aba-desafio" hidden>
       <div class="modos">
+        <button class="modo largo desafiar"><span class="dsE" aria-hidden="true">💌</span><span class="dsT"><b>Desafie um amigo</b><small>Escolha a palavra e mande no WhatsApp</small></span><span class="dsV" aria-hidden="true">▶</span></button>
         <div class="modo"><div class="mini"><span class="mEm">❤️❤️❤️</span></div><h2>Sobrevivência</h2><p>3 vidas. Cada vez com menos tentativas.</p><span class="rec" id="rSobrev"></span><div class="bts"><button class="bt sob" data-jogar="sobrev" data-tipo="sobrev">Jogar</button></div></div>
         <div class="modo"><div class="mini"><span class="mEm">🔀</span></div><h2>Embaralhada</h2><p>Monte as palavras com as letras misturadas.</p><span class="rec" id="rEmb"></span><div class="bts"><button class="bt emb" data-jogar="emb" data-tipo="emb">Jogar</button></div></div>
         <div class="modo largo"><div class="mini"><i><b class="v"></b><b class="v"></b><b class="v"></b><b class="v"></b><b class="v"></b></i><span class="relmini">10:00</span></div><h2>Contra o relógio</h2><p>Dez minutos para acertar o máximo de palavras.</p><span class="rec" id="rRelogio"></span><div class="bts"><button class="bt rel" data-jogar="relogio" data-tipo="relogio">Jogar</button></div></div>
@@ -140,9 +142,9 @@ header h1 small{display:block;font-size:12px;font-weight:500;color:var(--muted);
     <div class="pnl" id="pnl-online" role="tabpanel" aria-labelledby="aba-online" hidden>
       <p class="onlineN" id="onlineN" hidden></p>
       <div class="modos">
+        <button class="modo largo desafiar"><span class="dsE" aria-hidden="true">💌</span><span class="dsT"><b>Desafie um amigo</b><small>Escolha a palavra e mande no WhatsApp</small></span><span class="dsV" aria-hidden="true">▶</span></button>
         <div class="modo largo"><div class="mini"><span class="mEm">⚡</span></div><h2>Jogar com qualquer um</h2><p>O jogo acha um adversário para você. Vence quem fizer 3.</p><div class="bts"><button class="bt m" id="bRapida">Procurar agora</button><button class="bt s" id="bRobo">🤖 Treinar</button></div></div>
-        <div class="modo"><div class="mini"><i><b class="v"></b><b class="v"></b><b class="a"></b><b class="c"></b><b class="v"></b></i><span class="mX">×</span><i><b class="v"></b><b class="c"></b><b class="c"></b><b class="a"></b><b class="c"></b></i></div><h2>Salas</h2><p>Com código, ou abertas para qualquer um. De 2 a 4 pessoas.</p><div class="bts"><button class="bt m" id="bOnline">Ver salas</button></div></div>
-        <div class="modo"><div class="mini"><span class="mEm">💌</span></div><h2>Desafie um amigo</h2><p>Escolha a palavra e mande o link no WhatsApp.</p><div class="bts"><button class="bt zap" id="bDesafiar">Desafiar</button></div></div>
+        <div class="modo largo"><div class="mini"><i><b class="v"></b><b class="v"></b><b class="a"></b><b class="c"></b><b class="v"></b></i><span class="mX">×</span><i><b class="v"></b><b class="c"></b><b class="c"></b><b class="a"></b><b class="c"></b></i></div><h2>Salas</h2><p>Com código, ou abertas para qualquer um. De 2 a 4 pessoas.</p><div class="bts"><button class="bt m" id="bOnline">Ver salas</button></div></div>
       </div>
     </div>
     <p class="baixar" id="baixar"><a href="https://github.com/leonardoborges199519-tech/palavra-certa/releases/latest/download/Palavra-Certa-Setup.exe" download>⬇ Baixar o app para Windows</a></p>
@@ -509,10 +511,18 @@ textarea.sh{width:100%;min-height:120px;font:14px/1.4 ui-monospace,monospace;bac
 .diaBts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .diaBts .bt{padding:8px 2px;display:flex;flex-direction:column;align-items:center;gap:1px;position:relative}.diaBts b{font-size:15px}.diaBts small{font-size:12px;font-weight:500;color:var(--muted);white-space:nowrap}
 .diaBts .bt.pend::after{top:-5px!important;right:-5px!important}
-.abas{max-width:640px;margin:20px auto 12px;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:4px;border-radius:14px;background:color-mix(in srgb,var(--line) 32%,transparent)}
-.abas button{position:relative;min-height:44px;border:0;border-radius:10px;background:none;color:var(--ink);font:inherit;font-weight:700;font-size:15px;padding:4px 2px;cursor:pointer}
-.abas button[aria-selected=true]{background:var(--brown);color:var(--bg)}
-.abas button.nova::after{content:"";position:absolute;top:6px;right:6px;width:9px;height:9px;border-radius:50%;background:#e0533d}
+.abasT{max-width:640px;margin:22px auto 10px;text-align:center;font-size:18px;font-weight:800}
+.abas{max-width:640px;margin:0 auto 20px;display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.abas button{--c:#2e7d46;position:relative;min-height:68px;border:0;border-radius:14px;background:var(--c);color:#fff;font:inherit;font-weight:800;font-size:15px;padding:8px 2px 7px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;box-shadow:0 4px 0 color-mix(in srgb,var(--c) 62%,#000);transition:transform .12s,box-shadow .12s}
+.abas button:active{transform:translateY(3px);box-shadow:0 1px 0 color-mix(in srgb,var(--c) 62%,#000)}
+.abE{font-size:22px;line-height:1.1}
+#aba-desafio,#pnl-desafio{--c:#b23b3b}#aba-temas,#pnl-temas{--c:#a94d1c}#aba-online,#pnl-online{--c:#2b6787}#pnl-classico{--c:#2e7d46}
+.abas button[aria-selected=true]{outline:3px solid var(--ink);outline-offset:2px}
+.abas button[aria-selected=true]::before{content:"";position:absolute;left:50%;bottom:-17px;margin-left:-9px;border:9px solid transparent;border-bottom:0;border-top-color:var(--ink)}
+.abas button.nova::after{content:"";position:absolute;top:-4px;right:-4px;width:13px;height:13px;border-radius:50%;background:#ffd54a;border:2px solid var(--bg)}
+.pnl .modo:not(.desafiar){border-color:color-mix(in srgb,var(--c) 60%,var(--line))}
+.desafiar{flex-direction:row!important;align-items:center;gap:14px!important;min-height:76px;border:0!important;color:#fff;text-align:left;font:inherit;cursor:pointer;background:linear-gradient(105deg,#17693f,#1c7b5c)!important;box-shadow:0 5px 0 #0e4429}
+.desafiar:active{transform:translateY(4px);box-shadow:0 1px 0 #0e4429}.dsE{font-size:34px;line-height:1}.dsT{flex:1;min-width:0}.dsT b{display:block;font-size:19px}.dsT small{display:block;font-size:14px;font-weight:600}.dsV{flex:none;width:38px;height:38px;border-radius:50%;background:#fff;color:#17693f;display:grid;place-items:center;font-size:15px}
 .pnl{max-width:640px;margin:0 auto}.pnl[hidden]{display:none}
 .pnl .modos{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .pnl .modo{padding:14px;gap:8px}.pnl .modo h2{font-size:18px}.pnl .modo p{font-size:14px;line-height:1.35}.pnl .modo.largo{grid-column:1/-1}
@@ -539,8 +549,8 @@ body:has(#procura:not([hidden])) #jogo{padding-top:54px}
 .cartaoD{position:relative;max-width:640px;margin:14px auto 0;padding:14px 16px;border-radius:16px;background:var(--card);border:2px solid #1f7a4d;display:flex;flex-direction:column;gap:8px}.cartaoD[hidden]{display:none}.cartaoD h2{margin:0;font-size:17px;padding-right:40px}.cartaoD p{margin:0;font-size:16px;line-height:1.35}.cartaoD .bt{flex:none}.cdX{position:absolute;top:4px;right:4px;width:44px;height:44px;border:0;background:none;color:var(--muted);font-size:18px;font-weight:800;cursor:pointer}
 #dfLista{margin-top:16px;text-align:left}.dfL{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-top:1px solid var(--line);font-size:15px}.dfL span{text-align:right;color:var(--muted)}
 .legenda{display:flex;align-items:center;justify-content:center;gap:10px;margin:6px 0}.legenda .tl{--t:34px}
-.portal #bDesafiar{display:none}
-@media(max-width:360px){.abas button{font-size:13px}.diaBts{grid-template-columns:1fr 1fr}.pnl .modo{padding:11px}.pnl .modo h2{font-size:16px}.embL{font-size:24px}}
+.portal .desafiar{display:none}
+@media(max-width:360px){.abas{gap:6px}.abas button{font-size:13px}.diaBts{grid-template-columns:1fr 1fr}.pnl .modo{padding:11px}.pnl .modo h2{font-size:16px}.embL{font-size:24px}}
 </style>
 <div id="entrada" hidden><div id="etT"></div><p id="etS"></p><span class="pular">clique para pular</span></div>
 <div id="procura" hidden></div>

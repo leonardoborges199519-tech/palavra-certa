@@ -502,7 +502,7 @@ function atualizarMenu() {
   if ($("rRelogio")) $("rRelogio").textContent = rr ? `🏆 Recorde: ${rr} palavra${rr === 1 ? "" : "s"}` : "";
   // sequência do dia, medalhas e bolinha nos "Do dia" que faltam
   for (const [m, id] of [["sobrev", "rSobrev"], ["emb", "rEmb"]]) { const r = Pts.ler(m).recorde; $(id).textContent = r ? `🏆 Recorde: ${r} palavra${r === 1 ? "" : "s"}` : ""; }
-  Temas.desenharMenu(); Abas.desenhar();
+  Temas.desenharMenu(); Abas.desenhar(); Desafio.desenharCartao();
   const falta = MODOS_DIA.filter(m => { const d = guardar.ler("dia:" + m, null); return !(d && d.dia === hoje && d.fim); });
   document.querySelectorAll('.bt[data-tipo="dia"]').forEach(b => { b.classList.toggle("pend", falta.includes(b.dataset.jogar)); b.title = falta.includes(b.dataset.jogar) ? "Você ainda não jogou esta palavra do dia" : ""; });
   if ($("saldo")) $("saldo").textContent = Moedas.saldo();
@@ -574,11 +574,12 @@ function novoJogo(modo, tipo, alvos, salvo, op = {}) {
   montarTeclado();
   tela("jogo");
   atualizarFimBar();
-  $("placar").hidden = !(["online", "relogio", "sobrev", "emb", "tema"].includes(tipo) || modo === "tema");
+  $("placar").hidden = !(["online", "relogio", "sobrev", "emb", "tema", "desafio"].includes(tipo) || modo === "tema");
   if (tipo === "relogio") Relogio.desenhar();
   else if (tipo === "sobrev") Sobrev.desenhar();
   else if (tipo === "emb") Emb.desenhar();
   else if (modo === "tema") Temas.desenhar();
+  else if (tipo === "desafio") Desafio.desenhar();
   for (let r = 0; r < G.chutes.length; r++) pintarLinha(r, false);
   desenharAtual();
   pintarTeclado();
@@ -924,6 +925,7 @@ function salvarJogo() {
   if (G.tipo === "dia") guardar.salvar("dia:" + G.modo, { dia: G.dia, chutes: G.chutes, fim: G.fim, venceu: G.venceu, inicio: G.inicio }), Sync.agendar();
   if (G.tipo === "livre") guardar.salvar("livre:" + G.modo, { alvos: G.alvos, chutes: G.chutes, fim: G.fim, venceu: G.venceu, inicio: G.inicio });
   if (G.tipo === "sobrev") Sobrev.salvar();
+  if (G.tipo === "desafio") Desafio.salvar();
   if (G.tipo === "camp" && G.camp) guardar.salvar("camp:" + G.camp.id, { i: G.camp.i, chutes: G.chutes, fim: G.fim, venceu: G.venceu, inicio: G.inicio });
 }
 
@@ -973,7 +975,7 @@ function textoMedalhas(c) {
 function statsDe(modo) { return guardar.ler("stats:" + modo, { jogos: 0, vitorias: 0, seq: 0, melhor: 0, dist: [], ultimoDia: null }); }
 function registrarFim() {
   if (G.tipo === "tema") return Temas.registrar();
-  if (G.tipo === "desafio") return Contador.jogo();
+  if (G.tipo === "desafio") return Desafio.terminou();
   if (G.tipo !== "dia" && G.tipo !== "livre") return;
   const s = statsDe(G.modo);
   if (G.tipo === "dia") { if (s.ultimoDia === G.dia) return; s.ultimoDia = G.dia; } // a do dia conta uma vez só
@@ -1080,7 +1082,7 @@ function abrirAjuda() {
   <p><b>Embaralhada</b>: monte a palavra com as letras misturadas. São ${EMB_MIN} minutos, e pular custa 5 segundos.</p>
   <p><b>Temas</b>: escolha Animais, Comidas, Lugares ou Futebol, ou deixe no Surpresa. Quem descobre todas as palavras de um tema ganha 100 moedas.</p>
   <p><b>Jogar com qualquer um</b>: o jogo procura outra pessoa que também quer jogar. Com desconhecidos não tem chat de voz, só reações, e dá para denunciar um nome no 🚩.</p>
-  <p><b>Desafie um amigo</b>: escolha a palavra e mande o link. Não precisa de conta nem de sala.</p>
+  <p><b>Desafie um amigo</b>: escolha a palavra e mande o link. Quando a pessoa terminar, o jogo te avisa 💌 (na hora, se estiver aberto, ou quando você abrir).</p>
   <p><b>Ranking</b>: as palavras do dia e os modos da aba Desafio entram no ranking do dia (no troféu). Ganha quem acerta em menos tentativas; no empate, quem foi mais rápido. Os 3 primeiros de cada dia ganham medalha 🥇🥈🥉, que chega no dia seguinte.</p>
   <p><b>Semana</b>: as palavras do dia também somam pontos no ranking da semana (de segunda a domingo). Quanto menos tentativas, mais pontos. Jogar todo dia faz diferença.</p>
   <p><b>Sequência 🔥</b>: jogue pelo menos uma palavra do dia por dia para manter sua sequência. Se pular um dia, ela volta a zero.</p>
@@ -1146,7 +1148,7 @@ function abrirConfig() {
   <h3>Conta</h3><div id="contaArea"></div>
   <h3>Sincronizar por código (sem conta)</h3><div id="syncArea"></div>
   <div class="col"><button class="bt s" id="bZerar">Zerar estatísticas</button></div>
-  <p class="cd" style="margin-top:14px">Palavra Certa · versão 3.0.1 · <a href="#" id="cfgPix">💚 Apoiar com Pix</a><br>© 2026 Leonardo Borges · Todos os direitos reservados<br><small>Lista de palavras derivada de <a href="https://github.com/pythonprobr/palavras" target="_blank" rel="noopener">pythonprobr/palavras</a> (MPL-2.0), do corretor do LibreOffice. <a href="https://github.com/leonardoborges199519-tech/palavra-certa#cr%C3%A9ditos" target="_blank" rel="noopener">Créditos</a> · <a href="${SITE}sobre.html" target="_blank" rel="noopener">Sobre</a> · <a href="${SITE}privacidade.html" target="_blank" rel="noopener">Privacidade</a></small></p>`);
+  <p class="cd" style="margin-top:14px">Palavra Certa · versão 3.0.2 · <a href="#" id="cfgPix">💚 Apoiar com Pix</a><br>© 2026 Leonardo Borges · Todos os direitos reservados<br><small>Lista de palavras derivada de <a href="https://github.com/pythonprobr/palavras" target="_blank" rel="noopener">pythonprobr/palavras</a> (MPL-2.0), do corretor do LibreOffice. <a href="https://github.com/leonardoborges199519-tech/palavra-certa#cr%C3%A9ditos" target="_blank" rel="noopener">Créditos</a> · <a href="${SITE}sobre.html" target="_blank" rel="noopener">Sobre</a> · <a href="${SITE}privacidade.html" target="_blank" rel="noopener">Privacidade</a></small></p>`);
   Conta.painel($("contaArea"));
   Sync.painel($("syncArea"));
   $("cfgPix").addEventListener("click", e => { e.preventDefault(); Pix.abrir(); });
@@ -1249,6 +1251,7 @@ function jogar(modo, tipo) {
 function voltarMenu() {
   if (G && G.tipo === "online") Duelo.sair();
   Relogio.parar(); Emb.parar();
+  if (G && G.tipo === "desafio") Desafio.largar();
   const terminou = G && G.fim;
   G = null; tela("menu");
   if (terminou && guardar.ler("visita", 0)) Conta.convidar(); // quem começou pela explicação vê o convite só depois da primeira partida
@@ -1608,8 +1611,8 @@ const Sobrev = (() => {
   }
   function desenhar() {
     if (!E || !G || G.tipo !== "sobrev") return;
-    const falta = E.linhas === 4 ? "" : ` · com ${E.linhas === 6 ? 5 : 10} acertos, cai para ${E.linhas - 1}`;
-    $("placar").innerHTML = `<div class="pl vidas" aria-label="${E.vidas} vidas">${[1, 2, 3].map(i => `<span class="${i <= E.vidas ? "" : "foi"}">❤️</span>`).join("")}</div><div class="pl"><span class="n">Acertos</span><span class="p">${E.pontos}</span></div><div class="pl"><span class="n">Recorde</span><span class="p rec">${Pts.ler("sobrev").recorde}</span></div><span class="nota plN">${E.linhas} tentativas${falta}</span>`;
+    const f = (E.linhas === 6 ? 5 : 10) - E.pontos, frase = E.linhas === 4 ? "Dificuldade máxima: 4 tentativas" : `Falta${f === 1 ? "" : "m"} ${f} acerto${f === 1 ? "" : "s"} para ficar mais difícil`;
+    $("placar").innerHTML = `<div class="pl vidas" aria-label="${E.vidas} vidas">${[1, 2, 3].map(i => `<span class="${i <= E.vidas ? "" : "foi"}">❤️</span>`).join("")}</div><div class="pl"><span class="n">Acertos</span><span class="p">${E.pontos}</span></div><div class="pl"><span class="n">Recorde</span><span class="p rec">${Pts.ler("sobrev").recorde}</span></div><span class="nota plN">${frase}</span>`;
   }
   function aoTerminarPalavra(ganhou) {
     if (!E || !G) return;
@@ -1738,28 +1741,95 @@ const Temas = (() => {
 
 // ================== Desafie um amigo: a palavra vai escondida no link ==================
 const Desafio = (() => {
-  let quem = "";
+  let quem = "", atual = null; // atual: o desafio aberto, { w, nome, id, ok, n }
   const XOR = b => b.map((x, i) => x ^ (90 + i % 7));
-  const cod = (w, nome) => btoa(String.fromCharCode(...XOR([...new TextEncoder().encode(w + "|" + nome)]))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  // só números e letras de a até f, e em "?d=": alguns aplicativos cortam o que vem depois do #
+  const cod = (w, nome, id) => XOR([...new TextEncoder().encode(w + "|" + nome + "|" + id)]).map(x => x.toString(16).padStart(2, "0")).join("");
+  const bytes = c => /^([0-9a-f]{2}){5,}$/.test(c) ? c.match(/../g).map(x => parseInt(x, 16)) : [...atob(c.replace(/-/g, "+").replace(/_/g, "/"))].map(x => x.charCodeAt(0));
   function ler(c) {
     try {
-      const [w, nome] = new TextDecoder().decode(new Uint8Array(XOR([...atob(c.replace(/-/g, "+").replace(/_/g, "/"))].map(x => x.charCodeAt(0))))).split("|");
-      return /^[A-Z]{5,6}$/.test(w) && VALIDA.has(w) ? { w, nome: String(nome || "").slice(0, 14) } : null;
+      const [w, nome, id] = new TextDecoder().decode(new Uint8Array(XOR(bytes(c)))).split("|");
+      return /^[A-Z]{5,6}$/.test(w) && VALIDA.has(w) ? { w, nome: String(nome || "").slice(0, 14), id: /^[a-z0-9]{12}$/.test(id) ? id : "" } : null;
     } catch (e) { return null; }
+  }
+
+  // ---- aviso para quem mandou: o resultado de cada amigo fica em salas_v2/D_<id>/res/<aparelho> ----
+  const DIAS = 30 * 864e5, caminho = id => `salas_v2/D_${id}`;
+  const meus = () => guardar.ler("desafios", {}); // id -> { w, t, v: { aparelho: 1 } } (v = já avisei)
+  const recentes = () => Object.entries(meus()).filter(([, d]) => Date.now() - d.t < DIAS).sort((a, b) => b[1].t - a[1].t).slice(0, 20);
+  const ouvindo = {}, res = {}; let fila = [], falando = false;
+  async function acompanhar() {
+    try {
+      if (!await Nuvem.pronto()) return;
+      for (const [id] of recentes()) {
+        if (ouvindo[id]) continue; ouvindo[id] = true;
+        Nuvem.ouvir(caminho(id) + "/res", v => { res[id] = v || {}; novidades(id); }).catch(() => { ouvindo[id] = false; });
+      }
+    } catch (e) {}
+  }
+  function novidades(id) {
+    const todos = meus(), d = todos[id]; if (!d) return;
+    let espera = false; // quem ainda não disse o nome tem uns segundos para dizer, antes do aviso
+    const novos = Object.entries(res[id]).filter(([k, r]) => { if (!r || !r.t || (d.v || {})[k]) return false; if (!r.nome && Math.abs(Date.now() - r.t) < 25e3) { espera = true; return false; } return true; });
+    if (espera) setTimeout(() => novidades(id), 6e3);
+    if (!novos.length) { if ($("dfLista")) listar(); return; }
+    d.v = Object.assign({}, d.v); novos.forEach(([k]) => { d.v[k] = 1; }); guardar.salvar("desafios", todos); Sync.agendar();
+    guardar.salvar("desafiosNovos", guardar.ler("desafiosNovos", []).concat(novos.map(([k, r]) => ({ id, k, w: d.w, nome: String(r.nome || "").slice(0, 14), ok: !!r.ok, n: r.n | 0 }))).slice(-20));
+    desenharCartao(); novos.forEach(([, r]) => fila.push({ d, r })); falar(); if ($("dfLista")) listar();
+  }
+  // cartão no menu: fica até a pessoa tocar no ✕ ou em Desafiar de novo
+  function desenharCartao() {
+    const el = $("cartaoD"); if (!el) return;
+    const l = guardar.ler("desafiosNovos", []); el.hidden = !l.length; if (!l.length) { el.innerHTML = ""; return; }
+    const linha = x => `<p>${x.ok ? "✅" : "❌"} <b>${esc((res[x.id] && res[x.id][x.k] && String(res[x.id][x.k].nome || "").slice(0, 14)) || x.nome || "Seu amigo")}</b> ${x.ok ? `descobriu sua palavra <b>${esc(comAcento(x.w))}</b> em ${x.n}/6!` : `não descobriu sua palavra <b>${esc(comAcento(x.w))}</b>`}</p>`;
+    el.innerHTML = `<button class="cdX" aria-label="Fechar o aviso">✕</button><h2>💌 Resultado do desafio</h2>${l.slice(-5).reverse().map(linha).join("")}${l.length > 5 ? `<p><small>e mais ${l.length - 5}</small></p>` : ""}<button class="bt zap cdDe">Desafiar de novo</button>`;
+    const fechar = () => { guardar.salvar("desafiosNovos", null); desenharCartao(); };
+    el.querySelector(".cdX").addEventListener("click", fechar);
+    el.querySelector(".cdDe").addEventListener("click", () => { fechar(); criar(); });
+  }
+  // um aviso de cada vez, e só depois da abertura do jogo
+  function falar() {
+    if (falando || !fila.length) return; falando = true;
+    const ir = () => {
+      if ($("abertura") || document.visibilityState === "hidden") return setTimeout(ir, 700);
+      const { d, r } = fila.shift(), nome = String(r.nome || "Seu amigo").slice(0, 14), w = comAcento(d.w);
+      Som.tocar(r.ok ? "conquista" : "tecla");
+      if (G) aviso(r.ok ? `💌 ${nome} descobriu sua palavra ${w} em ${r.n}/6!` : `💌 ${nome} não descobriu sua palavra ${w}!`, 4200); // no meio de uma partida: aviso rápido em cima. No menu, o cartão já mostra
+      setTimeout(() => { falando = false; falar(); }, 5600);
+    };
+    ir();
+  }
+  function listar() {
+    const el = $("dfLista"); if (!el) return;
+    const l = recentes(); el.hidden = !l.length; if (!l.length) return;
+    el.innerHTML = `<h3>Seus desafios</h3>` + l.slice(0, 8).map(([id, d]) => { const rs = Object.values(res[id] || {}).filter(r => r && r.t).sort((a, b) => a.t - b.t); return `<div class="dfL"><b>${esc(comAcento(d.w))}</b><span>${rs.length ? rs.map(r => `${r.ok ? "✅" : "❌"} ${esc(String(r.nome || "Seu amigo").slice(0, 14))}${r.ok ? ` ${r.n}/6` : ""}`).join("<br>") : "⏳ ninguém terminou ainda"}</span></div>`; }).join("");
+  }
+  // o amigo terminou: manda o resultado (vale só a primeira vez)
+  async function mandarResultado(nome) {
+    const a = atual; if (!a || !a.id || meus()[a.id]) return;
+    try {
+      if (!await Nuvem.pronto()) return;
+      const onde = `${caminho(a.id)}/res/${MEU_ID}`, ja = await Nuvem.ler(onde);
+      if (ja) { if (nome) await Nuvem.gravar(onde + "/nome", nome); return; }
+      await Nuvem.gravar(onde, { nome: nome || nomeJogador() || "", ok: a.ok, n: a.n, t: Date.now() });
+    } catch (e) {}
   }
   const zap = txt => "https://wa.me/?text=" + encodeURIComponent(txt);
   function criar() {
     abrirDlg(`<h2 id="dlgT">Desafie um amigo</h2><p class="cd">Escolha uma palavra de 5 letras. Seu amigo recebe um link e tenta descobrir.</p>
       <div class="desf"><label for="dfP">Palavra secreta</label><input id="dfP" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="EX.: PRAIA"><label for="dfN">Seu nome</label><input id="dfN" maxlength="14" autocomplete="off" value="${esc(nomeJogador())}" placeholder="Jogador"></div>
-      <p class="cd" id="dfNota" aria-live="polite"></p><div class="col" id="dfBts"><button class="bt" id="dfOk">Criar o link</button><button class="bt s" id="dfSort">🎲 Sortear uma palavra</button></div>`);
+      <p class="cd" id="dfNota" aria-live="polite"></p><div class="col" id="dfBts"><button class="bt" id="dfOk">Criar o link</button><button class="bt s" id="dfSort">🎲 Sortear uma palavra</button></div><div id="dfLista" hidden></div>`);
+    listar(); acompanhar();
     $("dfSort").addEventListener("click", () => { $("dfP").value = comAcento(BOAS[Math.floor(Math.random() * BOAS.length)]); $("dfNota").textContent = ""; });
     const ok = () => {
       const w = tirarAcento($("dfP").value.trim()), nome = $("dfN").value.trim().replace(/\|/g, "").slice(0, 14);
       if (!/^[A-Z]{5}$/.test(w)) { $("dfNota").textContent = "A palavra precisa ter 5 letras."; return; }
       if (!VALIDA.has(w)) { $("dfNota").textContent = "Essa palavra não está na lista do jogo. Tente outra."; return; }
       if (nome && !nomeJogador()) guardar.salvar("nome", nome);
-      const url = "https://palavra-certa.app.br/#desafio=" + cod(w, nome), txt = `${nome ? nome + " te desafiou" : "Você foi desafiado"} no Palavra Certa! 🟩🟨 Será que você descobre a palavra? ${url}`;
-      $("dfBts").innerHTML = `<p class="cd">Link pronto! A palavra é <b>${esc(comAcento(w))}</b>Não conte para ninguém 🤫</p><a class="bt zap" id="dfZap" href="${esc(zap(txt))}" target="_blank" rel="noopener">Mandar no WhatsApp</a>${navigator.share ? `<button class="bt s" id="dfShare">Mandar por outro app</button>` : ""}<button class="bt s" id="dfCopia">Copiar o link</button><button class="bt s" id="dfOutra">Fazer outro desafio</button>`;
+      const id = Array.from({ length: 12 }, () => "abcdefghijklmnopqrstuvwxyz0123456789"[Math.floor(Math.random() * 36)]).join("");
+      const todos = Object.fromEntries(recentes()); todos[id] = { w, t: Date.now() }; guardar.salvar("desafios", todos); Sync.agendar(); acompanhar(); listar();
+      const url = "https://palavra-certa.app.br/?d=" + cod(w, nome, id), txt = `${nome ? nome + " te desafiou" : "Você foi desafiado"} no Palavra Certa! 🟩🟨 Será que você descobre a palavra? ${url}`;
+      $("dfBts").innerHTML = `<p class="cd">Link pronto! A palavra é <b>${esc(comAcento(w))}</b>Quando a pessoa terminar, o jogo te avisa 💌</p><a class="bt zap" id="dfZap" href="${esc(zap(txt))}" target="_blank" rel="noopener">Mandar no WhatsApp</a>${navigator.share ? `<button class="bt s" id="dfShare">Mandar por outro app</button>` : ""}<button class="bt s" id="dfCopia">Copiar o link</button><button class="bt s" id="dfOutra">Fazer outro desafio</button>`;
       $("dfNota").textContent = ""; $("dlgC").querySelector(".desf").hidden = true;
       if ($("dfShare")) $("dfShare").addEventListener("click", () => navigator.share({ text: txt }).catch(() => {}));
       $("dfCopia").addEventListener("click", async () => { try { await navigator.clipboard.writeText(url); aviso("Link copiado"); } catch (e) { $("dfNota").textContent = url; } });
@@ -1768,33 +1838,52 @@ const Desafio = (() => {
     $("dfOk").addEventListener("click", ok);
     for (const id of ["dfP", "dfN"]) $(id).addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); ok(); } });
   }
-  // abriu um link de desafio
+  // abriu um link de desafio: cai direto no jogo, sem nenhuma janela na frente, mesmo quem nunca jogou
   function receber() {
-    const m = /#desafio=([\w-]+)/.exec(location.hash); if (!m) return false;
-    try { history.replaceState(history.state, "", location.pathname + location.search); } catch (e) {}
-    const d = ler(m[1]); if (!d) { aviso("Esse link de desafio não funciona", 2600); return false; }
+    const m = /[?&]d=([\w-]+)/.exec(location.search) || /#(?:desafio|d)=([\w-]+)/.exec(location.hash);
+    let d = null, chutes = null;
+    if (m) {
+      try { history.replaceState(history.state, "", location.pathname + location.search.replace(/([?&])d=[\w-]+&?/, "$1").replace(/[?&]$/, "") + (/^#(desafio|d)=/.test(location.hash) ? "" : location.hash)); } catch (e) {}
+      d = ler(m[1]);
+      if (!d) {
+        setTimeout(() => { abrirDlg(`<h2 id="dlgT">O link veio cortado</h2><p class="cd">Peça para a pessoa copiar e mandar o desafio de novo.</p><div class="col"><button class="bt" id="dfVai">Jogar enquanto isso</button></div>`); $("dfVai").addEventListener("click", fecharDlg); }, 0);
+        return false;
+      }
+    } else if (!G) { // a página recarregou no meio do desafio: continua
+      try { const s = JSON.parse(sessionStorage.getItem("pc2:desafio") || "null"); if (s && VALIDA.has(s.w)) { d = s; chutes = (s.chutes || []).filter(c => c.length === s.w.length); } } catch (e) {}
+    }
+    if (!d) return false;
     if (G && G.tipo === "online") { aviso("Saia da sala para abrir o desafio", 2600); return false; }
-    if (G) voltarMenu();
-    const novato = !guardar.ler("visita", 0) && !guardar.ler("conta:convite", 0);
+    fecharDlg(); if (G) voltarMenu();
     guardar.salvar("visita", guardar.ler("visita", 0) || Date.now());
-    quem = d.nome;
-    novoJogo("desafio", "desafio", [d.w], null, { sub: quem ? "Desafio de " + quem : "Desafio" });
-    abrirDlg(`<h2 id="dlgT">${quem ? esc(quem) + " te desafiou!" : "Você foi desafiado!"}</h2><p class="cd">Descubra a palavra de ${d.w.length} letras em 6 tentativas.</p>
-      ${novato ? `<p class="cd legenda"><span class="tl c">A</span> letra certa no lugar certo</p><p class="cd legenda"><span class="tl p">B</span> tem na palavra, em outro lugar</p><p class="cd legenda"><span class="tl a">C</span> não tem na palavra</p>` : ""}
-      <div class="col"><button class="bt" id="dfVai">Aceitar o desafio</button></div>`);
-    $("dfVai").addEventListener("click", fecharDlg);
+    atual = { w: d.w, nome: d.nome, id: d.id || "" }; quem = d.nome;
+    novoJogo("desafio", "desafio", [d.w], chutes ? { chutes } : null, { sub: quem ? "Desafio de " + quem : "Desafio" });
+    salvar();
     return true;
   }
+  function salvar() { try { if (atual && G && G.tipo === "desafio" && !G.fim) sessionStorage.setItem("pc2:desafio", JSON.stringify(Object.assign({ chutes: G.chutes }, atual))); else sessionStorage.removeItem("pc2:desafio"); } catch (e) {} }
+  function desenhar() {
+    if (!G || G.tipo !== "desafio") return;
+    $("placar").innerHTML = `<div class="pl temaP"><span aria-hidden="true">💌</span> ${quem ? esc(quem) + " te desafiou!" : "Você foi desafiado!"}</div><span class="nota plN dfCores"><i class="c"></i> lugar certo <i class="p"></i> outro lugar <i class="a"></i> não tem</span>`;
+  }
+  function terminou() { atual.ok = G.venceu; atual.n = G.chutes.length; salvar(); mandarResultado(); Contador.jogo(); }
   function fim() {
     const g = textoCompartilhar().split("\n\n").slice(1).join("\n"), n = G.chutes.length;
     const txt = (G.venceu ? `Descobri a palavra${quem ? " de " + quem : ""} em ${n}/6! 😎` : `A palavra${quem ? " de " + quem : ""} me venceu 😅`) + `\n${g}\nhttps://palavra-certa.app.br`;
     abrirDlg(`<h2 id="dlgT">${G.venceu ? "Desafio vencido! 🏆" : "Não foi dessa vez"}</h2><p class="cd">A palavra${quem ? " de " + esc(quem) : ""} era</p><div class="palavras">${quadroPalavra(comAcento(G.alvos[0]), G.venceu ? "ok" : "no")}</div>${dicaSignificado()}
+      ${atual && atual.id && quem && !meus()[atual.id] ? nomeJogador() ? `<p class="cd">${esc(quem)} vai receber o aviso do seu resultado 💌</p>` : `<div class="nomeRk" id="dfQuem"><label for="dfMeu">Seu nome, para ${esc(quem)} saber que foi você</label><div class="linhaNome"><input id="dfMeu" maxlength="14" placeholder="Seu nome" autocomplete="off"><button class="bt s" id="dfDizer">Enviar</button></div></div>` : ""}
       <div class="col"><button class="bt" id="dfVolta">Desafiar de volta</button><a class="bt s" href="${esc(zap(txt))}" target="_blank" rel="noopener">Mandar o resultado no WhatsApp</a><button class="bt s" id="bMenu2">Ver os outros modos</button></div>`);
     $("dfVolta").addEventListener("click", criar);
+    if ($("dfDizer")) $("dfDizer").addEventListener("click", () => {
+      const nome = $("dfMeu").value.trim().slice(0, 14); if (!nome) return aviso("Digite seu nome");
+      guardar.salvar("nome", nome); mandarResultado(nome); $("dfQuem").innerHTML = `<p class="cd">Enviado! ${esc(quem)} vai ver seu resultado 💌</p>`;
+    });
     $("bMenu2").addEventListener("click", () => { fecharDlg(); voltarMenu(); });
   }
   addEventListener("hashchange", receber);
-  return { criar, receber, fim };
+  // saiu do desafio pelo botão de voltar: não reabre sozinho depois
+  const largar = () => { atual = null; try { sessionStorage.removeItem("pc2:desafio"); } catch (e) {} };
+  return { criar, receber, fim, desenhar, salvar, terminou, acompanhar, desenharCartao, largar };
 })();
 
 // ================== Sincronizar aparelhos ==================
@@ -1837,6 +1926,7 @@ const Sync = (() => {
       v: 1, t: Date.now(), stats,
       relogio: { recorde: guardar.ler("recorde:relogio", 0), stats: guardar.ler("stats:relogio", { jogos: 0, total: 0 }) },
       rel10s: { recorde: guardar.ler("recorde:rel10s", 0), stats: guardar.ler("stats:rel10s", { jogos: 0, total: 0 }) },
+      desafios: guardar.ler("desafios", {}),
       extras: { seis: statsDe("seis"), tema: statsDe("tema"), dtema: guardar.ler("dia:tema", null), temas: guardar.ler("temas", {}), sobrev: Pts.ler("sobrev"), emb: Pts.ler("emb") },
       conquistas: guardar.ler("conquistas", {}),
       historico: guardar.ler("historico", []).slice(0, 150),
@@ -1857,6 +1947,9 @@ const Sync = (() => {
       const x = a[k] || {}, y = b[k] || {}, zero = { jogos: 0, total: 0 };
       r[k] = { recorde: Math.max(x.recorde || 0, y.recorde || 0), stats: maior(x.stats || zero, y.stats || zero, jogos) };
     }
+    r.desafios = {};
+    for (const src of [a.desafios || {}, b.desafios || {}]) for (const id in src) { const o = r.desafios[id]; r.desafios[id] = { w: src[id].w, t: src[id].t, v: Object.assign({}, o && o.v, src[id].v) }; }
+    r.desafios = Object.fromEntries(Object.entries(r.desafios).sort((x, y) => y[1].t - x[1].t || (x[0] < y[0] ? -1 : 1)).slice(0, 20));
     const xa = a.extras || {}, xb = b.extras || {}, x = r.extras = {};
     for (const k of ["seis", "tema"]) x[k] = maior(xa[k], xb[k], jogos) || { jogos: 0 };
     for (const k of ["sobrev", "emb"]) { const p = xa[k] || {}, q = xb[k] || {}; x[k] = { recorde: Math.max(p.recorde || 0, q.recorde || 0), jogos: Math.max(p.jogos || 0, q.jogos || 0) }; }
@@ -1882,6 +1975,7 @@ const Sync = (() => {
   function aplicar(p) {
     for (const m of MODOS_ST) if (p.stats && p.stats[m]) guardar.salvar("stats:" + m, Object.assign({ dist: [] }, p.stats[m], { dist: lista(p.stats[m].dist) }));
     for (const k of ["relogio", "rel10s"]) if (p[k]) { guardar.salvar("recorde:" + k, p[k].recorde || 0); if (p[k].stats) guardar.salvar("stats:" + k, p[k].stats); }
+    if (p.desafios) { const antes = Object.keys(guardar.ler("desafios", {})).length; guardar.salvar("desafios", p.desafios); if (Object.keys(p.desafios).length !== antes) Desafio.acompanhar(); }
     if (p.extras) {
       for (const k of ["seis", "tema"]) if (p.extras[k]) guardar.salvar("stats:" + k, Object.assign({ vitorias: 0, seq: 0, melhor: 0, dist: [] }, p.extras[k], { dist: lista(p.extras[k].dist) }));
       for (const k of ["sobrev", "emb"]) if (p.extras[k]) guardar.salvar("pts:" + k, p.extras[k]);
@@ -3268,6 +3362,7 @@ Sync.sincronizar();
 Conta.iniciar();
 Camp.iniciar();
 Rapida.presenca();
+Desafio.acompanhar();
 
 // ================== Abertura ==================
 (async function abertura() {

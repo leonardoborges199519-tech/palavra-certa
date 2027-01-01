@@ -329,6 +329,10 @@
       const s = (await ler("salas_v2")) || {}, limite = Date.now() - 864e5, apagar = {};
       for (const [c, x] of Object.entries(s)) {
         if (c === "FILA") continue; // fila da partida rápida e salas abertas
+        if (c.startsWith("D_")) { // resultados do Desafie um amigo: guarda por 30 dias
+          if (Math.max(0, ...Object.values((x && x.res) || {}).map(r => r.t || 0)) < Date.now() - 30 * 864e5) apagar[c] = null;
+          continue;
+        }
         const criado = x && x.sala && x.sala.criado || 0;
         const visto = Math.max(0, ...Object.values((x && x.jogadores) || {}).map(j => j.visto || 0));
         if (Math.max(criado, visto) < limite) apagar[c] = null;

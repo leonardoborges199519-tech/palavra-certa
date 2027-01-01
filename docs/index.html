@@ -114,6 +114,7 @@ header h1 small{display:block;font-size:12px;font-weight:500;color:var(--muted);
     </div>
     <div class="barraLoja"><button class="lojaBt" id="bLoja"><span class="lbEnf" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span class="lbIco" aria-hidden="true">🛍️</span><span class="lbTx"><b>Loja</b><small>Personalize o seu jogo</small></span><span class="sld">🪙 <b id="saldo">0</b></span><em class="lbNovo" id="lojaNovo" hidden>NOVO</em></button></div>
     <div class="recado" id="recado" hidden></div>
+    <section class="cartaoD" id="cartaoD" role="status" hidden></section>
     <section class="diaCard" aria-label="Palavra do dia">
       <h2>Palavra do dia</h2><div class="faixaDia" id="faixaDia" hidden></div>
       <div class="diaBts"><button class="bt s" data-jogar="solo" data-tipo="dia"><b>Solo</b><small id="fSolo"></small></button><button class="bt s" data-jogar="dueto" data-tipo="dia"><b>Dueto</b><small id="fDueto"></small></button><button class="bt s" data-jogar="quarteto" data-tipo="dia"><b>Quarteto</b><small id="fQuarteto"></small></button><button class="bt s" data-jogar="tema" data-tipo="dia"><b>Tema</b><small id="fTema"></small></button></div>
@@ -534,6 +535,9 @@ body:has(#procura:not([hidden])) #jogo{padding-top:54px}
 .chk{display:flex!important;gap:10px;align-items:center;color:var(--ink)!important;cursor:pointer}.chk input{width:24px!important;height:24px;min-height:0!important;flex:none;accent-color:var(--certa)}.chk small{display:block;font-weight:500;color:var(--muted)}
 #abertas{display:flex;flex-direction:column;gap:6px}#abertas .nota{text-align:center}.salaAb{display:flex;justify-content:space-between;align-items:center;min-height:46px;padding:6px 14px;border:2px solid var(--line);border-radius:10px;background:var(--tile);color:var(--ink);font:inherit;font-size:15px;cursor:pointer}
 .desf{display:flex;flex-direction:column;gap:6px;text-align:left}.desf[hidden]{display:none}.desf label{font-weight:700;font-size:14px;color:var(--muted)}.desf input{width:100%;min-height:48px;font:inherit;font-size:18px;padding:10px 14px;border:2px solid var(--line);border-radius:10px;background:var(--tile);color:var(--ink);text-align:center}#dfP{text-transform:uppercase;letter-spacing:3px;font-weight:700}
+.dfCores i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin:0 2px 0 6px}.dfCores .c{background:var(--certa)}.dfCores .p{background:var(--quase)}.dfCores .a{background:var(--errada)}
+.cartaoD{position:relative;max-width:640px;margin:14px auto 0;padding:14px 16px;border-radius:16px;background:var(--card);border:2px solid #1f7a4d;display:flex;flex-direction:column;gap:8px}.cartaoD[hidden]{display:none}.cartaoD h2{margin:0;font-size:17px;padding-right:40px}.cartaoD p{margin:0;font-size:16px;line-height:1.35}.cartaoD .bt{flex:none}.cdX{position:absolute;top:4px;right:4px;width:44px;height:44px;border:0;background:none;color:var(--muted);font-size:18px;font-weight:800;cursor:pointer}
+#dfLista{margin-top:16px;text-align:left}.dfL{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-top:1px solid var(--line);font-size:15px}.dfL span{text-align:right;color:var(--muted)}
 .legenda{display:flex;align-items:center;justify-content:center;gap:10px;margin:6px 0}.legenda .tl{--t:34px}
 .portal #bDesafiar{display:none}
 @media(max-width:360px){.abas button{font-size:13px}.diaBts{grid-template-columns:1fr 1fr}.pnl .modo{padding:11px}.pnl .modo h2{font-size:16px}.embL{font-size:24px}}

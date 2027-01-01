@@ -1078,7 +1078,7 @@ function abrirAjuda() {
   <p><b>Contra o relógio</b>: ${REL_MIN} minutos para acertar o máximo de palavras. Acertou ou errou, vem outra na hora.</p>
   <p><b>Sobrevivência</b>: você tem 3 vidas e perde uma a cada palavra que não acertar. Com 5 acertos as tentativas caem para 5, e com 10 caem para 4. Se sair no meio, continua de onde parou.</p>
   <p><b>Embaralhada</b>: monte a palavra com as letras misturadas. São ${EMB_MIN} minutos, e pular custa 5 segundos.</p>
-  <p><b>Temas</b>: escolha Animais, Comidas, Lugares ou Futebol, ou deixe no Surpresa. As palavras têm 5 ou 6 letras. Quem descobre todas as palavras de um tema ganha 100 moedas.</p>
+  <p><b>Temas</b>: escolha Animais, Comidas, Lugares ou Futebol, ou deixe no Surpresa. Quem descobre todas as palavras de um tema ganha 100 moedas.</p>
   <p><b>Jogar com qualquer um</b>: o jogo procura outra pessoa que também quer jogar. Com desconhecidos não tem chat de voz, só reações, e dá para denunciar um nome no 🚩.</p>
   <p><b>Desafie um amigo</b>: escolha a palavra e mande o link. Não precisa de conta nem de sala.</p>
   <p><b>Ranking</b>: as palavras do dia e os modos da aba Desafio entram no ranking do dia (no troféu). Ganha quem acerta em menos tentativas; no empate, quem foi mais rápido. Os 3 primeiros de cada dia ganham medalha 🥇🥈🥉, que chega no dia seguinte.</p>
@@ -1146,7 +1146,7 @@ function abrirConfig() {
   <h3>Conta</h3><div id="contaArea"></div>
   <h3>Sincronizar por código (sem conta)</h3><div id="syncArea"></div>
   <div class="col"><button class="bt s" id="bZerar">Zerar estatísticas</button></div>
-  <p class="cd" style="margin-top:14px">Palavra Certa · versão 3.0.0 · <a href="#" id="cfgPix">💚 Apoiar com Pix</a><br>© 2026 Leonardo Borges · Todos os direitos reservados<br><small>Lista de palavras derivada de <a href="https://github.com/pythonprobr/palavras" target="_blank" rel="noopener">pythonprobr/palavras</a> (MPL-2.0), do corretor do LibreOffice. <a href="https://github.com/leonardoborges199519-tech/palavra-certa#cr%C3%A9ditos" target="_blank" rel="noopener">Créditos</a> · <a href="${SITE}sobre.html" target="_blank" rel="noopener">Sobre</a> · <a href="${SITE}privacidade.html" target="_blank" rel="noopener">Privacidade</a></small></p>`);
+  <p class="cd" style="margin-top:14px">Palavra Certa · versão 3.0.1 · <a href="#" id="cfgPix">💚 Apoiar com Pix</a><br>© 2026 Leonardo Borges · Todos os direitos reservados<br><small>Lista de palavras derivada de <a href="https://github.com/pythonprobr/palavras" target="_blank" rel="noopener">pythonprobr/palavras</a> (MPL-2.0), do corretor do LibreOffice. <a href="https://github.com/leonardoborges199519-tech/palavra-certa#cr%C3%A9ditos" target="_blank" rel="noopener">Créditos</a> · <a href="${SITE}sobre.html" target="_blank" rel="noopener">Sobre</a> · <a href="${SITE}privacidade.html" target="_blank" rel="noopener">Privacidade</a></small></p>`);
   Conta.painel($("contaArea"));
   Sync.painel($("syncArea"));
   $("cfgPix").addEventListener("click", e => { e.preventDefault(); Pix.abrir(); });
@@ -1237,7 +1237,7 @@ function jogar(modo, tipo) {
   if (tipo === "dia") {
     const s = guardar.ler("dia:" + modo, null);
     const alvos = palavrasDoDia(modo);
-    novoJogo(modo, "dia", alvos, s && s.dia === hojeStr() ? s : null, modo === "tema" ? { sub: "Tema do dia" } : {});
+    novoJogo(modo, "dia", alvos, s && s.dia === hojeStr() && (s.chutes || []).every(c => c.length === alvos[0].length) ? s : null, modo === "tema" ? { sub: "Tema do dia" } : {});
   } else {
     const s = guardar.ler("livre:" + modo, null);
     if (s && !s.fim && Array.isArray(s.alvos) && s.alvos.length === MODOS[modo].n) return novoJogo(modo, "livre", s.alvos, s);
@@ -1705,7 +1705,7 @@ const Temas = (() => {
   function desenhar() {
     if (!G || G.modo !== "tema") return;
     const x = G.tipo === "dia" ? doDia() : TEMAS[G.tema || atual];
-    $("placar").innerHTML = `<div class="pl temaP"><span aria-hidden="true">${x.e}</span> ${esc(x.nome)}</div><span class="nota plN">${G.L} letras</span>`;
+    $("placar").innerHTML = `<div class="pl temaP"><span aria-hidden="true">${x.e}</span> ${esc(x.nome)}</div>`;
   }
   function registrar() {
     const w = G.alvos[0], id = G.tema;
@@ -1749,13 +1749,13 @@ const Desafio = (() => {
   }
   const zap = txt => "https://wa.me/?text=" + encodeURIComponent(txt);
   function criar() {
-    abrirDlg(`<h2 id="dlgT">Desafie um amigo</h2><p class="cd">Escolha uma palavra de 5 ou 6 letras. Seu amigo recebe um link e tenta descobrir.</p>
-      <div class="desf"><label for="dfP">Palavra secreta</label><input id="dfP" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="EX.: PRAIA"><label for="dfN">Seu nome</label><input id="dfN" maxlength="14" autocomplete="off" value="${esc(nomeJogador())}" placeholder="Jogador"></div>
+    abrirDlg(`<h2 id="dlgT">Desafie um amigo</h2><p class="cd">Escolha uma palavra de 5 letras. Seu amigo recebe um link e tenta descobrir.</p>
+      <div class="desf"><label for="dfP">Palavra secreta</label><input id="dfP" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="EX.: PRAIA"><label for="dfN">Seu nome</label><input id="dfN" maxlength="14" autocomplete="off" value="${esc(nomeJogador())}" placeholder="Jogador"></div>
       <p class="cd" id="dfNota" aria-live="polite"></p><div class="col" id="dfBts"><button class="bt" id="dfOk">Criar o link</button><button class="bt s" id="dfSort">🎲 Sortear uma palavra</button></div>`);
     $("dfSort").addEventListener("click", () => { $("dfP").value = comAcento(BOAS[Math.floor(Math.random() * BOAS.length)]); $("dfNota").textContent = ""; });
     const ok = () => {
       const w = tirarAcento($("dfP").value.trim()), nome = $("dfN").value.trim().replace(/\|/g, "").slice(0, 14);
-      if (!/^[A-Z]{5,6}$/.test(w)) { $("dfNota").textContent = "A palavra precisa ter 5 ou 6 letras."; return; }
+      if (!/^[A-Z]{5}$/.test(w)) { $("dfNota").textContent = "A palavra precisa ter 5 letras."; return; }
       if (!VALIDA.has(w)) { $("dfNota").textContent = "Essa palavra não está na lista do jogo. Tente outra."; return; }
       if (nome && !nomeJogador()) guardar.salvar("nome", nome);
       const url = "https://palavra-certa.app.br/#desafio=" + cod(w, nome), txt = `${nome ? nome + " te desafiou" : "Você foi desafiado"} no Palavra Certa! 🟩🟨 Será que você descobre a palavra? ${url}`;

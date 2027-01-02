@@ -106,9 +106,8 @@ function avaliar(chute, alvo) { // "c" certa, "p" presente, "a" ausente
 
 // ================== Tema ==================
 function aplicarTema() {
-  const t = guardar.ler("tema", "auto");
-  if (t === "auto") document.documentElement.removeAttribute("data-theme");
-  else document.documentElement.setAttribute("data-theme", t);
+  const t = guardar.ler("tema", "light");
+  document.documentElement.setAttribute("data-theme", t); // começa sempre no claro; "auto" segue o aparelho, só se a pessoa escolher
 }
 aplicarTema();
 // Animações: ligadas por padrão, mesmo se o Windows estiver com "efeitos de animação" desligados
@@ -1100,16 +1099,23 @@ function abrirStats(modo = "solo") {
 }
 
 function abrirTrofeus(aba = "rec") {
-  const tabs = `<div class="tabs"><button data-a="rec" aria-pressed="${aba === "rec"}">Recordes</button><button data-a="rank" aria-pressed="${aba === "rank"}">Ranking</button><button data-a="conq" aria-pressed="${aba === "conq"}">Conquistas</button><button data-a="hist" aria-pressed="${aba === "hist"}">Histórico</button></div>`;
+  const tabs = `<div class="tabs trofT">${[["rec", "🏆", "Recordes"], ["rank", "📊", "Ranking"], ["conq", "🎖️", "Conquistas"], ["hist", "🕘", "Histórico"]].map(([a, e, n]) => `<button data-a="${a}" aria-pressed="${aba === a}"><span aria-hidden="true">${e}</span>${n}</button>`).join("")}</div>`;
   let corpo;
   if (aba === "rec") {
     const sd = seqDia(), c = contarMedalhas(), rr = guardar.ler("recorde:rel10s", 0), r2 = guardar.ler("recorde:relogio", 0);
-    const card = (em, nome, valor, unidade, extra) => `<div class="rc"><span class="em">${em}</span><b>${nome}</b><strong>${valor}</strong><span>${unidade}</span>${extra ? `<small>${extra}</small>` : ""}</div>`;
-    const modo = m => { const s = statsDe(m); return card("🏆", MODOS[m].nome, s.melhor || 0, "vitórias seguidas", `agora: ${s.seq || 0}`); };
-    corpo = `<div class="recs">${modo("solo")}${modo("dueto")}${modo("quarteto")}${modo("seis")}${card("❤️", "Sobrevivência", Pts.ler("sobrev").recorde, "palavras", "")}${card("🔀", "Embaralhada", Pts.ler("emb").recorde, `palavras em ${EMB_MIN} min`, "")}${card("⏱️", "Contra o relógio", rr, `palavras em ${REL_MIN} min`, r2 ? `em 2 min: ${r2}` : "")}${card("🔥", "Palavra do dia", sd.melhor, "dias seguidos", `agora: ${sd.atual}`)}</div>
-    <h3>Medalhas do ranking do dia</h3>
-    <div class="meds3"><div><span>🥇</span><b>${c[0]}</b><small>ouro</small></div><div><span>🥈</span><b>${c[1]}</b><small>prata</small></div><div><span>🥉</span><b>${c[2]}</b><small>bronze</small></div></div>
-    <p class="cd">Termine a palavra do dia ou um modo da aba Desafio entre os 3 primeiros do ranking. No dia seguinte a medalha chega e fica guardada para sempre.</p>`;
+    // uma linha por modo, separadas nos mesmos grupos (e cores) do menu
+    const lin = (em, nome, extra, valor, un) => `<div class="rl ${valor ? "" : "zero"}"><span class="em" aria-hidden="true">${em}</span><span class="nm"><b>${nome}</b>${extra ? `<small>${extra}</small>` : ""}</span><span class="vl"><strong>${valor}</strong><small>${un}</small></span></div>`;
+    const modo = (m, em) => { const s = statsDe(m), v = s.melhor || 0; return lin(em, MODOS[m].nome, s.seq ? `agora: ${s.seq}` : "", v, v === 1 ? "vitória seguida" : "vitórias seguidas"); };
+    const pal = n => n === 1 ? "palavra" : "palavras";
+    const grupo = (cls, nome, linhas) => `<section class="rg ${cls}" ${cls === "dia" || cls === grupoRec ? "" : "hidden"}><h3>${nome}</h3>${linhas}</section>`;
+    const escolher = `<div class="rgT">${[["cla", "🟩", "Clássico"], ["des", "🔥", "Desafio"], ["tem", "🎨", "Temas"]].map(([c, e, n]) => `<button class="${c}" data-g="${c}" aria-pressed="${c === grupoRec}"><span aria-hidden="true">${e}</span> ${n}</button>`).join("")}</div>`;
+    const sv = Pts.ler("sobrev").recorde, em = Pts.ler("emb").recorde;
+    corpo = `<div class="meds3 faixa"><div><span>🥇</span><b>${c[0]}</b></div><div><span>🥈</span><b>${c[1]}</b></div><div><span>🥉</span><b>${c[2]}</b></div></div>
+    <p class="cd medN"><small>Fique entre os 3 primeiros do ranking do dia e ganhe uma medalha no dia seguinte.</small></p>`
+      + grupo("dia", "Palavra do dia", lin("📅", "Dias jogando", sd.atual ? `agora: ${sd.atual}` : "", sd.melhor, sd.melhor === 1 ? "dia seguido" : "dias seguidos"))
+      + escolher + grupo("cla", "Clássico", modo("solo", "1️⃣") + modo("dueto", "2️⃣") + modo("quarteto", "4️⃣") + modo("seis", "6️⃣"))
+      + grupo("des", "Desafio", lin("❤️", "Sobrevivência", "", sv, pal(sv)) + lin("🔀", "Embaralhada", `em ${EMB_MIN} minutos`, em, pal(em)) + lin("⏱️", "Contra o relógio", `em ${REL_MIN} minutos`, rr, pal(rr)) + (r2 ? lin("⏱️", "Relógio antigo", "em 2 minutos", r2, pal(r2)) : ""))
+      + grupo("tem", "Temas", Object.keys(TEMAS).map(id => { const n = Temas.achadas(id).length; return lin(TEMAS[id].e, TEMAS[id].nome, "", n, `de ${TEMAS[id].palavras.length}`); }).join(""));
   } else if (aba === "rank") corpo = `<div id="rankArea"></div>`;
   else if (aba === "conq") {
     const c = guardar.ler("conquistas", {});
@@ -1129,12 +1135,17 @@ function abrirTrofeus(aba = "rec") {
   }
   abrirDlg(`<h2 id="dlgT">Seus troféus</h2>${tabs}${corpo}`);
   $("dlgC").querySelectorAll(".tabs button").forEach(b => b.addEventListener("click", () => abrirTrofeus(b.dataset.a)));
+  $("dlgC").querySelectorAll("[data-g]").forEach(b => b.addEventListener("click", () => {
+    grupoRec = b.dataset.g;
+    $("dlgC").querySelectorAll("[data-g]").forEach(x => x.setAttribute("aria-pressed", x === b));
+    $("dlgC").querySelectorAll(".rg:not(.dia)").forEach(x => { x.hidden = !x.classList.contains(grupoRec); });
+  }));
   if (aba === "rank") Ranking.painel($("rankArea"), modoRank);
 }
-let modoRank = "solo";
+let modoRank = "solo", grupoRec = "cla"; // grupoRec: grupo aberto nos recordes
 
 function abrirConfig() {
-  const t = guardar.ler("tema", "auto");
+  const t = guardar.ler("tema", "light");
   const op = [["auto", "Automático"], ["light", "Claro"], ["dark", "Escuro"]].map(([v, n]) => `<button data-t="${v}" aria-pressed="${t === v}">${n}</button>`).join("");
   const an = animOn() ? "on" : "off";
   const opA = [["on", "Ligadas"], ["off", "Desligadas"]].map(([v, n]) => `<button data-a="${v}" aria-pressed="${an === v}">${n}</button>`).join("");
@@ -1148,7 +1159,7 @@ function abrirConfig() {
   <h3>Conta</h3><div id="contaArea"></div>
   <h3>Sincronizar por código (sem conta)</h3><div id="syncArea"></div>
   <div class="col"><button class="bt s" id="bZerar">Zerar estatísticas</button></div>
-  <p class="cd" style="margin-top:14px">Palavra Certa · versão 3.0.3 · <a href="#" id="cfgPix">💚 Apoiar com Pix</a><br>© 2026 Leonardo Borges · Todos os direitos reservados<br><small>Lista de palavras derivada de <a href="https://github.com/pythonprobr/palavras" target="_blank" rel="noopener">pythonprobr/palavras</a> (MPL-2.0), do corretor do LibreOffice. <a href="https://github.com/leonardoborges199519-tech/palavra-certa#cr%C3%A9ditos" target="_blank" rel="noopener">Créditos</a> · <a href="${SITE}sobre.html" target="_blank" rel="noopener">Sobre</a> · <a href="${SITE}privacidade.html" target="_blank" rel="noopener">Privacidade</a></small></p>`);
+  <p class="cd" style="margin-top:14px">Palavra Certa · versão 3.0.4 · <a href="#" id="cfgPix">💚 Apoiar com Pix</a><br>© 2026 Leonardo Borges · Todos os direitos reservados<br><small>Lista de palavras derivada de <a href="https://github.com/pythonprobr/palavras" target="_blank" rel="noopener">pythonprobr/palavras</a> (MPL-2.0), do corretor do LibreOffice. <a href="https://github.com/leonardoborges199519-tech/palavra-certa#cr%C3%A9ditos" target="_blank" rel="noopener">Créditos</a> · <a href="${SITE}sobre.html" target="_blank" rel="noopener">Sobre</a> · <a href="${SITE}privacidade.html" target="_blank" rel="noopener">Privacidade</a></small></p>`);
   Conta.painel($("contaArea"));
   Sync.painel($("syncArea"));
   $("cfgPix").addEventListener("click", e => { e.preventDefault(); Pix.abrir(); });
@@ -1389,6 +1400,7 @@ const Ranking = (() => {
   // o de 2 minutos fica à vista até acabar a semana em que mudou
   const MODOS_RK = ["solo", "dueto", "quarteto", "tema", "rel10s", "sobrev", "emb", ...(hojeStr() < "2027-01-04" ? ["relogio"] : [])], MURAL = ["solo", "dueto", "quarteto", "seis", "rel10s", "sobrev", "emb", "relogio", "dia"];
   const nomeMural = { solo: "Solo", dueto: "Dueto", quarteto: "Quarteto", seis: "6 letras", tema: "Tema do dia", sobrev: "Sobrevivência", emb: "Embaralhada", rel10s: "Relógio", relogio: "Relógio 2 min", dia: "🔥 Do dia" };
+  const nomeSel = { rel10s: "Contra o relógio", relogio: "Relógio antigo (2 min)", dia: "Palavra do dia" }; // nomes na lista de escolher o modo
   let vista = "hoje";
   const nomeLinha = x => `${x.av ? esc(String(x.av).slice(0, 4)) + " " : ""}${esc(x.nome || "Jogador")}${x.criador ? " 👑" : ""}${textoMedalhas(x.med) ? ` <small class="md">${textoMedalhas(x.med)}</small>` : ""}${x.id === idRank() ? " (você)" : ""}${x.tit ? `<small class="tit">${esc(String(x.tit).slice(0, 24))}</small>` : ""}`;
   const pos3 = i => i < 3 ? ["🥇", "🥈", "🥉"][i] : (i + 1) + "º";
@@ -1454,8 +1466,8 @@ const Ranking = (() => {
       const modos = v === "recordes" ? MURAL : MODOS_RK;
       if (!modos.includes(m)) m = "solo";
       if (MODOS_RK.includes(m)) modoRank = m;
-      const vistas = compacto ? "" : `<div class="tabs vistas">${[["hoje", "Hoje"], ["semana", "Semana"], ["recordes", "Mural"]].map(([x, n]) => `<button data-v="${x}" aria-pressed="${x === v}">${n}</button>`).join("")}</div>`;
-      const abas = compacto ? "" : vistas + `<div class="tabs mini">${modos.map(x => `<button data-rm="${x}" aria-pressed="${x === m}">${nomeMural[x]}</button>`).join("")}</div>`;
+      const vistas = compacto ? "" : `<div class="seg vistas">${[["hoje", "Hoje"], ["semana", "Semana"], ["recordes", "Mural"]].map(([x, n]) => `<button data-v="${x}" aria-pressed="${x === v}">${n}</button>`).join("")}</div>`;
+      const abas = compacto ? "" : vistas + `<label class="escM"><span>Modo</span><select data-rs>${[["Clássico", ["solo", "dueto", "quarteto", "seis"]], ["Desafio", ["sobrev", "emb", "rel10s", "relogio"]], ["Todo dia", ["tema", "dia"]]].map(([g, ms]) => `<optgroup label="${g}">${ms.filter(x => modos.includes(x)).map(x => `<option value="${x}" ${x === m ? "selected" : ""}>${nomeSel[x] || nomeMural[x]}</option>`).join("")}</optgroup>`).join("")}</select></label>`;
       el.innerHTML = abas + `<p class="cd">Carregando…</p>`;
       let html;
       try { html = v === "hoje" ? await htmlHoje(m) : v === "semana" ? await htmlSemana(m) : await htmlMural(m); }
@@ -1463,7 +1475,7 @@ const Ranking = (() => {
       if (!el.isConnected) return;
       html += `<div class="nomeRk"><label for="rkNome">Seu nome no ranking</label><div class="linhaNome"><input id="rkNome" maxlength="14" value="${esc(nomeJogador())}" placeholder="Jogador" autocomplete="off"><button class="bt s" id="rkSalvar">Salvar</button></div></div>`;
       el.innerHTML = abas + html;
-      el.querySelectorAll("[data-rm]").forEach(b => b.addEventListener("click", () => desenhar(b.dataset.rm)));
+      if (el.querySelector("[data-rs]")) el.querySelector("[data-rs]").addEventListener("change", e => desenhar(e.target.value));
       el.querySelectorAll("[data-v]").forEach(b => b.addEventListener("click", () => { vista = b.dataset.v; desenhar(m); }));
       if (el.querySelector("#rkConta")) el.querySelector("#rkConta").addEventListener("click", () => Conta.abrir());
       el.querySelector("#rkSalvar").addEventListener("click", async () => {

@@ -17,13 +17,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap">
 <style>
-:root{color-scheme:light dark;
+:root{color-scheme:light;
 --bg:light-dark(#e9dcc9,#1b1712);--bar:light-dark(#dfd1b8,#241f18);--tile:light-dark(#fffaf0,#2a241c);
 --line:light-dark(#c2b280,#4d4233);--ink:light-dark(#3f3a30,#f1e8d8);--muted:light-dark(#7d7463,#a99c86);
 --key:light-dark(#d3c5ab,#3a3226);--keyink:light-dark(#3f3a30,#f1e8d8);--brown:light-dark(#6b5a2e,#d8c08a);
 --certa:light-dark(#538d4e,#5c9b55);--quase:light-dark(#b59f3b,#c2a640);--errada:light-dark(#8b8372,#4c4539);
 --card:light-dark(#f5ebd7,#241f18);--t:60px}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=auto]{color-scheme:light dark}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,"Segoe UI",sans-serif;overflow-x:clip;display:flex;flex-direction:column;-webkit-tap-highlight-color:transparent;touch-action:manipulation;padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right);overscroll-behavior:none}
@@ -511,6 +511,16 @@ textarea.sh{width:100%;min-height:120px;font:14px/1.4 ui-monospace,monospace;bac
 .diaBts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .diaBts .bt{padding:8px 2px;display:flex;flex-direction:column;align-items:center;gap:1px;position:relative}.diaBts b{font-size:15px}.diaBts small{font-size:12px;font-weight:500;color:var(--muted);white-space:nowrap}
 .diaBts .bt.pend::after{top:-5px!important;right:-5px!important}
+.trofT{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.trofT button{min-height:58px;border-radius:12px;padding:6px 1px;font-size:12.5px;letter-spacing:-.1px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;white-space:nowrap}.trofT button span{font-size:20px;line-height:1.1}
+.meds3.faixa div{flex-direction:row;justify-content:center;gap:6px;padding:6px}.meds3.faixa span{font-size:22px}.meds3.faixa b{font-size:20px}.medN{margin:8px 0 4px}
+.rg{--c:var(--brown);border:2px solid color-mix(in srgb,var(--c) 55%,var(--line));border-radius:14px;overflow:hidden;margin-top:12px;text-align:left}.rg.cla{--c:#2e7d46}.rg.des{--c:#b23b3b}.rg.tem{--c:#a94d1c}.rg.dia{--c:#7a5a12}
+#dlgC .rg h3{margin:0;padding:7px 14px;background:var(--c);color:#fff;font-size:15px}
+.rl{display:flex;align-items:center;gap:12px;min-height:54px;padding:6px 14px}.rl+.rl{border-top:1px solid color-mix(in srgb,var(--line) 60%,transparent)}
+.rl .em{font-size:22px;width:28px;text-align:center}.rl .nm{flex:1;min-width:0}.rl b{display:block;font-size:16px}.rl small{display:block;font-size:13px;color:var(--muted)}
+.rl .vl{text-align:right}.rl strong{display:block;font-size:24px;line-height:1.1;font-variant-numeric:tabular-nums}.rl.zero strong{color:var(--muted);font-weight:600}
+.rg[hidden]{display:none}.rgT{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px}.rgT button{--c:#2e7d46;min-height:46px;border:0;border-radius:12px;background:var(--c);color:#fff;font:inherit;font-weight:800;font-size:15px;padding:4px 2px;cursor:pointer;white-space:nowrap}.rgT .des{--c:#b23b3b}.rgT .tem{--c:#a94d1c}.rgT button[aria-pressed=true]{outline:3px solid var(--ink);outline-offset:2px}
+@media(max-width:380px){.trofT button{font-size:12px}}@media(max-width:350px){.trofT{grid-template-columns:1fr 1fr}.trofT button{min-height:44px;flex-direction:row;gap:6px;font-size:14px}.rgT button{font-size:13px}}
+.escM{display:flex;align-items:center;gap:10px;margin:10px 0 12px;font-weight:700}.escM select{flex:1;min-height:48px;padding:8px 12px;border:2px solid var(--line);border-radius:12px;background:var(--tile);color:var(--ink);font:inherit;font-size:16px;font-weight:700}
 .abasT{max-width:640px;margin:22px auto 10px;text-align:center;font-size:18px;font-weight:800}
 .abas{max-width:640px;margin:0 auto 20px;display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .abas button{--c:#2e7d46;position:relative;min-height:68px;border:0;border-radius:14px;background:var(--c);color:#fff;font:inherit;font-weight:800;font-size:15px;padding:8px 2px 7px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;box-shadow:0 4px 0 color-mix(in srgb,var(--c) 62%,#000);transition:transform .12s,box-shadow .12s}
